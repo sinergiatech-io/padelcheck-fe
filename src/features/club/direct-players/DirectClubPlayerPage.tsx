@@ -12,7 +12,7 @@ import { ClubBottomNav } from '../category-policy/ClubBottomNav'
 import { useCatalog } from '../events/use-divisions'
 import { candidateCategory, fullName, useDirectClubPlayer } from './use-direct-club-player'
 
-const field = 'h-14 w-full rounded-lg border border-[#969598] bg-[#fefefe] px-4 text-sm focus-visible:outline-primary-500'
+const field = 'h-14 w-full rounded-[8px] border border-[#929195] bg-[#fefefe] px-4 text-sm placeholder:text-[#605e64] focus-visible:outline-primary-500'
 
 export function DirectClubPlayerPage() {
   const { destination, user } = useAuth()
@@ -55,7 +55,7 @@ function DirectPlayer({ clubId, accountId, origin }: { clubId: string; accountId
           {flow.denied ? <p role="alert">No tenés permiso para agregar jugadores a este club.</p> : <>
             {flow.view === 'search' && <>
               <p className="text-xs text-[#605e64]">Buscá un perfil global por nombre o email.</p>
-              <div className="flex h-14 items-center gap-3 rounded-lg border border-[#969598] px-4 focus-within:ring-2 focus-within:ring-primary-500">
+              <div className="flex h-14 items-center gap-2.5 rounded-[8px] border border-[#929195] px-4 focus-within:ring-2 focus-within:ring-primary-500">
                 <img src={searchIcon} alt="" width={24} height={24} />
                 <input className="min-w-0 flex-1 text-sm outline-none" maxLength={254}
                   aria-label="Buscar por nombre o email" placeholder="Buscar por nombre o email" value={flow.query}
@@ -129,10 +129,10 @@ function DirectPlayer({ clubId, accountId, origin }: { clubId: string; accountId
       </main>
       <footer className="mx-auto grid w-full max-w-xl gap-2 p-4 pb-6">
         {!flow.denied && (flow.view === 'search'
-          ? <Button type="button" className="h-12 rounded-lg" onClick={flow.startCreate}>Crear nuevo jugador</Button>
-          : flow.alreadyLinked ? <Button type="button" className="h-12 rounded-lg" onClick={flow.locate}>Ver en el listado</Button>
-            : <Button type="submit" className="h-12 rounded-lg" loading={flow.saving}>{flow.error ? 'Reintentar' : submitLabel}</Button>)}
-        <Button type="button" variant="ghost" className="h-12 rounded-lg bg-[#e7e7e8]" disabled={flow.saving} onClick={flow.cancel}>Cancelar</Button>
+          ? <Button key="open-create" type="button" className="h-12 rounded-[8px]" onClick={flow.startCreate}>Crear nuevo jugador</Button>
+          : flow.alreadyLinked ? <Button key="locate" type="button" className="h-12 rounded-[8px]" onClick={flow.locate}>Ver en el listado</Button>
+            : <Button key="submit" type="submit" className="h-12 rounded-[8px]" loading={flow.saving}>{flow.error ? 'Reintentar' : submitLabel}</Button>)}
+        <Button type="button" variant="ghost" className="h-12 rounded-[8px] bg-[#e7e7e8]" disabled={flow.saving} onClick={flow.cancel}>Cancelar</Button>
       </footer>
     </form>
     <ClubBottomNav selectedLabel="Jugadores" busy={flow.saving} onPlayers={flow.cancel}

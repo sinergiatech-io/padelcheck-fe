@@ -59,7 +59,7 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd }: {
     flow.remember()
     navigate('/club/players/add', { state: { fromClubPlayers: key } })
   }
-  const button = <Button className="h-12 w-full gap-2 rounded-lg text-dark-900" onClick={add}>
+  const button = <Button className="h-12 w-full gap-2 rounded-[8px] text-dark-900" onClick={add}>
     <img src={addIcon} alt="" width={24} height={24} />Agregar jugador
   </Button>
   const emptyClub = flow.loaded && !flow.name && !flow.rows.length
@@ -72,7 +72,7 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd }: {
       <div className={`mx-auto flex min-h-full max-w-xl flex-col gap-4 p-4 ${emptyClub ? 'justify-center' : ''}`}>
         {flow.denied ? <Notice title="Acceso restringido" details="No tenés permiso para consultar los jugadores de este club."
           icon={errorIcon} style="restricted" /> : <>
-          {!emptyClub && <div className="flex h-14 items-center gap-2.5 rounded-lg border border-[#929195] bg-[#fefefe] pl-4 pr-1 focus-within:ring-2 focus-within:ring-primary-500">
+          {!emptyClub && <div className="flex h-14 items-center gap-2.5 rounded-[8px] border border-[#929195] bg-[#fefefe] pl-4 pr-1 focus-within:ring-2 focus-within:ring-primary-500">
             <img src={searchIcon} alt="" width={24} height={24} />
             <input ref={input} className="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none placeholder:text-[#605e64]"
               value={flow.query} onChange={e => flow.edit(e.target.value)} maxLength={201}
@@ -96,7 +96,7 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd }: {
             <Notice title={flow.name ? 'No pudimos completar la búsqueda' : 'No pudimos cargar los jugadores'}
               details={flow.name ? `Conservamos «${flow.name}». Reintentá o tocá la X para limpiar.` : 'Intentá nuevamente para consultar el listado.'}
               icon={errorIcon} style="error" />
-            <Button className="h-12 rounded-lg" onClick={flow.retry}>Reintentar</Button>
+            <Button className="h-12 rounded-[8px]" onClick={flow.retry}>Reintentar</Button>
           </>}
           {emptyClub && <>
             <Empty title="Todavía no hay jugadores vinculados a tu club" icon={emptyIcon}

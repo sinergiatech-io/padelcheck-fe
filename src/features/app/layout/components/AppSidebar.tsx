@@ -66,7 +66,10 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             </NavLink>
           </div>
         ) : null}
-        {destination?.kind === 'club' && <NavLink to="/club/settings" className={navLinkClass} onClick={() => onNavigate?.()}><Settings className="h-5 w-5 shrink-0" />Mi Club</NavLink>}
+        {destination?.kind === 'club' && <>
+          <NavLink to="/club/players" className={navLinkClass} onClick={() => onNavigate?.()}><Users className="h-5 w-5 shrink-0" />Jugadores</NavLink>
+          <NavLink to="/club/settings" className={navLinkClass} onClick={() => onNavigate?.()}><Settings className="h-5 w-5 shrink-0" />Mi Club</NavLink>
+        </>}
       </nav>
     </>
   )

@@ -25,7 +25,7 @@ export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, busy, 
   const items = [
     { label: 'Dashboard', icon: selectedLabel === 'Dashboard' ? dashboardActiveIcon : dashboardIcon, onPress: onDashboard },
     { label: 'Eventos', icon: selectedLabel === 'Eventos' ? eventsActive : eventsIcon, onPress: onEvents ?? (() => navigate('/club/events')) },
-    { label: 'Jugadores', icon: selectedLabel === 'Jugadores' ? playersActiveIcon : playersIcon, onPress: onPlayers },
+    { label: 'Jugadores', icon: selectedLabel === 'Jugadores' ? playersActiveIcon : playersIcon, onPress: onPlayers ?? (() => navigate('/club/players')) },
     { label: 'Mi Club', icon: selectedLabel === 'Mi Club' ? clubIcon : selectedLabel === 'Jugadores' ? playersClubIcon : selectedLabel === 'Eventos' ? clubInactiveForEvents : clubInactiveIcon, onPress: onClub },
   ]
   return (

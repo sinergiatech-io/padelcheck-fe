@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useSearchParams } from 'react-router-dom'
 import { CategoryPolicyPage } from '@/features/club/category-policy/CategoryPolicyPage'
 import { ClubPlayerProfilePage } from '@/features/club/player-profile/ClubPlayerProfilePage'
+import { ClubPlayersPage } from '@/features/club/linked-players/ClubPlayersPage'
 import { ClubVenuesPage, MyClubPage } from '@/features/club/venues/ClubVenuesPage'
 import { ClubPlanPage } from '@/features/club/plan/ClubPlanPage'
 import { CheckoutReturnPage } from '@/features/club/plan/CheckoutReturnPage'
@@ -119,6 +120,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/club/settings/categories" element={<ProtectedRoute><StartupReady><CategoryPolicyPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/players/:playerId" element={<ProtectedRoute><StartupReady><ClubPlayerProfilePage /></StartupReady></ProtectedRoute>} />
         <Route path="/clubs/:clubId/public" element={<StartupReady><ClubPublicProfilePage /></StartupReady>} />
+        <Route path="/club/players" element={<ProtectedRoute><StartupReady><ClubPlayersPage /></StartupReady></ProtectedRoute>} />
         <Route
           path={ROUTES.login}
           element={

@@ -6,6 +6,7 @@ import { ClubVenuesPage, MyClubPage } from '@/features/club/venues/ClubVenuesPag
 import { ClubPlanPage } from '@/features/club/plan/ClubPlanPage'
 import { CheckoutReturnPage } from '@/features/club/plan/CheckoutReturnPage'
 import { ClubInfoPage } from '@/features/club/profile/ClubInfoPage'
+import { DirectClubPlayerPage } from '@/features/club/direct-players/DirectClubPlayerPage'
 import { ClubSportSettingsPage } from '@/features/club/profile/ClubSportSettingsPage'
 import { ClubPublicProfilePage } from '@/features/club/profile/ClubPublicProfilePage'
 import { useAuth } from '@/context/AuthContext'
@@ -108,6 +109,7 @@ function ClubRegisterGate() {
 const router = createBrowserRouter(createRoutesFromElements(
       <Route errorElement={<StartupRouteError />}>
         <Route path="/billing/return" element={<StartupReady><CheckoutReturnPage /></StartupReady>} />
+        <Route path="/club/players/add" element={<ProtectedRoute><StartupReady><DirectClubPlayerPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings" element={<ProtectedRoute><StartupReady><MyClubPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/events" element={<ProtectedRoute><StartupReady><ClubEventsPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/events/:eventId/*" element={<ProtectedRoute><StartupReady><ClubEventsPage /></StartupReady></ProtectedRoute>} />

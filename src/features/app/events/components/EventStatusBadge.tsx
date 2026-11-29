@@ -13,11 +13,17 @@ const statusMeta: Record<EventStatus, { label: string; variant: 'neutral' | 'pri
     CANCELLED: { label: 'Cancelado', variant: 'destructive' },
   }
 
-export function EventStatusBadge({ status, className }: { status: EventStatus; className?: string }) {
+const detailStyles: Partial<Record<EventStatus, string>> = {
+  INSCRIPTION_CLOSED: 'border-transparent bg-[#f7ad36] text-dark-900',
+  IN_PROGRESS: 'border-transparent bg-[#6298f8] text-dark-900',
+  FINISHED: 'border-transparent bg-[#e0dfe0] text-dark-900',
+}
+
+export function EventStatusBadge({ status, className, detail = false }: { status: EventStatus; className?: string; detail?: boolean }) {
   const meta = statusMeta[status]
   return (
-    <Badge variant={meta.variant} className={cn(className)}>
-      {meta.label}
+    <Badge variant={meta.variant} className={cn(className, detail && detailStyles[status])}>
+      {detail && status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : meta.label}
     </Badge>
   )
 }

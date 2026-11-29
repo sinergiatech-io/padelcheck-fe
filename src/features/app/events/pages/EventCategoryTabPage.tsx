@@ -1,99 +1,53 @@
-import { useEffect, useState } from 'react'
 import { StartupReady } from '@/features/startup/StartupReady'
 import { Navigate, useOutletContext, useParams } from 'react-router-dom'
-import { eventsMockService } from '../api/events.mock'
+import { useDiscoveredEvent } from '../api/events.api'
 import {
-  CategoryBracketsTabPanel as CategoryBracketsTab,
-  CategoryMatchesTab,
-  CategoryQualifierTabPanel as CategoryQualifierTab,
-  CategoryRegistrationsTab,
-} from '../components/CategoryTabPanels'
-import {
+  CATEGORY_TAB_LABELS,
   eventCategoryOpenEnrollmentPath,
   eventCategoryTabPath,
-  findEventCategory,
   getDefaultCategoryTab,
   isCategoryTab,
 } from '../category-routes'
-import type { Event, EventCategory } from '../types'
-
-type CategoryOutletContext = {
-  event: Event
-  category: EventCategory
-}
+import type { PlayerEventCategory } from '../types'
 
 export function EventCategoryTabPage() {
   const { eventId = '', categoryId = '', tab = '' } = useParams()
-  const context = useOutletContext<CategoryOutletContext | undefined>()
-
+  const category = useOutletContext<PlayerEventCategory>()
   if (!isCategoryTab(tab)) {
     return <Navigate to={eventCategoryTabPath(eventId, categoryId, 'inscripciones')} replace />
   }
 
-  const event = context?.event
-  const category = context?.category ?? findEventCategory(event, categoryId)
-
-  if (!event || !category) return null
-
-  if (tab === 'partidos') return <StartupReady><CategoryMatchesTab category={category} /></StartupReady>
-  if (tab === 'inscripciones') return <StartupReady><CategoryRegistrationsTab category={category} /></StartupReady>
-  if (tab === 'clasificatoria') return <StartupReady><CategoryQualifierTab category={category} /></StartupReady>
-  return <StartupReady><CategoryBracketsTab category={category} /></StartupReady>
+  return (
+    <StartupReady>
+      <section className="rounded-2xl border border-divider bg-surface p-4">
+        <h2 className="font-semibold">{CATEGORY_TAB_LABELS[tab]} · {category.name}</h2>
+        <p className="mt-1 text-body-sm text-dark-700">{category.playerCount} {category.playerCount === 1 ? 'jugador confirmado' : 'jugadores confirmados'}</p>
+        <p className="mt-2 text-body-sm text-dark-700">El detalle de esta sección todavía no está disponible.</p>
+      </section>
+    </StartupReady>
+  )
 }
 
 export function LegacyEventTabRedirect({ tab }: { tab: 'inscripciones' | 'clasificatoria' | 'cuadros' }) {
   const { eventId = '' } = useParams()
-  const [target, setTarget] = useState<string | null>(null)
-
-  useEffect(() => {
-    eventsMockService.getEvent(eventId).then((event) => {
-      const categoryId = event?.categories[0]?.id
-      if (!event || !categoryId) {
-        setTarget(`/app/events/${eventId}`)
-        return
-      }
-      setTarget(eventCategoryTabPath(event.id, categoryId, tab))
-    })
-  }, [eventId, tab])
-
-  if (!target) return <p className="text-body-sm text-dark-700">Cargando…</p>
-  return <Navigate to={target} replace />
+  const query = useDiscoveredEvent(eventId)
+  if (query.isPending) return <p role="status" className="text-body-sm text-dark-700">Cargando…</p>
+  const category = query.data?.categories[0]
+  return <Navigate to={category ? eventCategoryTabPath(eventId, category.id, tab) : `/app/events/${eventId}`} replace />
 }
 
 export function LegacyEventEnrollRedirect() {
   const { eventId = '' } = useParams()
-  const [target, setTarget] = useState<string | null>(null)
-
-  useEffect(() => {
-    eventsMockService.getEvent(eventId).then((event) => {
-      const categoryId = event?.categories[0]?.id
-      if (!event || !categoryId) {
-        setTarget(`/app/events/${eventId}`)
-        return
-      }
-      setTarget(eventCategoryOpenEnrollmentPath(event.id, categoryId))
-    })
-  }, [eventId])
-
-  if (!target) return <p className="text-body-sm text-dark-700">Cargando…</p>
-  return <Navigate to={target} replace />
+  const query = useDiscoveredEvent(eventId)
+  if (query.isPending) return <p role="status" className="text-body-sm text-dark-700">Cargando…</p>
+  const category = query.data?.categories[0]
+  return <Navigate to={category ? eventCategoryOpenEnrollmentPath(eventId, category.id) : `/app/events/${eventId}`} replace />
 }
 
 export function EventCategoryDefaultRedirect() {
   const { eventId = '', categoryId = '' } = useParams()
-  const [target, setTarget] = useState<string | null>(null)
-
-  useEffect(() => {
-    eventsMockService.getEvent(eventId).then((event) => {
-      if (!event) {
-        setTarget(`/app/events/${eventId}`)
-        return
-      }
-      const tab = getDefaultCategoryTab(event.status)
-      setTarget(eventCategoryTabPath(event.id, categoryId, tab))
-    })
-  }, [eventId, categoryId])
-
-  if (!target) return <p className="text-body-sm text-dark-700">Cargando…</p>
-  return <Navigate to={target} replace />
+  const query = useDiscoveredEvent(eventId)
+  if (query.isPending) return <p role="status" className="text-body-sm text-dark-700">Cargando…</p>
+  const event = query.data
+  return <Navigate to={event ? eventCategoryTabPath(event.id, categoryId, getDefaultCategoryTab(event.status)) : `/app/events/${eventId}`} replace />
 }

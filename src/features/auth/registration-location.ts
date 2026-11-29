@@ -78,8 +78,8 @@ export class RegistrationLocation {
     }
     await Promise.all([...work, this.detect()])
   }
-  async detect() {
-    if (this.asked || this.state.mode === 'detecting') return
+  async detect(replaceSelection = false) {
+    if ((!replaceSelection && this.asked) || this.state.mode === 'detecting') return
     this.asked = true
     const generation = ++this.generation
     const controller = this.flight('detect')
@@ -93,7 +93,8 @@ export class RegistrationLocation {
       if (!validPoint(position)) throw new PositionError('unavailable')
       const result = await this.api.get<{ status: string; reason?: string; location?: Record<string, unknown> }>(
         `/locations/resolve?latitude=${position.latitude}&longitude=${position.longitude}`, { signal: controller.signal, timeoutMs: 12000 })
-      if (generation !== this.generation || controller.signal.aborted || this.state.province || this.state.selection) {
+      if (generation !== this.generation || controller.signal.aborted
+          || (!replaceSelection && (this.state.province || this.state.selection))) {
         if (generation === this.generation && !controller.signal.aborted) this.update({ mode: 'form' })
         return
       }
@@ -186,11 +187,11 @@ export class RegistrationLocation {
     })
   }
   /** Seeds a saved location (club resume, venue preload) before initialize(); the catalogs are still loaded. Editable afterwards. */
-  preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string }) {
+  preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string }, point?: Point) {
     const province = { id: value.provinceId, name: value.provinceName }
     this.update({
       province, provinces: [province], errors: {}, problem: undefined,
-      selection: { countryCode: 'AR', provinceId: value.provinceId, provinceName: value.provinceName, localityId: value.localityId, localityName: value.localityName },
+      selection: { countryCode: 'AR', provinceId: value.provinceId, provinceName: value.provinceName, localityId: value.localityId, localityName: value.localityName, ...point },
       localities: [{ id: value.localityId, name: value.localityName, provinceId: value.provinceId }],
     })
   }

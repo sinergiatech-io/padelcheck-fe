@@ -8,7 +8,7 @@ import { PrimaryButton, StepFrame, StepHeading, TextButton } from './ui'
 export function StatusStep({ flow, state, screen, titleRef, onLogin, onFinish }: {
   flow: ClubOnboardingFlow; state: FlowState; screen: Screen; titleRef: Ref<HTMLHeadingElement>; onLogin: () => void; onFinish: () => void
 }) {
-  const plan = screen === 'done' ? activatedPlan(state.resume) : screen === 'payment-active' ? (state.resume?.subscriptionPlanCode && state.resume.subscriptionPlanCode !== 'FREE' ? state.resume.subscriptionPlanCode : state.selectedPlan) : state.selectedPlan
+  const plan = screen === 'done' ? (state.completedPlan ?? activatedPlan(state.resume)) : screen === 'payment-active' ? (state.resume?.subscriptionPlanCode && state.resume.subscriptionPlanCode !== 'FREE' ? state.resume.subscriptionPlanCode : state.selectedPlan) : state.selectedPlan
   const copy = statusCopy(screen, state.session?.email ?? '', plan)
   if (!copy) return null
   const busy = state.busy

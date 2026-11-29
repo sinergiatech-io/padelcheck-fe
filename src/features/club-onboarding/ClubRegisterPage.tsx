@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { RegistrationShell } from '@/features/auth/components/RegistrationShell'
-import { useAuth } from '@/context/AuthContext'
+import { clubDashboardAccessPath } from '@/features/auth/access-destination'
 import { ROUTES } from '@/lib/constants'
 import { AccountStep } from './AccountStep'
 import { ClubStep } from './ClubStep'
@@ -17,7 +17,6 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
-  const { isAuthenticated, retryValidation } = useAuth()
   const [googleDraft] = useState(() => !location.pathname.endsWith('/verify') ? readGoogleClubDraft() : undefined)
   const { flow, state } = useClubOnboarding(googleDraft)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -38,11 +37,7 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   const finish = () => {
     flow.finish()
     if (googleDraft) clearGoogleClubDraft()
-    if (isAuthenticated) {
-      // The cached principal still says PENDING: revalidate, then the access gate chooses the dashboard.
-      retryValidation()
-      navigate(ROUTES.authContinue, { replace: true })
-    } else navigate(`/login?returnUrl=${encodeURIComponent(ROUTES.dashboard)}`, { replace: true })
+    navigate(clubDashboardAccessPath(state.completedClubId ?? state.resume?.clubId) ?? '/club-dashboard-access/unavailable', { replace: true })
   }
 
   const { screen } = state

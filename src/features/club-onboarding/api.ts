@@ -43,7 +43,7 @@ export function createOnboardingApi(pub: Transport, authed: Transport) {
     plan: (sessionId: string, planCode: PlanCode) => pub.post('/onboarding/clubs/plan', { sessionId, planCode }, options),
     checkout: (sessionId: string) => pub.post<Checkout>('/onboarding/clubs/checkout', { sessionId }, options),
     complete: (sessionId: string, venue: { name: string; location: LocationBody }, courts: string[]) =>
-      pub.post('/onboarding/clubs/complete', {
+      pub.post<{ clubId: string; initialSetupStatus: string; subscriptionPlanCode: PlanCode; subscriptionStatus: string }>('/onboarding/clubs/complete', {
         sessionId,
         venues: [{ name: venue.name.trim(), location: venue.location }],
         courts: courts.map(name => ({ name: name.trim(), venueIndex: 0 })),

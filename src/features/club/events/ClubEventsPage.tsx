@@ -40,20 +40,22 @@ export function ClubEventsPage() {
   const { eventId, '*': rest } = useParams()
   if (destination?.kind !== 'club') return <Navigate to="/app" replace />
   const clubId = destination.clubId
-  const permissions = user?.accessContexts?.find(context => context.activity === 'CLUB' && context.clubId === clubId)?.permissions
-  if (!permissions?.includes('MANAGE_TOURNAMENTS')) {
+  const context = user?.accessContexts?.find(context => context.activity === 'CLUB' && context.clubId === clubId)
+  if (!context?.permissions?.includes('MANAGE_TOURNAMENTS')) {
     return <Shell title="Eventos"><Notice error>No tenés permiso para gestionar los eventos de este club.</Notice></Shell>
   }
-  if (eventId === 'new') return <Wizard key={clubId} clubId={clubId} />
+  const inactive = context.clubStatus === 'INACTIVE'
+  if (eventId === 'new') return inactive ? <Navigate to={ROOT} replace /> : <Wizard key={clubId} clubId={clubId} />
   if (eventId) return <EventScreen key={clubId + ':' + eventId} clubId={clubId} eventId={eventId} rest={rest ?? ''} />
-  return <EventList key={clubId} clubId={clubId} />
+  return <EventList key={clubId} clubId={clubId} inactive={inactive} />
 }
 
-function EventList({ clubId }: { clubId: string }) {
+function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) {
   const events = useEventList(clubId)
   const search = useEventSearch(events.data ?? [])
   const navigate = useNavigate()
-  return <Shell title="Eventos" footer={<Button className={primary} onClick={() => navigate(ROOT + '/new')}>Crear evento</Button>}>
+  return <Shell title="Eventos" footer={!inactive && <Button className={primary} onClick={() => navigate(ROOT + '/new')}>Crear evento</Button>}>
+    {inactive && <Notice>El club está inactivo. Podés consultar sus eventos.</Notice>}
     <label className="relative block">
       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"><SearchFieldIcon size={24} color="#605E64" /></span>
       <Input className="h-10 rounded-2xl border-[#b6b5b7] bg-[#fefefe] pl-12 text-sm shadow-none"
@@ -69,7 +71,9 @@ function EventList({ clubId }: { clubId: string }) {
     {events.data && !search.searching && search.events.length === 0 &&
       <section className="flex flex-col items-center gap-4 py-12 text-center">
         <h2 className="text-base font-semibold">{search.search.trim() ? 'Sin resultados' : 'Todavía no hay eventos'}</h2>
-        <p className="text-sm text-[#605e64]">{search.search.trim() ? 'Probá otra búsqueda.' : 'Creá un evento para empezar.'}</p>
+        {search.search.trim()
+          ? <p className="text-sm text-[#605e64]">Probá otra búsqueda.</p>
+          : !inactive && <p className="text-sm text-[#605e64]">Creá un evento para empezar.</p>}
         {search.search.trim() && <Button variant="secondary" onClick={() => search.setSearch('')}>Limpiar búsqueda</Button>}
       </section>}
     {search.events.map(event => <EventCard key={event.id} event={event} />)}

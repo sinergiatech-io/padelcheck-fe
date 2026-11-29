@@ -191,6 +191,7 @@ function DivisionView({ clubId, event, division, leave }: { clubId: string; even
     {showRegistration && <DivisionRegistration key={clubId + '/' + event.id + '/' + division.id}
       scope={{ clubId, eventId: event.id, divisionId: division.id }}
       divisionTitle={savedTitle(division)}
+      maxPairs={division.maxPairs} substitutesAllowed={division.substitutesAllowed}
       open={event.status === 'INSCRIPTION_OPEN' && division.status === 'INSCRIPTION_OPEN'} admin={admin} />}
     <QuotaFields selection={selection} set={() => undefined} touched={false} fixed />
   </Shell>

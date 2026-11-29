@@ -7,8 +7,7 @@ import { LogOut, Menu, User } from 'lucide-react'
 import { useState, useRef, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { eventsMockService } from '@/features/app/events/api/events.mock'
-import { accessError, useDiscoveredEvent } from '@/features/app/events/api/events.api'
+import { useDiscoveredEvent } from '@/features/app/events/api/events.api'
 import { getEventBackPath, getEventIdFromAppPath } from '@/features/app/events/event-route'
 
 export type AppTopbarProps = {
@@ -30,17 +29,7 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
   const isLocationPicker = location.pathname === '/app/events/location'
   const darkHeader = isEventsRoute || isMyTournamentsRoute || isPlayersRoute || clubHeader
   const eventId = getEventIdFromAppPath(location.pathname)
-  const basicDetail = !!eventId && location.pathname.replace(/\/$/, '') === ROUTES.events + '/' + eventId
-  const realEvent = useDiscoveredEvent(basicDetail ? eventId ?? undefined : undefined)
-  const [eventTitle, setEventTitle] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!eventId || basicDetail) {
-      setEventTitle(null)
-      return
-    }
-    eventsMockService.getEvent(eventId).then((event) => setEventTitle(event?.title ?? null))
-  }, [eventId, basicDetail])
+  const realEvent = useDiscoveredEvent(eventId ?? undefined)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -69,22 +58,22 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
         isClubPlayersRoute && 'h-11 border-0',
       )}
     >
-      <div className={cn('flex min-w-0 flex-1 items-center gap-2', (showEventContextHeader || showLocationHeader) && 'gap-3')}>
+      <div className={cn('flex min-w-0 flex-1 items-center gap-2', showLocationHeader && 'gap-3')}>
         {clubTitle ? <h1 className="truncate text-xl font-bold leading-7">{clubTitle}</h1> : showEventContextHeader ? (
           <>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="shrink-0 text-surface hover:bg-dark-800"
+              className="relative w-10 shrink-0 text-surface after:absolute after:-inset-1 hover:bg-dark-800 [&_svg]:size-5"
               aria-label="Volver"
               onClick={() => navigate(getEventBackPath(location.pathname))}
             >
               <ArrowBackIcon size={20} color="#FFFFFF" />
             </Button>
-            <span className="truncate text-h3 font-semibold text-surface">
-              {basicDetail ? (!accessError(realEvent.error) && realEvent.data?.title) || 'Evento' : eventTitle ?? '…'}
-            </span>
+            <h1 className="truncate text-xl font-bold leading-7 text-surface">
+              {realEvent.data?.title ?? 'Detalle del evento'}
+            </h1>
           </>
         ) : showLocationHeader ? (
           <>

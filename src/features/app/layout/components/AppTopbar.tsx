@@ -8,6 +8,7 @@ import { useState, useRef, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { eventsMockService } from '@/features/app/events/api/events.mock'
+import { accessError, useDiscoveredEvent } from '@/features/app/events/api/events.api'
 import { getEventBackPath, getEventIdFromAppPath } from '@/features/app/events/event-route'
 
 export type AppTopbarProps = {
@@ -29,15 +30,17 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
   const isLocationPicker = location.pathname === '/app/events/location'
   const darkHeader = isEventsRoute || isMyTournamentsRoute || isPlayersRoute || clubHeader
   const eventId = getEventIdFromAppPath(location.pathname)
+  const basicDetail = !!eventId && location.pathname.replace(/\/$/, '') === ROUTES.events + '/' + eventId
+  const realEvent = useDiscoveredEvent(basicDetail ? eventId ?? undefined : undefined)
   const [eventTitle, setEventTitle] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!eventId) {
+    if (!eventId || basicDetail) {
       setEventTitle(null)
       return
     }
     eventsMockService.getEvent(eventId).then((event) => setEventTitle(event?.title ?? null))
-  }, [eventId])
+  }, [eventId, basicDetail])
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -61,11 +64,12 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
       className={cn(
         'sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 md:px-6',
         darkHeader ? 'border-dark-900 bg-dark-900 text-surface' : 'border-divider bg-surface',
+        location.pathname === ROUTES.events && 'h-12 md:h-14',
         clubTitle && 'h-12 border-0',
         isClubPlayersRoute && 'h-11 border-0',
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className={cn('flex min-w-0 flex-1 items-center gap-2', (showEventContextHeader || showLocationHeader) && 'gap-3')}>
         {clubTitle ? <h1 className="truncate text-xl font-bold leading-7">{clubTitle}</h1> : showEventContextHeader ? (
           <>
             <Button
@@ -78,7 +82,9 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
             >
               <ArrowBackIcon size={20} color="#FFFFFF" />
             </Button>
-            <span className="truncate text-h3 font-semibold text-surface">{eventTitle ?? '…'}</span>
+            <span className="truncate text-h3 font-semibold text-surface">
+              {basicDetail ? (!accessError(realEvent.error) && realEvent.data?.title) || 'Evento' : eventTitle ?? '…'}
+            </span>
           </>
         ) : showLocationHeader ? (
           <>
@@ -92,7 +98,7 @@ export function AppTopbar({ onOpenSidebar, clubTitle }: AppTopbarProps) {
             >
               <ArrowBackIcon size={20} color="#FFFFFF" />
             </Button>
-            <span className="truncate text-lg font-bold leading-7 text-surface">Ubicacion</span>
+            <span className="truncate text-h3 font-bold text-surface">Ubicación</span>
           </>
         ) : isMyTournamentsRoute ? (
           <span className="text-h3 font-bold text-surface">Mis Torneos</span>

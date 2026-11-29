@@ -16,13 +16,13 @@ import hubPrice from '@/assets/club-events/hub-price.svg'
 import hubMenu from '@/assets/club-events/hub-menu.svg'
 import hubCalendarNotice from '@/assets/club-events/hub-calendar-notice.svg'
 import hubCancelled from '@/assets/club-events/hub-cancelled.svg'
-import menuOpen from '@/assets/club-events/menu-open.svg'
 import menuPublish from '@/assets/club-events/menu-publish.svg'
 import menuEdit from '@/assets/club-events/menu-edit.svg'
 import menuCancel from '@/assets/club-events/menu-cancel.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import { hubNotice, statusBackground } from './hub-model'
 import { clubEvents } from './event-api'
+import { EventRegistrationControls } from './EventRegistrationControls'
 import {
   availableInfrastructure, customNotice, eventDates, eventPrice, isCancellable, presets, statusLabels, toggleChoice, toggleVenue,
   validEventDates, validInfrastructure, venueLocation, type ClubEvent, type ClubEventDetail, type EventDraft,
@@ -180,7 +180,8 @@ function EventHub({ clubId, event, loadError }: { clubId: string; event: ClubEve
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
     {event.schedulingMode && <p className="text-sm text-[#605e64]">Programación {event.schedulingMode === 'AUTO' ? 'automática' : 'manual'}</p>}
-    <DivisionsSection clubId={clubId} event={event} />
+    <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event} />
+    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} /></div>
     {sheet && cancellable && <EventActionSheet event={event} close={() => setSheet(false)}
       edit={() => navigate(ROOT + '/' + event.id + '/edit')}
       cancel={() => { setSheet(false); setError(false); setConfirm(true) }} />}
@@ -202,7 +203,6 @@ function EventActionSheet({ event, close, edit, cancel }: {
       <h2 id="event-actions-heading" className="mb-2 text-lg font-semibold leading-7">Acciones del evento</h2>
       {event.status === 'DRAFT' && <>
         {event.divisionCount === 0 && <>
-          <EventAction icon={menuOpen} label="Abrir inscripción" detail="Requiere al menos una categoría" />
           <EventAction icon={menuPublish} label="Publicar" detail="Requiere al menos una categoría" />
         </>}
         <EventAction icon={menuEdit} label="Editar evento" detail="Nombre, sede y fechas" onClick={edit} />

@@ -79,7 +79,7 @@ function Profile({ clubId, playerId, accountId }: { clubId: string; playerId: st
   }, [dirty, saving])
   useEffect(() => { main.current?.scrollTo(0, 0) }, [view])
 
-  const returnToList = () => { if (state?.fromClubPlayers) navigate(-1); else navigate('/app', { replace: true }) }
+  const returnToList = () => { if (state?.fromClubPlayers) navigate(-1); else navigate('/club/players', { replace: true }) }
   function back() {
     if (saving) return
     if (view === 'confirm-category') return open('category')

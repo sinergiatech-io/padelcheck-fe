@@ -22,7 +22,8 @@ export function AppTopbar({ onOpenSidebar }: AppTopbarProps) {
   const location = useLocation()
   const isEventsRoute = location.pathname.startsWith('/app/events')
   const isMyTournamentsRoute = location.pathname.startsWith('/app/my-tournaments')
-  const isPlayersRoute = location.pathname === '/app/players'
+  const isClubPlayersRoute = location.pathname === '/club/players'
+  const isPlayersRoute = isClubPlayersRoute || location.pathname === '/app/players'
   const isLocationPicker = location.pathname === '/app/events/location'
   const isPlayerMobileHeader = isEventsRoute || isMyTournamentsRoute || isPlayersRoute
   const eventId = getEventIdFromAppPath(location.pathname)
@@ -58,6 +59,7 @@ export function AppTopbar({ onOpenSidebar }: AppTopbarProps) {
       className={cn(
         'sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b px-4 md:px-6',
         isPlayerMobileHeader ? 'border-dark-900 bg-dark-900 text-surface' : 'border-divider bg-surface',
+        isClubPlayersRoute && 'h-11 border-0',
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -114,13 +116,16 @@ export function AppTopbar({ onOpenSidebar }: AppTopbarProps) {
             type="button"
             variant="ghost"
             size="sm"
-            className={cn('gap-2 px-2 font-normal text-dark-800', isPlayerMobileHeader && 'text-surface hover:bg-dark-800')}
+            aria-label="Mi cuenta"
+            aria-expanded={open}
+            className={cn('gap-2 px-2 font-normal text-dark-800', isPlayerMobileHeader && 'text-surface hover:bg-dark-800', isClubPlayersRoute && 'h-11 min-w-11 px-1')}
             onClick={() => setOpen((o) => !o)}
           >
-            <div className={cn('flex h-8 w-8 items-center justify-center rounded-full bg-divider', isPlayerMobileHeader && 'bg-dark-800')}>
-              <User className={cn('h-4 w-4 text-dark-700', isPlayerMobileHeader && 'text-surface')} />
+            <div className={cn('flex h-8 w-8 items-center justify-center rounded-full bg-divider', isPlayerMobileHeader && 'bg-dark-800', isClubPlayersRoute && 'bg-primary-500 text-dark-900')}>
+              {isClubPlayersRoute ? <span aria-hidden className="text-xs font-medium">{user?.firstName?.[0]}{user?.lastName?.[0]}</span>
+                : <User className={cn('h-4 w-4 text-dark-700', isPlayerMobileHeader && 'text-surface')} />}
             </div>
-            <span className="hidden max-w-[12rem] truncate font-medium md:inline">
+            <span className={cn('hidden max-w-[12rem] truncate font-medium', !isClubPlayersRoute && 'md:inline')}>
               {displayName(user) || user?.email}
             </span>
           </Button>

@@ -1,6 +1,6 @@
 import { failureOf, type LocationBody, type OnboardingApi, type Platform, type StartInput } from './api'
 import {
-  clearSession, DUPLICATE_CLUB, DUPLICATE_EMAIL, loadSession, paymentScreen, saveSession, screenFromResume,
+  activatedPlan, clearSession, DUPLICATE_CLUB, DUPLICATE_EMAIL, loadSession, paymentScreen, saveSession, screenFromResume,
   type KeyValueStore, type PlanCode, type PlanOfferInput, type ResumeClub, type ResumeSnapshot, type Screen, type StoredSession,
 } from './model'
 
@@ -22,6 +22,8 @@ export interface FlowState {
   screen: Screen
   session: StoredSession | null
   resume: ResumeSnapshot | null
+  completedClubId?: string
+  completedPlan?: PlanCode
   club: ResumeClub | null
   busy: string | null
   notice: NoticeKey | null
@@ -265,10 +267,17 @@ export class ClubOnboardingFlow {
   async completeVenue(venue: { name: string; location: LocationBody }, courts: string[]) {
     await this.run('venue', async () => {
       try {
-        await this.deps.api.complete(this.sessionId, venue, courts)
+        const completion = await this.deps.api.complete(this.sessionId, venue, courts)
         let resume = this.state.resume
-        try { resume = await this.deps.api.resumeBySession(this.sessionId) } catch { /* the banner falls back to the known plan */ }
-        this.set({ resume, screen: 'done' })
+        let completedPlan = completion?.subscriptionStatus === 'ACTIVE' ? completion.subscriptionPlanCode : undefined
+        try {
+          resume = await this.deps.api.resumeBySession(this.sessionId)
+          completedPlan = activatedPlan(resume)
+        } catch { /* Use the plan returned at completion. */ }
+        this.set({
+          resume, screen: 'done', completedClubId: completion?.clubId,
+          completedPlan,
+        })
       } catch (error) {
         if (failureOf(error) === 'not-found') this.forget(); else this.set({ notice: 'venue' })
       }

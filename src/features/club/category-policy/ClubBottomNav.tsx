@@ -5,8 +5,8 @@ import eventsActive from '@/assets/club-events/nav-events-active.svg'
 import clubInactiveForEvents from '@/assets/club-events/nav-club.svg'
 import playersIcon from '@/assets/category-policy/nav-players.svg'
 import clubIcon from '@/assets/category-policy/nav-club.svg'
-import dashboardActiveIcon from '@/assets/venues/nav-dashboard-active.svg'
-import clubInactiveIcon from '@/assets/venues/nav-club-inactive.svg'
+import dashboardActiveIcon from '@/assets/club-dashboard/nav-dashboard.svg'
+import clubInactiveForDashboard from '@/assets/club-dashboard/nav-club.svg'
 import playersActiveIcon from '@/assets/player-profile/nav-players-active.svg'
 import playersClubIcon from '@/assets/player-profile/nav-club-inactive.svg'
 
@@ -19,14 +19,14 @@ interface ClubBottomNavProps {
   selectedLabel?: 'Dashboard' | 'Eventos' | 'Jugadores' | 'Mi Club'
 }
 
-/** KAN-105's club navigation; KAN-134 connects the remaining global destinations. */
+/** Shared navigation across the authenticated club area. */
 export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, busy, selectedLabel = 'Mi Club' }: ClubBottomNavProps) {
   const navigate = useNavigate()
   const items = [
     { label: 'Dashboard', icon: selectedLabel === 'Dashboard' ? dashboardActiveIcon : dashboardIcon, onPress: onDashboard },
     { label: 'Eventos', icon: selectedLabel === 'Eventos' ? eventsActive : eventsIcon, onPress: onEvents ?? (() => navigate('/club/events')) },
     { label: 'Jugadores', icon: selectedLabel === 'Jugadores' ? playersActiveIcon : playersIcon, onPress: onPlayers ?? (() => navigate('/club/players')) },
-    { label: 'Mi Club', icon: selectedLabel === 'Mi Club' ? clubIcon : selectedLabel === 'Jugadores' ? playersClubIcon : selectedLabel === 'Eventos' ? clubInactiveForEvents : clubInactiveIcon, onPress: onClub },
+    { label: 'Mi Club', icon: selectedLabel === 'Dashboard' ? clubInactiveForDashboard : selectedLabel === 'Jugadores' ? playersClubIcon : selectedLabel === 'Eventos' ? clubInactiveForEvents : clubIcon, onPress: onClub },
   ]
   return (
     <nav aria-label="Navegación del club" className="h-16 shrink-0 bg-dark-900">

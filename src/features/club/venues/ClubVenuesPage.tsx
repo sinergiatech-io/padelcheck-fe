@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { AppTopbar } from '@/features/app/layout/components/AppTopbar'
 import { apiClient } from '@/lib/api-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -52,8 +53,8 @@ export function MyClubPage() {
     ...(permissions.includes('VIEW_BILLING') ? [['Plan del club', '/club/plan']] : []),
   ]
   return <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
-    <header className="flex h-12 shrink-0 items-center bg-[#100e16] px-4 text-white"><h1 className="text-xl font-bold">Mi Club</h1></header>
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-8 px-4 pt-6"><p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>{rows.length ? <div className="flex flex-col gap-3">{rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm"><span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} /></button>)}</div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}</main>
+    <AppTopbar clubTitle="Mi Club" />
+    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-8 overflow-y-auto px-4 pb-4 pt-6"><p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>{rows.length ? <div className="flex flex-col gap-3">{rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm"><span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} /></button>)}</div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}</main>
     <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => {}} />
   </div>
 }

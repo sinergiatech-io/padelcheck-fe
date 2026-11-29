@@ -31,6 +31,7 @@ import { PlayersPage } from '@/features/app/players/PlayersPage'
 import { PlayerHistoryPage, PlayerProfilePage, TournamentResultsPage } from '@/features/app/player-profile/ProfilePage'
 import { EditProfilePage, SecurityPage } from '@/features/app/player-profile/ProfileForms'
 import { DashboardPage } from '@/features/app/dashboard/pages/DashboardPage'
+import { ClubDashboardAccessPage } from '@/features/app/dashboard/pages/ClubDashboardAccessPage'
 import { DesignSystemPage } from '@/features/design-system/pages/DesignSystemPage'
 import { ClubEventsPage } from '@/features/club/events/ClubEventsPage'
 import { EventsListPage } from '@/features/app/events/pages/EventsListPage'
@@ -69,6 +70,7 @@ function ContinueRoute() {
 }
 
 function RedirectIfAuthenticated({ children }: { children: React.ReactNode }) {
+  const [params] = useSearchParams()
   const { isAuthenticated, isLoading, destination, phase, user } = useAuth()
   if (phase === 'unverified') return <SessionUnverifiedPage />
   if (isLoading) {
@@ -82,7 +84,7 @@ function RedirectIfAuthenticated({ children }: { children: React.ReactNode }) {
     return <Navigate to="/owner" replace />
   }
   if (isAuthenticated && destination) {
-    return <Navigate to={acceptedReturnPath('web', destination, null)} replace />
+    return <Navigate to={acceptedReturnPath('web', destination, params.get('returnUrl'))} replace />
   }
   return <StartupReady>{children}</StartupReady>
 }
@@ -109,6 +111,7 @@ function ClubRegisterGate() {
 }
 const router = createBrowserRouter(createRoutesFromElements(
       <Route errorElement={<StartupRouteError />}>
+        <Route path="/club-dashboard-access/:clubId" element={<StartupReady><ClubDashboardAccessPage /></StartupReady>} />
         <Route path="/billing/return" element={<StartupReady><CheckoutReturnPage /></StartupReady>} />
         <Route path="/club/players/add" element={<ProtectedRoute><StartupReady><DirectClubPlayerPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings" element={<ProtectedRoute><StartupReady><MyClubPage /></StartupReady></ProtectedRoute>} />

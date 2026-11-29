@@ -132,7 +132,7 @@ export function screenFromResume(resume: ResumeSnapshot, awaitingPayment = false
   }
 }
 export function activatedPlan(resume: ResumeSnapshot | null): PlanCode {
-  return resume?.subscriptionPlanCode && resume.subscriptionPlanCode !== 'FREE' ? resume.subscriptionPlanCode : resume?.selectedPlanCode && resume.paymentStatus === 'APPLIED' ? resume.selectedPlanCode : 'FREE'
+  return resume?.subscriptionStatus === 'ACTIVE' ? resume.subscriptionPlanCode ?? 'FREE' : 'FREE'
 }
 
 /* ---------- plan cards (limits come from the public GET /plans catalog; frame values are the documented fallback) ---------- */

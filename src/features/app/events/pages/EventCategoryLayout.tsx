@@ -2,21 +2,26 @@ import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { StartupReady } from '@/features/startup/StartupReady'
 import { accessError, canOpenEventEnrollment, isEventUnavailable, useDiscoveredEvent } from '../api/events.api'
+import { registrationAccessDenied, useDivisionEntries } from '../api/registration.api'
 import { findEventCategory } from '../category-routes'
 import { CategoryEnrollFab } from '../components/CategoryEnrollFab'
+import { CategoryRegistrationPanel } from '../components/CategoryRegistrationPanel'
 import { CategorySelector } from '../components/CategorySelector'
 import { CategoryTabs } from '../components/CategoryTabs'
-import { EnrollmentAvailabilityModal } from '../components/EnrollmentAvailabilityModal'
+import { EnrollmentModal } from '../components/EnrollmentModal'
 import { EnrollmentModalAutoOpen } from '../components/EnrollmentModalAutoOpen'
 import { EventDetailNotice, EventDetailSkeleton } from '../components/EventDetailStates'
 import { categoryEnrollFabScrollPadding } from '../components/category-enroll-fab.constants'
 import { EnrollmentModalProvider } from '../context/EnrollmentModalContext'
+import { divisionState } from '../registration-state'
 
 export function EventCategoryLayout() {
   const { eventId = '', categoryId = '', tab = '' } = useParams()
   const query = useDiscoveredEvent(eventId)
   const event = query.data
   const category = findEventCategory(event, categoryId)
+  const registrationsTab = tab === 'inscripciones'
+  const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const permission = accessError(query.error)
   const unavailable = isEventUnavailable(query.error)
 
@@ -38,20 +43,27 @@ export function EventCategoryLayout() {
     </StartupReady>
   )
 
-  const canEnroll = tab === 'inscripciones' && canOpenEventEnrollment(event, category)
+  const state = divisionState(event, category, entries.data)
+  const canEnroll = registrationsTab && !registrationAccessDenied(entries.error) && state.kind !== 'full'
+    && !entries.data?.some(entry => entry.isOwn) && canOpenEventEnrollment(event, category)
+  const retry = () => void Promise.all([query.refetch({ cancelRefetch: false }), entries.refetch({ cancelRefetch: false })])
   return (
     <EnrollmentModalProvider key={category.id}>
-      <div className="mx-auto flex w-full max-w-[402px] flex-col bg-[#f7f7f7] md:max-w-3xl">
+      <div className="mx-auto flex w-full flex-col bg-[#f7f7f7] max-md:-mx-4 max-md:-mt-4 max-md:w-[calc(100%+2rem)] md:max-w-3xl">
         <div className="shrink-0 bg-surface">
           <CategorySelector event={event} category={category} activeTab={tab} />
           <CategoryTabs />
         </div>
-        <div className="min-h-0 flex-1 px-4 pt-4" style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
-          <Outlet context={category} />
+        <div className="min-h-0 flex-1 px-4 pt-6" style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
+          {registrationsTab ? (
+            <StartupReady>
+              <CategoryRegistrationPanel event={event} category={category} entries={entries} detailError={query.error} onRetry={retry} />
+            </StartupReady>
+          ) : <Outlet context={category} />}
         </div>
-        {canEnroll && <CategoryEnrollFab eventId={event.id} categoryId={category.id} />}
-        <EnrollmentModalAutoOpen allowed={canEnroll} />
-        {canEnroll && <EnrollmentAvailabilityModal categoryName={category.name} />}
+        {canEnroll && <CategoryEnrollFab waitlist={state.kind === 'waitlist'} />}
+        {registrationsTab && <EnrollmentModalAutoOpen allowed={canEnroll} />}
+        {registrationsTab && <EnrollmentModal eventId={event.id} categoryId={category.id} waitlist={state.kind === 'waitlist'} />}
       </div>
     </EnrollmentModalProvider>
   )

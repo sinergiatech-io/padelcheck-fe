@@ -5,13 +5,10 @@ import {
   CATEGORY_ENROLL_FAB_WIDTH,
 } from './category-enroll-fab.constants'
 
-type CategoryEnrollFabProps = {
-  eventId: string
-  categoryId: string
-}
+type CategoryEnrollFabProps = { waitlist: boolean }
 
 /** CTA flotante centrado — Figma 378:6058 (absolute, sin footer). */
-export function CategoryEnrollFab(_props: CategoryEnrollFabProps) {
+export function CategoryEnrollFab({ waitlist }: CategoryEnrollFabProps) {
   const { openCreate } = useEnrollmentModal()
 
   return (
@@ -29,7 +26,7 @@ export function CategoryEnrollFab(_props: CategoryEnrollFabProps) {
           height: CATEGORY_ENROLL_FAB_HEIGHT,
         }}
       >
-        Inscribirse
+        {waitlist ? 'Inscribir en lista de espera' : 'Inscribirse'}
       </button>
     </div>
   )

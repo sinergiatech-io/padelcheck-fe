@@ -35,14 +35,14 @@ export function CategorySelector({ event, category, activeTab }: CategorySelecto
     <div className="relative px-2 py-4" ref={ref}>
       <button
         type="button"
-        className="flex w-full items-center justify-between rounded-lg border border-[#b6b5b7] bg-surface px-4 py-2"
+        className="flex h-10 w-full items-center justify-between rounded-lg border border-[#b6b5b7] bg-surface px-4 md:h-auto md:py-2"
         onClick={() => setOpen((value) => !value)}
       >
         <span className="flex items-center gap-2 text-body-sm font-medium leading-8 text-dark-900">
           <TrophyFilledIcon size={24} color="#C9CF38" />
           {category.name}
         </span>
-        <ChevronDown className={cn('h-6 w-6 text-dark-900 transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-4 w-4 text-dark-700 transition-transform md:h-6 md:w-6', open && 'rotate-180')} />
       </button>
       {open ? (
         <div className="absolute left-2 right-2 top-full z-20 mt-1 overflow-hidden rounded-lg border border-divider bg-surface shadow-lg">

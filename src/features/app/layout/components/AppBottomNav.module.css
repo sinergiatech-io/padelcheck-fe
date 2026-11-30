@@ -1,0 +1,11 @@
+@font-face {
+  font-family: BottomNavInter;
+  src: url('@/assets/auth/fonts/Inter400.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.label {
+  font-family: BottomNavInter, Inter, system-ui, sans-serif;
+}

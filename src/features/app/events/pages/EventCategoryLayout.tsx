@@ -1,10 +1,12 @@
 import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { StartupReady } from '@/features/startup/StartupReady'
+import { hasPublishedMatches, useCategoryMatches } from '../api/category-matches.api'
 import { accessError, canOpenEventEnrollment, isEventUnavailable, useDiscoveredEvent } from '../api/events.api'
 import { registrationAccessDenied, useDivisionEntries } from '../api/registration.api'
 import { findEventCategory } from '../category-routes'
 import { CategoryEnrollFab } from '../components/CategoryEnrollFab'
+import { CategoryMatchesTab } from '../components/CategoryMatchesTab'
 import { CategoryRegistrationPanel } from '../components/CategoryRegistrationPanel'
 import { CategorySelector } from '../components/CategorySelector'
 import { CategoryTabs } from '../components/CategoryTabs'
@@ -21,6 +23,9 @@ export function EventCategoryLayout() {
   const event = query.data
   const category = findEventCategory(event, categoryId)
   const registrationsTab = tab === 'inscripciones'
+  const matchesTab = tab === 'partidos'
+  const publishedMatches = !!event && hasPublishedMatches(event.status)
+  const matches = useCategoryMatches(eventId, categoryId, matchesTab && !!category && publishedMatches)
   const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const permission = accessError(query.error)
   const unavailable = isEventUnavailable(query.error)
@@ -54,10 +59,22 @@ export function EventCategoryLayout() {
           <CategorySelector event={event} category={category} activeTab={tab} />
           <CategoryTabs />
         </div>
-        <div className="min-h-0 flex-1 px-4 pt-6" style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
+        <div className={`min-h-0 flex-1 px-4 ${matchesTab ? 'pt-3' : 'pt-6'}`} style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
           {registrationsTab ? (
             <StartupReady>
               <CategoryRegistrationPanel event={event} category={category} entries={entries} detailError={query.error} onRetry={retry} />
+            </StartupReady>
+          ) : matchesTab ? (
+            <StartupReady>
+              <CategoryMatchesTab
+                query={matches}
+                published={publishedMatches}
+                detailError={query.error}
+                onRetry={() => {
+                  if (publishedMatches) void matches.refetch({ cancelRefetch: false })
+                  else void query.refetch({ cancelRefetch: false })
+                }}
+              />
             </StartupReady>
           ) : <Outlet context={category} />}
         </div>

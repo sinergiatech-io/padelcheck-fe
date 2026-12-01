@@ -110,7 +110,7 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   if (event && rest === 'edit' && event.status === 'DRAFT') return <Wizard clubId={clubId} event={event} />
   const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
   if (event && fixtureRoute) return <DivisionFixture key={rest} clubId={clubId} event={event}
-    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} />
+    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} />
   const divisionRoute = /^divisions\/(new|[\w-]+)(\/edit)?$/.exec(rest)
   if (event && divisionRoute) {
     return <DivisionScreen key={rest} clubId={clubId} event={event} divisionId={divisionRoute[1] === 'new' ? null : divisionRoute[1]} />
@@ -217,7 +217,7 @@ function EventHub({ clubId, event, loadError, inactive }: {
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
     <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event} />
-    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} /></div>
+    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} inactive={inactive} /></div>
     {sheet && cancellable && <EventActionSheet event={event} close={() => setSheet(false)}
       edit={() => navigate(ROOT + '/' + event.id + '/edit')}
       cancel={() => { setSheet(false); setError(false); setConfirm(true) }} />}

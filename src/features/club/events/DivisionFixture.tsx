@@ -1,39 +1,215 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import ball from '@/assets/club-events/fixture-ball.svg'
+import ballBlack from '@/assets/club-events/fixture-ball-black.svg'
+import bracket from '@/assets/club-events/fixture-bracket.svg'
+import bracketOn from '@/assets/club-events/fixture-bracket-on.svg'
+import calendar from '@/assets/club-events/fixture-calendar.svg'
+import chevron from '@/assets/club-events/fixture-chevron.svg'
+import clock from '@/assets/club-events/fixture-clock.svg'
+import court from '@/assets/club-events/fixture-court.svg'
+import courtOff from '@/assets/club-events/fixture-court-off.svg'
+import pin from '@/assets/club-events/fixture-pin.svg'
+import players from '@/assets/club-events/fixture-players.svg'
+import table from '@/assets/club-events/fixture-table.svg'
+import tableOn from '@/assets/club-events/fixture-table-on.svg'
+import trophy from '@/assets/club-events/fixture-trophy.svg'
 import { Retry, Shell } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
-import { matchSlot, matchStatus, pairLabel } from './tournament-generation'
-import { useDivisions } from './use-divisions'
-import { useDivisionFixture } from './use-tournament-generation'
+import {
+  actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
+  standingsColumns, standingValues, type FixtureMatch, type FixtureTab, type MatchOperation,
+} from './match-fixture'
+import { MatchDialog } from './MatchDialog'
+import { useClubFixture } from './use-club-fixture'
 
-export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled }: {
-  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean
+const tabs = [
+  ['Partidos', courtOff, court], ['Inscripciones', players, players], ['Clasificatoria', table, tableOn], ['Cuadros', bracket, bracketOn],
+] as const
+
+type MatchCardProps = {
+  match: FixtureMatch
+  phase?: string
+  compact?: boolean
+  open: boolean
+  canWrite: boolean
+  manual: boolean
+  show: (operation: MatchOperation) => void
+}
+
+export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive }: {
+  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean
 }) {
   const navigate = useNavigate()
-  const divisions = useDivisions(clubId, event.id)
-  const division = divisions.data?.find(item => item.id === divisionId)
-  const fixture = useDivisionFixture(clubId, event.id, divisionId)
+  const data = useClubFixture(clubId, event, divisionId)
+  const base = '/club/events/' + event.id
+  const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item => item.status === 'IN_PROGRESS' || item.status === 'FINISHED')
+  const division = divisions.find(item => item.id === divisionId)
+  const [tab, setTab] = useState<FixtureTab>('Partidos')
   const [onlyUnscheduled, setOnlyUnscheduled] = useState(initiallyUnscheduled)
-  const matches = fixture.data ?? []
-  const unscheduled = matches.filter(match => match.status === 'UNSCHEDULED')
-  const visible = onlyUnscheduled && unscheduled.length > 0 ? unscheduled : matches
+  const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
+  const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
+  const rounds = roundsFor(data.matches)
+  const layout = tab === 'Cuadros' ? bracketLayout(rounds) : null
+  const roundsByNumber = new Map(rounds.map(round => [round.number, round.name]))
+  const zonesById = new Map(data.zones.map(zone => [zone.id, zone.name]))
+  const card = {
+    canWrite: !inactive && !!division && event.status !== 'CANCELLED',
+    open: event.status === 'IN_PROGRESS' && division?.status === 'IN_PROGRESS',
+    manual: event.schedulingMode === 'MANUAL',
+    show: data.show,
+  }
+  const denied = data.denied || fixtureReadDenied(data.standings.error)
 
-  return <Shell title={division ? savedTitle(division) : 'Fixture'} back={() => navigate('/club/events/' + event.id)}>
-    <h2 className="text-lg font-semibold">Partidos</h2>
-    {fixture.isPending && <p role="status">Cargando partidos…</p>}
-    {fixture.isError && <Retry retry={() => void fixture.refetch()}>No pudimos cargar los partidos.</Retry>}
-    {fixture.isSuccess && matches.length === 0 && <p>Todavía no hay partidos.</p>}
-    {unscheduled.length > 0 && <Button variant="secondary" aria-pressed={onlyUnscheduled}
-      className={onlyUnscheduled ? 'self-start bg-[#eef0c1]' : 'self-start'}
-      onClick={() => setOnlyUnscheduled(value => !value)}>Sin programar ({unscheduled.length})</Button>}
-    {visible.map(match => <article key={match.id} className="flex flex-col gap-1 rounded-2xl border border-[#e7e7e8] bg-white p-4">
-      <p className="text-xs text-[#605e64]">{match.stageType === 'GROUP_STAGE' ? 'Zona ' + match.zoneNumber : 'Cuadro · Ronda ' + match.roundNumber} · Partido {match.matchNumber}</p>
-      <h3 className="font-semibold">{pairLabel(match.homePair)} <span className="font-normal">vs.</span> {pairLabel(match.awayPair)}</h3>
-      {match.result && match.result.sets.length > 0 && <p>{match.result.sets.map(set => set.homeGames + '–' + set.awayGames).join(' · ')}</p>}
-      <p className="text-sm text-[#605e64]">{matchStatus[match.status]}{match.scheduledStartAt &&
-        ' · ' + [matchSlot(match.scheduledStartAt), match.venue?.name, match.court?.name].filter(Boolean).join(' · ')}</p>
-    </article>)}
+  return <Shell title={event.name} back={() => navigate(base)} fixture>
+    <section className="mb-4 mt-2">
+      <h2 className="text-xl font-bold leading-7">{division ? savedTitle(division) : 'Fixture'}</h2>
+      <p className="my-2 text-sm font-medium text-[#687284]">{event.name}</p>
+      {division && <label className="relative mt-3 flex min-h-[46px] w-full max-w-[262px] items-center rounded-2xl border border-[#e0e0e0]">
+        <img className="pointer-events-none absolute left-4" src={trophy} alt="" />
+        <select aria-label="Categoría" value={divisionId} onChange={e => navigate(base + '/divisions/' + e.target.value + '/matches')}
+          className="w-full appearance-none rounded-2xl bg-transparent py-2.5 pl-12 pr-10 text-[#687284]">
+          {divisions.map(item => <option key={item.id} value={item.id}>{savedTitle(item)}</option>)}
+        </select>
+        <img className="pointer-events-none absolute right-3" src={chevron} alt="" />
+      </label>}
+    </section>
+    <nav aria-label="Fixture de la división" className="-mx-4 flex overflow-x-auto border-b border-[#dedde0] [scrollbar-width:none]">
+      {tabs.map(([label, icon, activeIcon]) => {
+        const css = 'flex min-h-14 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2 text-sm font-medium '
+          + (tab === label ? 'border-[#c9cf38] bg-[#f8f8e9] text-[#787d10]' : 'border-transparent text-[#605e64]')
+        return label === 'Inscripciones'
+          ? <Link key={label} className={css} to={base + '/divisions/' + divisionId}><img src={icon} alt="" />{label}</Link>
+          : <button key={label} type="button" className={css} aria-pressed={tab === label} onClick={() => setTab(label)}>
+            <img src={tab === label ? activeIcon : icon} alt="" />{label}
+          </button>
+      })}
+    </nav>
+    {denied ? <p role="alert">No tenés permiso para consultar el fixture.</p> : <>
+      {data.fixture.isPending && <p role="status">Cargando partidos…</p>}
+      {(data.fixture.isError || data.divisions.isError) &&
+        <Retry retry={() => void data.refresh()}>No pudimos actualizar el fixture.</Retry>}
+      {data.fixture.isSuccess && data.matches.length === 0 && <p className="text-sm text-[#605e64]">Todavía no hay partidos.</p>}
+      {tab === 'Partidos' && data.matches.length > 0 && <section className="space-y-2">
+        <h3 className="font-semibold">Partidos</h3>
+        {unscheduled.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Filtrar partidos">
+          {([false, true] as const).map(filter => <Button key={String(filter)} aria-pressed={onlyUnscheduled === filter}
+            variant={onlyUnscheduled === filter ? 'primary' : 'secondary'}
+            className={'h-10 rounded-lg border-0 px-6 font-medium ' + (onlyUnscheduled === filter ? '' : 'bg-[#e7e7e8] text-[#48474e]')}
+            onClick={() => setOnlyUnscheduled(filter)}>
+            {filter ? 'Sin programar (' + unscheduled.length + ')' : 'Todos (' + data.matches.length + ')'}
+          </Button>)}
+        </div>}
+        {visible.map(match => <MatchCard key={match.id} match={match} {...card}
+          phase={match.zoneId ? 'Fase de grupos · ' + (zonesById.get(match.zoneId) ?? 'Zona')
+            : roundsByNumber.get(match.roundNumber ?? 0)} />)}
+        {visible.length === 0 && <div className="space-y-3 rounded-2xl border border-[#e7e7e8] p-4">
+          <p>Todos los partidos tienen horario o resultado.</p>
+          <Button asChild variant="secondary"><Link to={base}>Volver al evento</Link></Button>
+        </div>}
+      </section>}
+      {tab === 'Clasificatoria' && <>
+        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando clasificación…</p>}
+        {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar la clasificación.</Retry>}
+        {data.fixture.isSuccess && data.matches.length > 0 && data.zones.length === 0 && <p>Todavía no hay zonas.</p>}
+        {data.zones.map(zone => <section key={zone.id} className="overflow-hidden rounded-2xl border border-[#e0e0e0]">
+          <h3 className="flex items-center gap-3 bg-[#f6f7f8] px-4 py-3 text-sm font-semibold"><img src={trophy} alt="" />{zone.name}</h3>
+          {data.standings.data?.[zone.id] && <table className="w-full table-fixed text-center text-sm">
+            <thead className="bg-[#f8f8e9] font-medium text-[#74790e]"><tr>
+              <th scope="col" className="w-[39%] py-3 pl-4 text-left font-medium">Pareja</th>
+              {standingsColumns.map(column => <th key={column} scope="col" className="font-medium">{column}</th>)}
+            </tr></thead>
+            <tbody>{data.standings.data[zone.id].map(row => <tr key={row.pairId} className="h-[76px] border-b border-[#e7e7e8] even:bg-[#fcfcfc]">
+              <th scope="row" className="break-words pl-4 text-left text-xs font-medium">{pairLabel(zone.pairs.get(row.pairId) ?? null)}</th>
+              {standingValues(row).map((value, index) => <td key={standingsColumns[index]}>{value}</td>)}
+            </tr>)}</tbody>
+          </table>}
+          {zone.matches.map(match => <MatchCard key={match.id} match={match} {...card} />)}
+        </section>)}
+      </>}
+      {tab === 'Cuadros' && <>
+        {data.fixture.isSuccess && data.matches.length > 0 && rounds.length === 0 && <p>Todavía no hay cruces eliminatorios.</p>}
+        {layout && layout.rounds.length > 0 && <div className="overflow-x-auto bg-[#f8f8e9]" role="region" tabIndex={0} aria-label="Rondas del cuadro">
+          <div className="flex w-max gap-10 px-6 pb-6 pt-7">
+            {layout.rounds.map(round => <section key={round.number} className="w-72 shrink-0">
+              <h3 className="mb-6 text-center font-semibold text-[#787d10]">{round.name}</h3>
+              <div className="relative" style={{ height: layout.height }}>
+                {round.matches.map(({ match, top }) => <div key={match.id} className="absolute inset-x-0" style={{ top }}>
+                  <MatchCard match={match} {...card} compact />
+                </div>)}
+                {round.connectors.length > 0 && <svg aria-hidden width={40} height={layout.height} className="pointer-events-none absolute left-full top-0" fill="none">
+                  {round.connectors.map(path => <path key={path} d={path} stroke="#676767" />)}
+                </svg>}
+              </div>
+            </section>)}
+          </div>
+        </div>}
+      </>}
+    </>}
+    {data.operation && !denied && <MatchDialog clubId={clubId} event={event} operation={data.operation} mode={division?.thirdSetMode ?? 'NORMAL_SET'}
+      busy={data.busy} error={data.error} save={data.save} close={() => data.show(null)} />}
   </Shell>
+}
+
+function MatchCard({ match, phase, compact, open, canWrite, manual, show }: MatchCardProps) {
+  const actions = actionsFor(match, canWrite, open, manual)
+  const [primary, ...secondary] = actions
+  const when = match.scheduledStartAt ? scheduleLabel(match.scheduledStartAt) : null
+  const result = match.result
+  const location = [match.venue?.name, match.court?.name].filter(Boolean).join(' - ')
+  const participants = [match.homePair, match.awayPair]
+  const assign = primary === 'schedule' && !when
+  const loadScheduled = primary === 'result' && !result && !!when
+  return <article className={compact ? 'overflow-hidden rounded-2xl border border-[#676767] bg-white text-sm'
+    : phase ? 'rounded-lg border border-[#e7e7e8] bg-white py-3 pl-[15px] pr-2' : 'border-b border-[#e7e7e8] bg-white py-3 pl-4 pr-2 last:border-b-0'}>
+    {phase && <p className="mb-2 text-xs font-medium text-[#687284]">{phase}</p>}
+    {compact ? participants.map((pair, index) => <div key={index} className="flex min-h-14 border-b border-[#929195]">
+      <span className={'flex min-w-0 flex-1 flex-col justify-center p-2 font-medium ' + (result && result.winnerPairId === pair?.id ? 'text-[#787d10]' : '')}>
+        {pairNames(pair).map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
+      </span>
+      {[0, 1, 2].map(setIndex => {
+        const set = result?.sets[setIndex]
+        const score = index === 0 ? set?.homeGames ?? set?.homeTiebreak : set?.awayGames ?? set?.awayTiebreak
+        return <span className="flex w-7 shrink-0 items-center justify-center border-l border-[#929195]" key={setIndex}>{score ?? '–'}</span>
+      })}
+    </div>) : <div className="grid grid-cols-[1fr_auto_1fr] gap-3 px-4 text-sm font-semibold">
+      <div className={result && result.winnerPairId === match.homePair?.id ? 'text-[#787d10]' : ''}>
+        {pairNames(match.homePair).map((name, index) => <p key={index}>{name}</p>)}
+      </div>
+      <span className="text-center text-xs font-normal text-[#605e64]">vs</span>
+      <div className={'justify-self-end ' + (result && result.winnerPairId === match.awayPair?.id ? 'text-[#787d10]' : '')}>
+        {pairNames(match.awayPair).map((name, index) => <p key={index}>{name}</p>)}
+      </div>
+    </div>}
+    {!compact && result && <p className="mt-1 text-center text-sm font-semibold">
+      {result.sets.map(set => (set.homeGames ?? set.homeTiebreak) + '–' + (set.awayGames ?? set.awayTiebreak)).join(' · ')}
+    </p>}
+    <div className={'mt-3 flex gap-2 text-sm ' + (assign ? 'flex-col' : 'items-center justify-between ' +
+      (loadScheduled ? '' : 'flex-wrap ')) + (compact ? ' mx-2 mb-2' : '')}>
+      <div className="min-w-0 space-y-1 text-[#687284]">
+        {when ? <div className="flex flex-wrap gap-x-2 gap-y-1">
+          <span className="flex items-center gap-2"><img src={calendar} alt="" />{when.date}</span>
+          <span className="flex items-center gap-2"><img src={clock} alt="" />{when.time}</span>
+        </div> : <p>{!result && match.status === 'UNSCHEDULED' ? 'A confirmar' : 'Sin horario'}</p>}
+        {location && <p className="flex items-center gap-2"><img src={pin} alt="" /><span className="min-w-0 break-words">{location}</span></p>}
+        {(match.status === 'WALKOVER' || result?.status === 'RESULT_CORRECTED') &&
+          <p className="font-medium text-[#646719]">{[match.status === 'WALKOVER' && 'Walkover', result?.status === 'RESULT_CORRECTED' && 'Corregido'].filter(Boolean).join(' · ')}</p>}
+        {match.status === 'CANCELLED' && <p>Cancelado</p>}
+        {match.status === 'IN_PROGRESS' && <p>En curso</p>}
+        {match.status === 'SUSPENDED' && <p>Suspendido</p>}
+      </div>
+      {primary && <Button type="button" variant={primary === 'view' ? 'ghost' : 'primary'}
+        className={'h-10 shrink-0 rounded-lg px-2 font-medium ' + (assign ? 'self-center' : 'ml-auto')}
+        aria-label={actionLabel(primary, match) + ', partido ' + match.matchNumber}
+        onClick={() => show({ match, kind: primary })}>
+        {(primary === 'schedule' || primary === 'result') && <img src={compact ? ballBlack : ball} alt="" />}
+        {compact && primary === 'result' && !result ? null : actionLabel(primary, match)}
+      </Button>}
+    </div>
+    {secondary.length > 0 && <div className="flex flex-wrap gap-x-3 px-2">{secondary.map(kind =>
+      <button key={kind} type="button" className={'min-h-11 px-1 text-sm font-medium ' + (kind === 'walkover' ? 'text-[#a74610]' : 'text-[#646719]')}
+        onClick={() => show({ match, kind })}>{actionLabel(kind, match)}</button>)}</div>}
+  </article>
 }

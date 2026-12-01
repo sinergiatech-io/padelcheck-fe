@@ -2,11 +2,13 @@ import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { StartupReady } from '@/features/startup/StartupReady'
 import { hasPublishedMatches, useCategoryMatches } from '../api/category-matches.api'
+import { useCategoryQualifier } from '../api/category-qualifier.api'
 import { accessError, canOpenEventEnrollment, isEventUnavailable, useDiscoveredEvent } from '../api/events.api'
 import { registrationAccessDenied, useDivisionEntries } from '../api/registration.api'
 import { findEventCategory } from '../category-routes'
 import { CategoryEnrollFab } from '../components/CategoryEnrollFab'
 import { CategoryMatchesTab } from '../components/CategoryMatchesTab'
+import { CategoryQualifierTab } from '../components/CategoryQualifierTab'
 import { CategoryRegistrationPanel } from '../components/CategoryRegistrationPanel'
 import { CategorySelector } from '../components/CategorySelector'
 import { CategoryTabs } from '../components/CategoryTabs'
@@ -24,11 +26,14 @@ export function EventCategoryLayout() {
   const category = findEventCategory(event, categoryId)
   const registrationsTab = tab === 'inscripciones'
   const matchesTab = tab === 'partidos'
+  const qualifierTab = tab === 'clasificatoria'
   const publishedMatches = !!event && hasPublishedMatches(event.status)
   const matches = useCategoryMatches(eventId, categoryId, matchesTab && !!category && publishedMatches)
   const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const permission = accessError(query.error)
   const unavailable = isEventUnavailable(query.error)
+  const publishedQualifier = publishedMatches && !permission && !unavailable
+  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedQualifier)
 
   if (!event && (query.isPending || query.isFetching)) return <StartupReady><EventDetailSkeleton /></StartupReady>
   if (!event) return (
@@ -73,6 +78,18 @@ export function EventCategoryLayout() {
                 onRetry={() => {
                   if (publishedMatches) void matches.refetch({ cancelRefetch: false })
                   else void query.refetch({ cancelRefetch: false })
+                }}
+              />
+            </StartupReady>
+          ) : qualifierTab ? (
+            <StartupReady>
+              <CategoryQualifierTab
+                query={qualifier}
+                published={publishedQualifier}
+                detailError={query.error}
+                onRetry={() => {
+                  if (query.error || !publishedQualifier) void query.refetch({ cancelRefetch: false })
+                  if (publishedQualifier) void qualifier.refetch({ cancelRefetch: false })
                 }}
               />
             </StartupReady>

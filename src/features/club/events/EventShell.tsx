@@ -29,7 +29,7 @@ export function Shell({ title, children, footer, back, headerAction, hub = false
     <main className={'flex-1 overflow-y-auto ' + (wizard ? 'bg-[#fefefe]' : '')}>
       <div className={'mx-auto flex max-w-xl flex-col pb-6 ' + (hub ? 'gap-7 pt-5 ' : 'gap-4 pt-6 ') + (wizard ? 'px-8' : 'px-4')}>{children}</div>
     </main>
-    {footer && <footer className={'shrink-0 px-8 pb-6 pt-4 ' + (wizard ? 'bg-[#fefefe]' : '')}>
+    {footer && <footer className={'shrink-0 pt-3 ' + (hub ? 'px-4 pb-3' : 'px-8 pb-6') + (wizard ? ' bg-[#fefefe]' : '')}>
       <div className="mx-auto max-w-[32rem]">{footer}</div>
     </footer>}
     {!wizard && <ClubBottomNav selectedLabel="Eventos" onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} />}

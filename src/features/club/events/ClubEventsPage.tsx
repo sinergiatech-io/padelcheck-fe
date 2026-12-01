@@ -30,8 +30,11 @@ import {
 import { detailKey, listKey, useEventDetail, useEventList, useEventSearch, useEventWizard } from './use-club-events'
 import { Retry, Shell, danger, field, primary, secondary } from './EventShell'
 import { DivisionWizard } from './DivisionWizard'
-import { initialPlan, resumePlan, type DivisionPlan } from './division-model'
+import { activeDivisions, initialPlan, resumePlan, type DivisionPlan } from './division-model'
 import { DivisionScreen, DivisionsSection } from './DivisionsSection'
+import { DivisionFixture } from './DivisionFixture'
+import { TournamentGenerationDialog } from './TournamentGenerationDialog'
+import { useDivisions } from './use-divisions'
 
 const ROOT = '/club/events'
 
@@ -46,7 +49,7 @@ export function ClubEventsPage() {
   }
   const inactive = context.clubStatus === 'INACTIVE'
   if (eventId === 'new') return inactive ? <Navigate to={ROOT} replace /> : <Wizard key={clubId} clubId={clubId} />
-  if (eventId) return <EventScreen key={clubId + ':' + eventId} clubId={clubId} eventId={eventId} rest={rest ?? ''} />
+  if (eventId) return <EventScreen key={clubId + ':' + eventId} clubId={clubId} eventId={eventId} rest={rest ?? ''} inactive={inactive} />
   return <EventList key={clubId} clubId={clubId} inactive={inactive} />
 }
 
@@ -100,11 +103,14 @@ function EventCard({ event }: { event: ClubEvent }) {
   </article>
 }
 
-function EventScreen({ clubId, eventId, rest }: { clubId: string; eventId: string; rest: string }) {
+function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; eventId: string; rest: string; inactive: boolean }) {
   const query = useEventDetail(clubId, eventId)
   const navigate = useNavigate()
   const event = query.data
   if (event && rest === 'edit' && event.status === 'DRAFT') return <Wizard clubId={clubId} event={event} />
+  const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
+  if (event && fixtureRoute) return <DivisionFixture key={rest} clubId={clubId} event={event}
+    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} />
   const divisionRoute = /^divisions\/(new|[\w-]+)(\/edit)?$/.exec(rest)
   if (event && divisionRoute) {
     return <DivisionScreen key={rest} clubId={clubId} event={event} divisionId={divisionRoute[1] === 'new' ? null : divisionRoute[1]} />
@@ -113,15 +119,30 @@ function EventScreen({ clubId, eventId, rest }: { clubId: string; eventId: strin
     <Notice error><strong>No pudimos cargar el evento</strong><br />Volvé a intentar para ver su información.</Notice>
     <Button className={primary} onClick={() => void query.refetch()}>Reintentar</Button>
   </div>
-  if (event) return <EventHub clubId={clubId} event={event} loadError={error} />
+  if (event) return <EventHub clubId={clubId} event={event} loadError={error} inactive={inactive} />
   return <Shell title="Gestión del evento" hub back={() => navigate(ROOT)}>
     {query.isPending && <div role="status" aria-label="Cargando evento" className="h-40 animate-pulse rounded-2xl bg-[#dedede] motion-reduce:animate-none" />}
     {error}
   </Shell>
 }
 
-function HubSummary({ event }: { event: ClubEventDetail }) {
+function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; schedulesPending: boolean }) {
   const venue = [event.venues.map(item => item.name).join(' y '), venueLocation(event.venues)].filter(Boolean).join(' · ')
+  if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
+    return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
+      <div className="flex h-[100px] flex-wrap content-start justify-end gap-2 rounded-2xl bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1] p-3">
+        {schedulesPending && <span className="rounded-lg border border-[#ffdca8] bg-[#fff5e7] px-2 py-0.5 text-xs text-[#755400]">Horarios a definir</span>}
+        <span className="rounded-lg bg-[#c9cf38] px-2.5 py-1 text-xs leading-4">{statusLabels[event.status]}</span>
+      </div>
+      <div className="flex flex-col gap-1 px-[15px] pb-[18px] pt-3">
+        <h2 className="break-words text-base font-semibold">{event.name}</h2>
+        <p className="text-sm font-medium text-[#605e64]">{[venue, eventDates(event.startDate, event.endDate)].filter(Boolean).join(' · ')}</p>
+        <p className="text-xs text-[#855f00]">{event.status === 'INSCRIPTION_CLOSED' ? 'Listo para generar zonas y cuadro.'
+          : schedulesPending ? 'Torneo generado sin horarios.'
+            : event.schedulingMode === 'AUTO' ? 'Torneo generado. Los partidos ya tienen horario.' : 'Torneo generado.'}</p>
+      </div>
+    </article>
+  }
   return <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe] p-[15px]">
     <div className="mb-2 flex items-start justify-between gap-2">
       <h2 className="min-w-0 break-words text-base font-semibold">{event.name}</h2>
@@ -135,13 +156,21 @@ function HubSummary({ event }: { event: ClubEventDetail }) {
   </article>
 }
 
-function EventHub({ clubId, event, loadError }: { clubId: string; event: ClubEventDetail; loadError: ReactNode }) {
+function EventHub({ clubId, event, loadError, inactive }: {
+  clubId: string; event: ClubEventDetail; loadError: ReactNode; inactive: boolean
+}) {
   const navigate = useNavigate()
   const cache = useQueryClient()
   const [sheet, setSheet] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [generation, setGeneration] = useState(false)
+  const divisions = useDivisions(clubId, event.id)
+  const active = activeDivisions(divisions.data ?? [])
+  const canGenerate = !inactive && event.status === 'INSCRIPTION_CLOSED'
+  const schedulesPending = event.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+    && active.some(division => division.status === 'IN_PROGRESS' && (division.unscheduledMatchCount ?? 0) > 0)
   const pending = useRef(false)
   const more = useRef<HTMLButtonElement>(null)
   const notice = hubNotice(event)
@@ -171,25 +200,30 @@ function EventHub({ clubId, event, loadError }: { clubId: string; event: ClubEve
     }
   }
 
-  return <Shell title="Gestión del evento" hub back={() => navigate(ROOT)} headerAction={cancellable && <button type="button" ref={more}
+  return <Shell title={canGenerate || event.status === 'IN_PROGRESS' ? event.name : 'Gestión del evento'}
+    hub back={() => navigate(ROOT)}
+    footer={canGenerate && <Button size="lg" className="w-full rounded-lg bg-[#c9cf38]" disabled={!divisions.isSuccess || active.length === 0}
+      aria-haspopup="dialog" onClick={() => setGeneration(true)}>Generar torneo</Button>}
+    headerAction={cancellable && <button type="button" ref={more}
     aria-label="Acciones del evento" aria-haspopup="dialog" aria-expanded={sheet}
     className="flex size-11 shrink-0 items-center justify-center rounded-lg" onClick={() => setSheet(true)}>
     <img src={hubMenu} alt="" />
   </button>}>
     {loadError}
-    <HubSummary event={event} />
+    <HubSummary event={event} schedulesPending={schedulesPending} />
     {notice && <div role="status" className={'flex items-center gap-3 rounded-lg border p-3 ' +
       (notice.tone === 'warning' ? 'border-[#ffdca8] bg-[#fcf4e6]' : 'border-[#e7e7e8] bg-[#f6f6f6]')}>
       <img src={notice.tone === 'warning' ? hubCalendarNotice : hubCancelled} alt="" />
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
-    {event.schedulingMode && <p className="text-sm text-[#605e64]">Programación {event.schedulingMode === 'AUTO' ? 'automática' : 'manual'}</p>}
     <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event} />
     <div id="event-categories"><DivisionsSection clubId={clubId} event={event} /></div>
     {sheet && cancellable && <EventActionSheet event={event} close={() => setSheet(false)}
       edit={() => navigate(ROOT + '/' + event.id + '/edit')}
       cancel={() => { setSheet(false); setError(false); setConfirm(true) }} />}
     {confirm && <CancelDialog event={event} busy={busy} error={error} close={dismissDialog} cancel={() => void cancel()} />}
+    {generation && canGenerate && <TournamentGenerationDialog clubId={clubId} event={event} divisions={active}
+      close={() => setGeneration(false)} />}
   </Shell>
 }
 

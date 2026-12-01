@@ -1,81 +1,65 @@
-import { BRACKET_COLUMN_WIDTH, BRACKET_MATCHS_WIDTH } from './bracket-layout.constants'
+import { Button } from '@/components/ui/button'
+import { matchAccessDenied, type useCategoryMatches } from '../api/category-matches.api'
+import { accessError, isEventUnavailable } from '../api/events.api'
+import { BRACKET_CARD_INSET, BRACKET_CARD_WIDTH, BRACKET_COLUMN_WIDTH, BRACKET_NEXT_ROUND_INSET } from './bracket-layout.constants'
 import { BracketConnector } from './BracketConnector'
 import { BracketMatchCard } from './BracketMatchCard'
-import {
-  computeBracketLayout,
-  pairConnectorArms,
-  type PairLayout,
-  type RoundLayout,
-} from './compute-bracket-layout'
-import type { BracketRound } from '../types'
+import { computeBracketLayout } from './compute-bracket-layout'
 
-function BracketPairRow({ pairLayout }: { pairLayout: PairLayout }) {
-  const arms = pairConnectorArms(pairLayout)
+export function CategoryBracketsTab({ query, published, detailError, onRetry }: {
+  query: ReturnType<typeof useCategoryMatches>
+  published: boolean
+  detailError: unknown
+  onRetry: () => void
+}) {
+  const error = published ? query.error ?? detailError : detailError
+  const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
+  const { rounds, height } = computeBracketLayout(published && !denied ? query.data ?? [] : [])
+  const loading = published && query.isPending && !error
+  const message = accessError(error) ?? (denied ? 'El cuadro no está disponible.'
+    : error ? 'No pudimos actualizar el cuadro.'
+    : loading ? 'Cargando cuadro…'
+    : 'El cuadro todavía no está disponible.')
 
   return (
-    <div
-      className="absolute flex items-stretch px-4"
-      style={{ top: pairLayout.top, left: 0, right: 0, height: pairLayout.height }}
-    >
-      <div className="relative px-2" style={{ width: BRACKET_MATCHS_WIDTH, height: pairLayout.height }}>
-        {pairLayout.matches.map((matchLayout) => (
-          <div
-            key={matchLayout.match.id}
-            className="absolute left-2 right-2"
-            style={{ top: matchLayout.top }}
-          >
-            <BracketMatchCard match={matchLayout.match} />
-          </div>
-        ))}
-      </div>
-      {pairLayout.pair.connector ? (
-        <div className="flex shrink-0 items-center">
-          <BracketConnector height={pairLayout.height} arms={arms} />
+    <section aria-label="Cuadros" className="grid min-w-0 gap-2">
+      {(Boolean(error) || !rounds.length) && (
+        <div className="rounded-2xl border border-[#e7e7e8] bg-surface p-4">
+          <p role="status" className="text-body-sm text-[#605e64]">{message}</p>
+          {Boolean(error) && !denied && (
+            <Button variant="secondary" className="mt-2" disabled={query.isFetching} onClick={onRetry}>Reintentar</Button>
+          )}
         </div>
-      ) : null}
-    </div>
+      )}
+      {rounds.length > 0 && (
+        <div role="region" aria-label="Rondas del cuadro eliminatorio" tabIndex={0} className="-mx-4 overflow-x-auto">
+          <div className="relative flex w-max min-w-full bg-surface">
+            {rounds.map((round, index) => (
+              <div key={round.number} className={index % 2 === 0 ? 'shrink-0 bg-[#f8f8e9]' : 'shrink-0'} style={{ width: BRACKET_COLUMN_WIDTH }}>
+                <h2 className="flex h-[76px] items-center justify-center text-body font-semibold text-[#8f9328]">{round.name}</h2>
+                <div className="relative" style={{ height }}>
+                  {round.matches.map(({ match, top }) => (
+                    <div key={match.id} className="absolute" style={{ left: roundInset(index), top }}>
+                      <BracketMatchCard match={match} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="pointer-events-none absolute left-0 top-[76px]">
+              {rounds.map((round, index) => round.connectors.length > 0 && (
+                <BracketConnector key={round.number} paths={round.connectors} height={height}
+                  left={index * BRACKET_COLUMN_WIDTH + roundInset(index) + BRACKET_CARD_WIDTH}
+                  width={BRACKET_COLUMN_WIDTH - BRACKET_CARD_WIDTH + BRACKET_NEXT_ROUND_INSET - roundInset(index)} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
   )
 }
 
-function BracketRoundColumn({ roundLayout, contentHeight }: { roundLayout: RoundLayout; contentHeight: number }) {
-  const bgClass = roundLayout.round.variant === 'primary' ? 'bg-[#FAFAEB]' : 'bg-surface'
-
-  return (
-    <div className={`shrink-0 py-4 ${bgClass}`} style={{ width: BRACKET_COLUMN_WIDTH }}>
-      <div className="flex justify-center px-4 pb-4">
-        <p className="text-body font-semibold uppercase text-[#8f9328]">{roundLayout.round.name}</p>
-      </div>
-      <div className="relative" style={{ height: contentHeight }}>
-        {roundLayout.pairs.map((pairLayout) => (
-          <BracketPairRow key={pairLayout.pair.id} pairLayout={pairLayout} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function CategoryBracketsTab({ rounds }: { rounds: BracketRound[] }) {
-  if (rounds.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#e7e7e8] bg-surface p-4">
-        <p className="text-body-sm text-[#605e64]">Sin datos de cuadros.</p>
-      </div>
-    )
-  }
-
-  const { roundLayouts, contentHeight } = computeBracketLayout(rounds)
-
-  return (
-    <div className="-mx-4 overflow-x-auto">
-      <div className="flex items-start">
-        {roundLayouts.map((roundLayout) => (
-          <BracketRoundColumn
-            key={roundLayout.round.id}
-            roundLayout={roundLayout}
-            contentHeight={contentHeight}
-          />
-        ))}
-      </div>
-    </div>
-  )
+function roundInset(index: number) {
+  return index === 0 ? BRACKET_CARD_INSET : BRACKET_NEXT_ROUND_INSET
 }

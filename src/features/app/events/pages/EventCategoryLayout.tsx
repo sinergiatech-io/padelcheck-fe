@@ -7,6 +7,7 @@ import { accessError, canOpenEventEnrollment, isEventUnavailable, useDiscoveredE
 import { registrationAccessDenied, useDivisionEntries } from '../api/registration.api'
 import { findEventCategory } from '../category-routes'
 import { CategoryEnrollFab } from '../components/CategoryEnrollFab'
+import { CategoryBracketsTab } from '../components/CategoryBracketsTab'
 import { CategoryMatchesTab } from '../components/CategoryMatchesTab'
 import { CategoryQualifierTab } from '../components/CategoryQualifierTab'
 import { CategoryRegistrationPanel } from '../components/CategoryRegistrationPanel'
@@ -27,13 +28,15 @@ export function EventCategoryLayout() {
   const registrationsTab = tab === 'inscripciones'
   const matchesTab = tab === 'partidos'
   const qualifierTab = tab === 'clasificatoria'
+  const bracketsTab = tab === 'cuadros'
   const publishedMatches = !!event && hasPublishedMatches(event.status)
   const matches = useCategoryMatches(eventId, categoryId, matchesTab && !!category && publishedMatches)
   const entries = useDivisionEntries(eventId, categoryId, registrationsTab && Boolean(category))
   const permission = accessError(query.error)
   const unavailable = isEventUnavailable(query.error)
-  const publishedQualifier = publishedMatches && !permission && !unavailable
-  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedQualifier)
+  const publishedResults = publishedMatches && !permission && !unavailable
+  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedResults)
+  const bracket = useCategoryMatches(eventId, categoryId, bracketsTab && !!category && publishedResults, 'ELIMINATION')
 
   if (!event && (query.isPending || query.isFetching)) return <StartupReady><EventDetailSkeleton /></StartupReady>
   if (!event) return (
@@ -64,7 +67,7 @@ export function EventCategoryLayout() {
           <CategorySelector event={event} category={category} activeTab={tab} />
           <CategoryTabs />
         </div>
-        <div className={`min-h-0 flex-1 px-4 ${matchesTab ? 'pt-3' : 'pt-6'}`} style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
+        <div className={`min-h-0 flex-1 px-4 ${bracketsTab ? 'pt-2' : matchesTab ? 'pt-3' : 'pt-6'}`} style={{ paddingBottom: canEnroll ? categoryEnrollFabScrollPadding() : 24 }}>
           {registrationsTab ? (
             <StartupReady>
               <CategoryRegistrationPanel event={event} category={category} entries={entries} detailError={query.error} onRetry={retry} />
@@ -85,11 +88,23 @@ export function EventCategoryLayout() {
             <StartupReady>
               <CategoryQualifierTab
                 query={qualifier}
-                published={publishedQualifier}
+                published={publishedResults}
                 detailError={query.error}
                 onRetry={() => {
-                  if (query.error || !publishedQualifier) void query.refetch({ cancelRefetch: false })
-                  if (publishedQualifier) void qualifier.refetch({ cancelRefetch: false })
+                  if (query.error || !publishedResults) void query.refetch({ cancelRefetch: false })
+                  if (publishedResults) void qualifier.refetch({ cancelRefetch: false })
+                }}
+              />
+            </StartupReady>
+          ) : bracketsTab ? (
+            <StartupReady>
+              <CategoryBracketsTab
+                query={bracket}
+                published={publishedResults}
+                detailError={query.error}
+                onRetry={() => {
+                  if (query.error || !publishedResults) void query.refetch({ cancelRefetch: false })
+                  if (publishedResults) void bracket.refetch({ cancelRefetch: false })
                 }}
               />
             </StartupReady>

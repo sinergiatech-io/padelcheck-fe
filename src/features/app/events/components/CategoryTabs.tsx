@@ -1,13 +1,20 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { CATEGORY_TABS, CATEGORY_TAB_LABELS, eventCategoryTabPath } from '../category-routes'
 import { CategoryTabIcon } from './CategoryTabIcons'
 
 export function CategoryTabs() {
-  const { eventId = '', categoryId = '' } = useParams()
+  const { eventId = '', categoryId = '', tab: activeTab } = useParams()
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (activeTab === 'cuadros' && tabs.current) {
+      tabs.current.scrollLeft = tabs.current.scrollWidth
+    }
+  }, [activeTab])
 
   return (
-    <div className="flex overflow-x-auto border-b border-t border-[#b6b5b7] bg-surface">
+    <div ref={tabs} className="flex overflow-x-auto border-b border-t border-[#b6b5b7] bg-surface">
       {CATEGORY_TABS.map((tab) => {
         const to = eventCategoryTabPath(eventId, categoryId, tab)
         return (

@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import hubEmpty from '@/assets/club-events/hub-empty.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
+import pairIcon from '@/assets/club-events/generation-pairs.svg'
+import fixtureArrow from '@/assets/club-events/generation-arrow.svg'
 import { Shell, danger, primary, secondary } from './EventShell'
 import { divisionApi } from './division-api'
 import { DivisionRegistration } from './DivisionRegistration'
@@ -16,6 +18,7 @@ import {
 import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
 import { statusLabels, type ClubEventDetail } from './event-model'
 import { categoryCount } from './hub-model'
+import { pairsLabel } from './tournament-generation'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
 
@@ -62,7 +65,8 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
     {cancelled && <Banner tone="success" title="Categoría cancelada">Historial conservado. Las demás categorías no cambian.</Banner>}
     <div className="flex items-center justify-between gap-2">
       <h2 className="text-lg font-semibold">Categorías</h2>
-      {divisions.isSuccess && active.length > 0 && <span className="text-xs text-[#605e64]">{categoryCount(active.length)}</span>}
+      {divisions.isSuccess && active.length > 0 && !['INSCRIPTION_CLOSED', 'IN_PROGRESS'].includes(event.status)
+        && <span className="text-xs text-[#605e64]">{categoryCount(active.length)}</span>}
     </div>
     {divisions.isPending && <Banner tone="loading" title="Cargando categorías">Estamos consultando la configuración del evento.</Banner>}
     {divisions.isError && <>
@@ -75,6 +79,29 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
     </div>}
     {active.map(division => {
       const title = savedTitle(division)
+      const fixture = division.status === 'IN_PROGRESS' || division.status === 'FINISHED'
+      if (fixture || event.status === 'INSCRIPTION_CLOSED') {
+        const target = base + '/' + division.id + (fixture ? '/matches' : '')
+        const pending = division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+          && (division.unscheduledMatchCount ?? 0) > 0
+        return <article key={division.id} className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
+          <button type="button" onClick={() => navigate(target)} className="flex w-full items-center justify-between gap-3 p-[15px] text-left">
+            <span className="flex min-w-0 flex-col gap-2">
+              <span className="text-base font-semibold">{title}</span>
+              <span className="flex items-center gap-2 text-sm font-medium text-[#605e64]">
+                <img src={pairIcon} alt="" />
+                <span>{pairsLabel(division, !fixture)}
+                  {fixture && <span className={pending ? 'sr-only' : 'font-semibold text-[#646719]'}> · Ver fixture</span>}
+                </span>
+              </span>
+            </span>
+            <img src={fixtureArrow} alt="" />
+          </button>
+          {pending && <div className="px-[15px] pb-[15px]">
+            <Button size="lg" className="w-full rounded-lg bg-[#c9cf38]" onClick={() => navigate(target + '/unscheduled')}>Asignar horarios</Button>
+          </div>}
+        </article>
+      }
       return <div key={division.id} className="flex flex-col gap-2">
         <DivisionCard title={title} maxPairs={division.maxPairs} type={criterionLabel(division)} substitutes={division.substitutesAllowed} />
         <CardActions>

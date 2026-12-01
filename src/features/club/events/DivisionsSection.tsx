@@ -40,7 +40,7 @@ function useRefreshEvent(clubId: string, eventId: string) {
 }
 
 /** Hub «Categorías» (KAN-254 vocabulary): loading, error + retry, empty, one/many, cancelled history. */
-export function DivisionsSection({ clubId, event }: { clubId: string; event: ClubEventDetail }) {
+export function DivisionsSection({ clubId, event, inactive }: { clubId: string; event: ClubEventDetail; inactive: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const admin = useAdmin(clubId)
@@ -82,7 +82,7 @@ export function DivisionsSection({ clubId, event }: { clubId: string; event: Clu
       const fixture = division.status === 'IN_PROGRESS' || division.status === 'FINISHED'
       if (fixture || event.status === 'INSCRIPTION_CLOSED') {
         const target = base + '/' + division.id + (fixture ? '/matches' : '')
-        const pending = division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
+        const pending = !inactive && division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
           && (division.unscheduledMatchCount ?? 0) > 0
         return <article key={division.id} className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
           <button type="button" onClick={() => navigate(target)} className="flex w-full items-center justify-between gap-3 p-[15px] text-left">

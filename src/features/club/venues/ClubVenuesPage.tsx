@@ -127,9 +127,48 @@ function VenueEditor({ original, club, saving, onDirty, onSave, onCancel }: { or
     {error && <Notice error>{error}</Notice>}{original && !original.location && <Notice>Ubicación anterior: {[original.city, original.countryDivision, original.country].filter(Boolean).join(', ')}. Elegí la ubicación del catálogo para actualizarla.</Notice>}
     <Field label="Nombre" required error={state.errors.name}><Input aria-label="Nombre" required disabled={saving} className={`${fieldClass} mt-2`} value={state.name} maxLength={255} placeholder="Ingresá nombre" onChange={e => model.field('name', e.target.value)} /></Field>
     <Field label="País"><Input aria-label="País" className={`${fieldClass} mt-2 disabled:opacity-100 disabled:bg-[#f7f7f7]`} value="Argentina" disabled /></Field>
-    <Field label="Provincia / jurisdicción" required error={state.errors.province}><Select value={state.province?.id ?? ''} onValueChange={id => { const p = state.provinces.find(v => v.id === id); if (p) void model.selectProvince(p) }} disabled={saving || state.provinceStatus !== 'ready'}><SelectTrigger className={`${fieldClass} mt-2 w-full`} aria-label="Provincia" indicator={<Icon src={chevronIcon} />}><SelectValue placeholder="Seleccioná una provincia">{state.province?.name}</SelectValue></SelectTrigger><SelectContent><Input aria-label="Buscar provincia" placeholder="Buscar provincia" value={provinceQuery} onKeyDown={e => e.stopPropagation()} onChange={e => searchProvince(e.target.value)} />{state.provinces.filter(p => catalogMatch(p.name, provinceQuery)).map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></Field>
+    <Field label="Provincia / jurisdicción" required error={state.errors.province}>
+      <Select value={state.province?.id ?? ''} disabled={saving || state.provinceStatus !== 'ready'}
+        onOpenChange={open => { if (open) searchProvince('') }}
+        onValueChange={id => {
+          const province = state.provinces.find(item => item.id === id)
+          if (province) void model.selectProvince(province)
+        }}>
+        <SelectTrigger className={fieldClass + ' mt-2 w-full'} aria-label="Provincia" indicator={<Icon src={chevronIcon} />}>
+          <SelectValue placeholder="Seleccioná una provincia">{state.province?.name}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <Input aria-label="Buscar provincia" placeholder="Buscar provincia" value={provinceQuery}
+            onKeyDown={event => { if (event.key !== 'Escape') event.stopPropagation() }}
+            onChange={event => searchProvince(event.target.value)} />
+          {state.provinces.filter(province => catalogMatch(province.name, provinceQuery))
+            .map(province => <SelectItem key={province.id} value={province.id}>{province.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </Field>
     {state.provinceStatus === 'error' && <Notice error>No pudimos cargar las provincias. <button type="button" className="min-h-11 underline" onClick={() => void model.provinces()}>Reintentar</button></Notice>}
-    <Field label="Ciudad / localidad" required error={state.errors.locality}><Select value={state.locality?.id ?? ''} disabled={saving || !state.province} onValueChange={id => { const l = state.localities.find(v => v.id === id); if (l) model.selectLocality(l) }}><SelectTrigger aria-label="Localidad" className={`${fieldClass} mt-2 w-full`} indicator={<Icon src={chevronIcon} />}><SelectValue placeholder={state.province ? 'Seleccioná una localidad' : 'Primero elegí una provincia'}>{state.locality?.name}</SelectValue></SelectTrigger><SelectContent><Input aria-label="Buscar localidad" placeholder="Buscar localidad" value={state.query} onKeyDown={e => e.stopPropagation()} onChange={e => void model.localities(e.target.value)} />{state.localities.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}{state.localityStatus === 'loading' ? <p role="status" className="p-3 text-sm">Cargando localidades…</p> : !state.localities.length && <p className="p-3 text-sm">Sin coincidencias</p>}{state.total > state.localities.length && <button type="button" className="min-h-11 w-full underline" disabled={state.localityStatus === 'loading'} onClick={() => void model.localities(state.query, true)}>Cargar más localidades</button>}</SelectContent></Select></Field>
+    <Field label="Ciudad / localidad" required error={state.errors.locality}>
+      <Select value={state.locality?.id ?? ''} disabled={saving || !state.province}
+        onOpenChange={open => { if (open && state.query) void model.localities('') }}
+        onValueChange={id => {
+          const locality = state.localities.find(item => item.id === id)
+          if (locality) model.selectLocality(locality)
+        }}>
+        <SelectTrigger className={fieldClass + ' mt-2 w-full'} aria-label="Localidad" indicator={<Icon src={chevronIcon} />}>
+          <SelectValue placeholder={state.province ? 'Seleccioná una localidad' : 'Primero elegí una provincia'}>{state.locality?.name}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <Input aria-label="Buscar localidad" placeholder="Buscar localidad" value={state.query}
+            onKeyDown={event => { if (event.key !== 'Escape') event.stopPropagation() }}
+            onChange={event => void model.localities(event.target.value)} />
+          {state.localities.map(locality => <SelectItem key={locality.id} value={locality.id}>{locality.name}</SelectItem>)}
+          {state.localityStatus === 'loading' ? <p role="status" className="p-3 text-sm">Cargando localidades…</p>
+            : !state.localities.length && <p className="p-3 text-sm">Sin coincidencias</p>}
+          {state.total > state.localities.length && <button type="button" className="min-h-11 w-full underline"
+            disabled={state.localityStatus === 'loading'} onClick={() => void model.localities(state.query, true)}>Cargar más localidades</button>}
+        </SelectContent>
+      </Select>
+    </Field>
     {state.localityStatus === 'error' && <Notice error>No pudimos cargar las localidades. <button type="button" className="min-h-11 underline" onClick={() => void model.localities()}>Reintentar</button></Notice>}
     <Field label="Dirección" required error={state.errors.address}><Input aria-label="Dirección" className={`${fieldClass} mt-2`} required disabled={saving} value={state.address} maxLength={500} placeholder="Ingresá dirección" onChange={e => model.field('address', e.target.value)} /></Field>
     <Notice><strong>{model.stalePoint ? 'Reconfirmá el punto de la sede' : model.validPoint ? 'Punto de sede confirmado' : 'Ubicación exacta (opcional)'}</strong><p className="mt-1 text-xs">{model.stalePoint ? 'Cambió la dirección o localidad. Revisá el punto o continuá sin ubicación exacta.' : 'Podés confirmar el punto de la sede para que aparezca en búsquedas por cercanía.'}</p></Notice>

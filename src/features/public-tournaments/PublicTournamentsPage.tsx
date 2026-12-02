@@ -101,7 +101,7 @@ export function PublicEventsPage() {
   if (choosing) return <Screen title="Elegir zona" back={cancelZone}>
     <Button variant="ghost" onClick={() => void model.detect(true)} disabled={state.mode === 'detecting'}>Detectar mi ubicación</Button>
     {state.problem && <Message>{detectionMessage(state.problem)}</Message>}
-    <RegistrationLocationFields model={model} state={state} disabled={false} searchable />
+    <RegistrationLocationFields model={model} state={state} disabled={false} />
     <Button onClick={saveZone} disabled={!state.selection || state.mode === 'detecting'}>Aplicar zona</Button>
   </Screen>
 

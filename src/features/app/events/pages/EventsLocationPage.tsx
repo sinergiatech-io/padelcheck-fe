@@ -26,7 +26,7 @@ function ZoneForm({ context }: { context: ReturnType<typeof useEventZone> }) {
         {detecting ? 'Detectando ubicación…' : 'Detectar mi ubicación'}
       </Button>
       {message && <p role="status" className="text-sm text-dark-700">{message}</p>}
-      <RegistrationLocationFields model={model} state={state} disabled={false} searchable />
+      <RegistrationLocationFields model={model} state={state} disabled={false} />
       <Button type="button" size="lg" className="h-12 rounded-lg disabled:bg-[#eef0c1] disabled:opacity-100 disabled:text-[#605e64]"
         disabled={!state.selection || detecting} onClick={() => state.selection && finish(state.selection)}>
         Aplicar zona

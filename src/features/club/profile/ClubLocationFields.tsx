@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiClient } from '@/lib/api-client'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import chevron from '@/assets/venues/chevron.svg'
+import { LocationCombobox } from '@/features/auth/LocationCombobox'
+import { fetchProvinceLocalities } from '@/features/auth/registration-location'
 import type { LegacyLocation } from './club-profile-model'
 
 type Province = { id: string; name: string }
@@ -27,8 +27,7 @@ export function ClubLocationFields({
   const [localities, setLocalities] = useState<Locality[]>([])
   const [provinceStatus, setProvinceStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [localityStatus, setLocalityStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const [provinceQuery, setProvinceQuery] = useState('')
-  const [localityQuery, setLocalityQuery] = useState('')
+  const [localityAttempt, setLocalityAttempt] = useState(0)
 
   const loadProvinces = async () => {
     setProvinceStatus('loading')
@@ -41,37 +40,28 @@ export function ClubLocationFields({
     }
   }
 
-  const loadLocalities = async (id: string) => {
-    setLocalityStatus('loading')
-    try {
-      const value = await apiClient.get<{ items: Locality[] }>(
-        `/locations/localities?countryCode=AR&provinceId=${encodeURIComponent(id)}`, { timeoutMs: 20000 })
-      setLocalities(value.items ?? [])
-      setLocalityStatus('ready')
-    } catch {
-      setLocalityStatus('error')
-    }
-  }
-
   useEffect(() => { void loadProvinces() }, [])
   useEffect(() => {
     if (!provinceId) { setLocalities([]); setLocalityStatus('idle'); return }
-    void loadLocalities(provinceId)
-  }, [provinceId])
+    const controller = new AbortController()
+    setLocalityStatus('loading')
+    void fetchProvinceLocalities(apiClient, provinceId, controller.signal).then(items => {
+      if (controller.signal.aborted) return
+      setLocalities(items)
+      setLocalityStatus('ready')
+    }).catch(() => {
+      if (controller.signal.aborted) return
+      controller.abort()
+      setLocalityStatus('error')
+    })
+    return () => controller.abort()
+  }, [provinceId, localityAttempt])
 
-  const provinceOptions = useMemo(() => {
-    const base = provinceId && provinceName && !provinces.some(p => p.id === provinceId)
-      ? [{ id: provinceId, name: provinceName }, ...provinces] : provinces
-    const q = provinceQuery.trim().toLowerCase()
-    return q ? base.filter(p => p.name.toLowerCase().includes(q)) : base
-  }, [provinces, provinceId, provinceName, provinceQuery])
-
-  const localityOptions = useMemo(() => {
-    const base = localityId && localityName && !localities.some(l => l.id === localityId)
-      ? [{ id: localityId, name: localityName, provinceId: provinceId ?? '' }, ...localities] : localities
-    const q = localityQuery.trim().toLowerCase()
-    return q ? base.filter(l => l.name.toLowerCase().includes(q)) : base
-  }, [localities, localityId, localityName, localityQuery, provinceId])
+  const provinceOptions = provinceId && provinceName && !provinces.some(p => p.id === provinceId)
+    ? [{ id: provinceId, name: provinceName }, ...provinces] : provinces
+  const matchingLocalities = localities.filter(l => l.provinceId === provinceId)
+  const localityOptions = provinceId && localityId && localityName && !matchingLocalities.some(l => l.id === localityId)
+    ? [{ id: localityId, name: localityName, provinceId }, ...matchingLocalities] : matchingLocalities
 
   const legacyLabel = legacy && (legacy.city || legacy.countryDivision)
     ? [legacy.city, legacy.countryDivision, legacy.country].filter(Boolean).join(', ')
@@ -90,45 +80,22 @@ export function ClubLocationFields({
         <Input value="Argentina" disabled readOnly className={`${field} border-[#b6b5b7] bg-[#f7f7f7] text-[#605e64]`} />
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="club-province" className="text-sm font-medium">Provincia / jurisdicción<span className="text-[#ef4444]"> *</span></label>
-        {provinceStatus === 'ready' && (
-          <Input value={provinceQuery} onChange={e => setProvinceQuery(e.target.value)} placeholder="Buscar provincia" disabled={disabled} className={field} aria-label="Buscar provincia" />
-        )}
-        <Select value={provinceId ?? ''} disabled={disabled || provinceStatus !== 'ready'} onValueChange={id => {
-          const province = provinceOptions.find(p => p.id === id) ?? null
-          onProvince(province)
-          setLocalityQuery('')
-        }}>
-          <SelectTrigger id="club-province" className={`${field} ${errors?.province ? 'border-[#ef4444]' : ''}`} indicator={<img src={chevron} alt="" width={24} height={24} />}>
-            <SelectValue placeholder={provinceStatus === 'loading' ? 'Cargando provincias…' : 'Seleccioná una provincia'} />
-          </SelectTrigger>
-          <SelectContent className="bg-[#fefefe]">
-            {provinceOptions.length === 0 ? <div className="px-3 py-2 text-sm text-[#605e64]">Sin coincidencias. Probá otra búsqueda.</div>
-              : provinceOptions.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {errors?.province && <p className="text-sm text-[#aa3030]">{errors.province}</p>}
+        <label htmlFor="club-province" className="text-sm font-medium">Provincia / jurisdicción<span aria-hidden className="text-[#ef4444]"> *</span></label>
+        <LocationCombobox id="club-province" label="Provincia" options={provinceOptions} value={provinceId ?? ''}
+          disabled={!!disabled || provinceStatus !== 'ready'} error={errors?.province} className={`${field} ${errors?.province ? 'border-[#ef4444]' : ''}`}
+          placeholder={provinceStatus === 'loading' ? 'Cargando provincias…' : 'Seleccioná una provincia'}
+          onChange={id => { if (id !== provinceId) onProvince(provinceOptions.find(p => p.id === id) ?? null) }} />
+        {errors?.province && <p id="club-province-error" className="text-sm text-[#aa3030]">{errors.province}</p>}
         {provinceStatus === 'error' && <div role="alert" className="text-sm text-[#aa3030]">No pudimos cargar las provincias. <button type="button" className="underline" onClick={() => void loadProvinces()}>Reintentar</button></div>}
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="club-locality" className="text-sm font-medium">Localidad<span className="text-[#ef4444]"> *</span></label>
-        {provinceId && localityStatus === 'ready' && (
-          <Input value={localityQuery} onChange={e => setLocalityQuery(e.target.value)} placeholder="Buscar localidad" disabled={disabled || !provinceId} className={field} aria-label="Buscar localidad" />
-        )}
-        <Select value={localityId ?? ''} disabled={disabled || !provinceId || localityStatus === 'loading' || localityStatus === 'error'} onValueChange={id => {
-          const locality = localityOptions.find(l => l.id === id) ?? null
-          onLocality(locality)
-        }}>
-          <SelectTrigger id="club-locality" className={`${field} ${errors?.locality ? 'border-[#ef4444]' : ''}`} indicator={<img src={chevron} alt="" width={24} height={24} />}>
-            <SelectValue placeholder={!provinceId ? 'Elegí primero una provincia' : localityStatus === 'loading' ? 'Cargando localidades…' : 'Seleccioná una localidad'} />
-          </SelectTrigger>
-          <SelectContent className="bg-[#fefefe]">
-            {localityOptions.length === 0 ? <div className="px-3 py-2 text-sm text-[#605e64]">Sin coincidencias. Probá otra búsqueda.</div>
-              : localityOptions.map(l => <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        {errors?.locality && <p className="text-sm text-[#aa3030]">{errors.locality}</p>}
-        {provinceId && localityStatus === 'error' && <div role="alert" className="text-sm text-[#aa3030]">No pudimos cargar las localidades. <button type="button" className="underline" onClick={() => provinceId && void loadLocalities(provinceId)}>Reintentar</button></div>}
+        <label htmlFor="club-locality" className="text-sm font-medium">Localidad<span aria-hidden className="text-[#ef4444]"> *</span></label>
+        <LocationCombobox key={provinceId} id="club-locality" label="Localidad" options={localityOptions} value={localityId ?? ''}
+          disabled={!!disabled || !provinceId || localityStatus !== 'ready'} error={errors?.locality} className={`${field} ${errors?.locality ? 'border-[#ef4444]' : ''}`}
+          placeholder={!provinceId ? 'Elegí primero una provincia' : localityStatus === 'loading' ? 'Cargando localidades…' : 'Seleccioná una localidad'}
+          onChange={id => onLocality(localityOptions.find(l => l.id === id) ?? null)} />
+        {errors?.locality && <p id="club-locality-error" className="text-sm text-[#aa3030]">{errors.locality}</p>}
+        {provinceId && localityStatus === 'error' && <div role="alert" className="text-sm text-[#aa3030]">No pudimos cargar las localidades. <button type="button" className="underline" onClick={() => setLocalityAttempt(attempt => attempt + 1)}>Reintentar</button></div>}
       </div>
     </section>
   )

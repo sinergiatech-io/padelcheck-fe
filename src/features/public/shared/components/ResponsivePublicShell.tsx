@@ -70,6 +70,7 @@ export function ResponsivePublicHeader() {
               </a>
             </li>
           ))}
+          <li className="md:hidden"><a href="/tournaments" onClick={() => setOpen(false)} className="flex min-h-11 items-center justify-center rounded-lg bg-white/10 px-3 text-sm font-medium">Entrar como invitado</a></li>
         </ul>
       </nav>
     </header>

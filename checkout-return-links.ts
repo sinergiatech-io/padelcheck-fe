@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-const returnPath = '/billing/return'
+const appPaths = ['/billing/return', '/tournaments/*', '/clubs/*/public']
 
 export function checkoutReturnLinks(androidSigners: string | undefined, appleAppId: string | undefined): Plugin {
   const fingerprints = androidSigners?.split(',').map(value => value.trim().toUpperCase()) ?? []
@@ -33,7 +33,7 @@ export function checkoutReturnLinks(androidSigners: string | undefined, appleApp
         this.emitFile({
           type: 'asset',
           fileName: '.well-known/apple-app-site-association',
-          source: JSON.stringify({ applinks: { details: [{ appIDs: [appleAppId], components: [{ '/': returnPath }] }] } }),
+          source: JSON.stringify({ applinks: { details: [{ appIDs: [appleAppId], components: appPaths.map(path => ({ '/': path })) }] } }),
         })
       }
     },

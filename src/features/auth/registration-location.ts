@@ -187,10 +187,15 @@ export class RegistrationLocation {
     })
   }
   /** Seeds a saved location (club resume, venue preload) before initialize(); the catalogs are still loaded. Editable afterwards. */
-  preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string }, point?: Point) {
+  preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string } | null, point?: Point) {
+    this.stopDetection()
+    if (!value) {
+      this.update({ mode: 'form', province: null, selection: null, localities: [], localityStatus: 'idle', errors: {} })
+      return
+    }
     const province = { id: value.provinceId, name: value.provinceName }
     this.update({
-      province, provinces: [province], errors: {}, problem: undefined,
+      mode: 'form', province, provinces: this.state.provinces.some(item => item.id === province.id) ? this.state.provinces : [...this.state.provinces, province], errors: {}, problem: undefined,
       selection: { countryCode: 'AR', provinceId: value.provinceId, provinceName: value.provinceName, localityId: value.localityId, localityName: value.localityName, ...point },
       localities: [{ id: value.localityId, name: value.localityName, provinceId: value.provinceId }],
     })

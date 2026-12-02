@@ -12,7 +12,7 @@ import { EVENT_HERO_GRADIENT_CSS } from '../event-visual'
 
 type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
 
-export function EventCard({ event, detail = false }: { event: CardEvent; detail?: boolean }) {
+export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; href?: string }) {
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8] shadow-none">
@@ -50,5 +50,5 @@ export function EventCard({ event, detail = false }: { event: CardEvent; detail?
       </CardContent>
     </Card>
   )
-  return detail ? card : <Link to={`/app/events/${event.id}`} className="block">{card}</Link>
+  return detail ? card : <Link to={href ?? `/app/events/${event.id}`} className="block">{card}</Link>
 }

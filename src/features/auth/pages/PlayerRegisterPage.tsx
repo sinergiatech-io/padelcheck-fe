@@ -1,3 +1,4 @@
+import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { GoogleEntry } from '@/features/auth/components/GoogleJourney'
@@ -27,7 +28,8 @@ export function PlayerRegisterPage() {
   const geography = useRegistrationLocation(browserPosition, stage === 'form')
   const [showPassword, setShowPassword] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const returnUrl = params.get('returnUrl')
+  const returnUrl = params.get('returnUrl') ?? (initialProof ? restoredEnrollment('signup') : null)
+  useEffect(() => { if (!initialProof) rememberEnrollment('signup', returnUrl) }, [initialProof, returnUrl])
   const loginPath = `/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`
   useEffect(() => {
     if (initialProof) window.history.replaceState(null, '', location.pathname)

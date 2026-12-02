@@ -1,3 +1,4 @@
+import { canEditEvent } from './event-model'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -44,7 +45,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
   const navigate = useNavigate()
   const location = useLocation()
   const admin = useAdmin(clubId)
-  const editable = event.status === 'DRAFT'
+  const editable = !inactive && canEditEvent(event.status)
   const divisions = useDivisions(clubId, event.id)
   const limit = useDivisionLimit(clubId, event.id, editable)
   const refresh = useRefreshEvent(clubId, event.id)
@@ -55,13 +56,14 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
 
   const all = divisions.data ?? []
   const active = activeDivisions(all)
+  const mustKeepDivision = event.status === 'PUBLISHED' && active.length === 1
   const history = all.filter(division => division.status === 'CANCELLED')
   const remaining = remainingQuota(limit.data, active.length)
   const atLimit = editable && remaining === 0
   const base = ROOT + '/' + event.id + '/divisions'
 
   return <section aria-label="Categorías" className="flex flex-col gap-3">
-    {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó y el evento sigue en borrador.</Banner>}
+    {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó.</Banner>}
     {cancelled && <Banner tone="success" title="Categoría cancelada">Historial conservado. Las demás categorías no cambian.</Banner>}
     <div className="flex items-center justify-between gap-2">
       <h2 className="text-lg font-semibold">Categorías</h2>
@@ -107,11 +109,12 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
         <CardActions>
           {editable ? <>
             <CardAction label="Editar" aria={'Editar ' + title} onClick={() => navigate(base + '/' + division.id + '/edit')} />
-            <CardAction label="Cancelar categoría" aria={'Cancelar categoría ' + title} onClick={() => {
+            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onClick={() => {
               opener.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
               setCancelled(false)
               setCancelling(division)
             }} />
+            {mustKeepDivision && <p className="text-xs text-[#605e64]">Volvé a borrador para cancelar la última categoría.</p>}
           </> : <CardAction label="Consultar" aria={'Consultar ' + title} onClick={() => navigate(base + '/' + division.id)} />}
         </CardActions>
       </div>
@@ -200,7 +203,7 @@ export function DivisionScreen({ clubId, event, divisionId }: { clubId: string; 
       </>}
     </Shell>
   }
-  const readOnly = event.status !== 'DRAFT' || division?.status === 'CANCELLED' || !location.pathname.endsWith(divisionId ? '/edit' : '/new')
+  const readOnly = !canEditEvent(event.status) || division?.status === 'CANCELLED' || !location.pathname.endsWith(divisionId ? '/edit' : '/new')
   if (division && readOnly) return <DivisionView clubId={clubId} event={event} division={division} leave={leave} />
   return <DivisionEditor key={division?.id ?? 'new'} clubId={clubId} event={event} division={division} leave={leave}
     activeCount={activeDivisions(divisions.data ?? []).length} />

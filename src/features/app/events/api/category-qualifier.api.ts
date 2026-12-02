@@ -1,7 +1,7 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import type { FixtureMatch, FixturePair, Standing } from '@/features/club/events/match-fixture'
-import { apiClient } from '@/lib/api-client'
+import { apiClient, publicApiClient } from '@/lib/api-client'
 import { matchAccessDenied } from './category-matches.api'
 
 export type QualifierZone = {
@@ -14,12 +14,12 @@ export type QualifierZone = {
 export const categoryQualifierKey = (eventId: string, categoryId: string) =>
   ['player-category-qualifier', eventId, categoryId] as const
 
-export function useCategoryQualifier(eventId: string, categoryId: string, enabled: boolean) {
+export function useCategoryQualifier(eventId: string, categoryId: string, enabled: boolean, guest = false) {
   const { user } = useAuth()
   return useQuery({
-    queryKey: [...categoryQualifierKey(eventId, categoryId), user?.userId],
-    queryFn: enabled && user && eventId && categoryId
-      ? ({ signal }) => apiClient.get<QualifierZone[]>(
+    queryKey: [...categoryQualifierKey(eventId, categoryId), guest ? 'public' : user?.userId],
+    queryFn: enabled && (guest || user) && eventId && categoryId
+      ? ({ signal }) => (guest ? publicApiClient : apiClient).get<QualifierZone[]>(
         '/public/events/' + encodeURIComponent(eventId) + '/divisions/' + encodeURIComponent(categoryId) + '/qualifier',
         { signal, timeoutMs: 15000 },
       )

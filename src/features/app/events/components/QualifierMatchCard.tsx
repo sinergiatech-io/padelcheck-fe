@@ -12,7 +12,7 @@ function TeamNames({ names, winner, away = false }: { names: string[]; winner: b
   )
 }
 
-export function QualifierMatchCard({ match }: { match: FixtureMatch }) {
+export function QualifierMatchCard({ match, guest }: { match: FixtureMatch; guest?: boolean }) {
   const card = qualifierMatch(match)
   return (
     <div className="rounded-2xl border border-[#e7e7e8] bg-surface px-6 pb-6 pt-4">
@@ -29,7 +29,7 @@ export function QualifierMatchCard({ match }: { match: FixtureMatch }) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
           <p className="flex items-center gap-2">
             <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
-            {card.schedule?.date ?? 'A confirmar por el club'}
+            {card.schedule?.date ?? (guest ? 'Horario a confirmar' : 'A confirmar por el club')}
           </p>
           {card.schedule && (
             <p className="flex items-center gap-2">

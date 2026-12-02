@@ -1,3 +1,4 @@
+import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useRecovery } from '../use-recovery'
@@ -33,7 +34,12 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
     return () => window.visualViewport?.removeEventListener('resize', resize)
   }, [])
   useEffect(() => { title.current?.focus() }, [state.stage])
-  const leave = (path: string) => { machine.cancel(); navigate(path, { replace: true }) }
+  const leave = (path: string) => {
+    machine.cancel()
+    const enrollment = path === '/login' && !invitation ? restoredEnrollment('recovery') : null
+    if (enrollment) rememberEnrollment('recovery', null)
+    navigate(enrollment ? '/login?' + new URLSearchParams({ returnUrl: enrollment }) : path, { replace: true })
+  }
   const submit = async () => {
     if (state.stage === 'success') return leave('/login')
     if (state.stage === 'invalid') return leave(invitation ? '/request-player-invitation' : '/forgot-password')

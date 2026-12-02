@@ -142,3 +142,12 @@ test('pricing "Cambiar plan" returns a club admin to the plan panel after login 
     assert.notEqual(accountEntry(platform, [pending], '/club/plan', null).path, '/club/plan')
   }
 })
+
+test('only the player activity can resume the selected tournament enrollment', () => {
+  const tournament = '00000000-0000-4000-8000-000000000041'
+  const division = '00000000-0000-4000-8000-000000000051'
+  const enroll = `/app/events/${tournament}/categories/${division}/enroll`
+  assert.equal(acceptedReturnPath('web', { kind: 'player' }, enroll), enroll)
+  assert.equal(acceptedReturnPath('web', { kind: 'player' }, '//external.test' + enroll), '/app/events')
+  assert.notEqual(acceptedReturnPath('web', { kind: 'club', clubId: 'c1' }, enroll), enroll)
+})

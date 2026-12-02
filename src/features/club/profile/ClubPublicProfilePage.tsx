@@ -3,11 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { useAuth } from '@/context/AuthContext'
-import { apiClient } from '@/lib/api-client'
+import { publicApiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
-import { AppBottomNav } from '@/features/app/layout/components/AppBottomNav'
 import { ClubBottomNav } from '../category-policy/ClubBottomNav'
 import { absoluteMedia, framedMediaStyle, parsePublic, type ClubPublicProfile } from './club-profile-model'
+import { ClubTournamentGroups } from '@/features/public-tournaments/PublicTournamentsPage'
 import infoIcon from '@/assets/venues/info.svg'
 
 function whatsappHref(phone: string) {
@@ -22,8 +22,6 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
   const context = destination?.kind === 'club'
     ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const clubId = preview ? context?.clubId ?? null : routeClubId ?? null
-  /** Admin preview → Mi Club nav; authenticated player → player shell; anonymous visitor → no bottom nav. */
-  const playerShell = !preview && (destination?.kind === 'player' || Boolean(user?.hasPlayerProfile))
   const [profile, setProfile] = useState<ClubPublicProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -33,7 +31,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
     setLoading(true)
     setError(false)
     try {
-      const value = await apiClient.get<unknown>(`/clubs/${encodeURIComponent(clubId)}/public`, { timeoutMs: 15000 })
+      const value = await publicApiClient.get<unknown>(`/clubs/${encodeURIComponent(clubId)}/public`, { timeoutMs: 15000 })
       setProfile(parsePublic(value))
     } catch {
       setError(true)
@@ -44,7 +42,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
 
   useEffect(() => { void load() }, [load])
 
-  const back = () => preview ? navigate('/club/settings/info') : navigate(-1)
+  const back = () => preview ? navigate('/club/settings/info') : window.history.state?.idx > 0 ? navigate(-1) : navigate('/tournaments', { replace: true })
   const cover = absoluteMedia(profile?.coverPhotoUrl, API_BASE)
   const logo = absoluteMedia(profile?.logoUrl, API_BASE)
   const hasContact = Boolean(profile?.contactPhone || profile?.contactEmail)
@@ -55,10 +53,10 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
   return (
     <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
       <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
-        <button type="button" aria-label="Volver" className="flex h-10 w-10 items-center justify-center" onClick={back}><ArrowBackIcon /></button>
+        <button type="button" aria-label="Volver" className="flex size-11 items-center justify-center" onClick={back}><ArrowBackIcon /></button>
         <h1 className="text-xl font-bold">{preview ? 'Vista previa del club' : 'Perfil del club'}</h1>
       </header>
-      <main className={`min-h-0 flex-1 overflow-y-auto ${(preview || playerShell) ? 'pb-20' : ''}`}>
+      <main className={`min-h-0 flex-1 overflow-y-auto ${preview ? 'pb-20' : ''}`}>
         <div className="mx-auto max-w-xl px-4 py-5">
           {preview && <div role="status" className="mb-6 flex min-h-[78px] items-center gap-3 rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3">
             <img src={infoIcon} alt="" className="h-6 w-6 shrink-0" />
@@ -134,6 +132,11 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
                     </section>
                   ) : null}
 
+                  <section className="grid gap-4">
+                    <h2 className="text-xl font-bold">Torneos</h2>
+                    {profile.tournaments.length ? <ClubTournamentGroups rows={profile.tournaments} /> :
+                      <p className="text-sm text-[#605e64]">Este club todavía no tiene torneos públicos.</p>}
+                  </section>
                   {hasSocial ? (
                     <section className="flex flex-col gap-2">
                       <h3 className="text-base font-semibold">Redes sociales</h3>
@@ -153,8 +156,6 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
       </main>
       {preview ? (
         <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} />
-      ) : playerShell ? (
-        <AppBottomNav />
       ) : null}
     </div>
   )

@@ -14,11 +14,12 @@ import {
   type CatalogCategory, type DivisionType, type GenderType, type Selection,
 } from './division-model'
 
-type Tone = 'info' | 'loading' | 'error' | 'success' | 'blocked'
+type Tone = 'info' | 'loading' | 'error' | 'success' | 'warning' | 'blocked'
 const tones: Record<Tone, { box: string; icon: string }> = {
   info: { box: 'border-[#c2d8fc] bg-[#ebf3fe]', icon: infoIcon },
   loading: { box: 'border-[#c2d8fc] bg-[#ebf3fe]', icon: clockIcon },
   error: { box: 'border-[#fac5c5] bg-[#fdecec]', icon: errorIcon },
+  warning: { box: 'border-[#ffdca8] bg-[#fcf4e6]', icon: clockIcon },
   success: { box: 'border-[#baedcd] bg-[#e9f9ef]', icon: successIcon },
   blocked: { box: 'border-[#e7e7e8] bg-[#f6f6f6]', icon: blockedIcon },
 }

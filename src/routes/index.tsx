@@ -12,6 +12,7 @@ import { ClubSportSettingsPage } from '@/features/club/profile/ClubSportSettings
 import { ClubPublicProfilePage } from '@/features/club/profile/ClubPublicProfilePage'
 import { useAuth } from '@/context/AuthContext'
 import { ROUTES } from '@/lib/constants'
+import { PublicEventsPage, PublicTournamentPage } from '@/features/public-tournaments/PublicTournamentsPage'
 import PublicLayout from '@/features/public/shared/layouts/PublicLayout'
 import AppLayout from '@/features/app/layout/AppLayout'
 import { LandingPage } from '@/features/public/landing/pages/LandingPage'
@@ -124,6 +125,9 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/club/settings/venues/*" element={<ProtectedRoute><StartupReady><ClubVenuesPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/categories" element={<ProtectedRoute><StartupReady><CategoryPolicyPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/players/:playerId" element={<ProtectedRoute><StartupReady><ClubPlayerProfilePage /></StartupReady></ProtectedRoute>} />
+        <Route path="/tournaments" element={<StartupReady><PublicEventsPage /></StartupReady>} />
+        <Route path="/tournaments/:eventId/divisions/:divisionId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
+        <Route path="/tournaments/:eventId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
         <Route path="/clubs/:clubId/public" element={<StartupReady><ClubPublicProfilePage /></StartupReady>} />
         <Route path="/club/players" element={<ProtectedRoute><StartupReady><ClubPlayersPage /></StartupReady></ProtectedRoute>} />
         <Route

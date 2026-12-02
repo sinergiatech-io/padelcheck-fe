@@ -3,14 +3,14 @@ import registrationPlayerIcon from '@/assets/ui/registration-player.svg'
 import { useEnrollmentModal } from '../context/EnrollmentModalContext'
 import type { Registration, RegistrationPlayer } from '../types'
 
-function RegistrationPlayerCell({ player }: { player: RegistrationPlayer }) {
+export function RegistrationPlayerCell({ player, wrapName = false }: { player: RegistrationPlayer; wrapName?: boolean }) {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500/10">
         <img src={registrationPlayerIcon} alt="" />
       </div>
       <div className="min-w-0">
-        <p className="truncate text-body-sm font-semibold leading-6 text-dark-900">{player.name}</p>
+        <p className={(wrapName ? 'break-words' : 'truncate') + ' text-body-sm font-semibold leading-6 text-dark-900'}>{player.name}</p>
         {player.location && <p className="truncate text-caption leading-4 text-[#6b7280]">{player.location}</p>}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { isTournamentEnrollment, rememberEnrollment } from '../tournament-enrollment'
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -15,6 +16,7 @@ import { LoginBanner } from '@/features/auth/components/LoginBanner'
 import { useAuth } from '@/context/AuthContext'
 import { ROUTES } from '@/lib/constants'
 import { consumeLoginNotice } from '@/features/auth/login-notice'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -35,6 +37,8 @@ export function LoginPage() {
   const { login, entryPath } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const returnUrl = searchParams.get('returnUrl')
+  const enrolling = isTournamentEnrollment(returnUrl)
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState<LoginNotice | null>(() =>
     consumeLoginNotice() === 'expired' || searchParams.get('notice') === 'expired'
@@ -66,7 +70,7 @@ export function LoginPage() {
         navigate('/owner', { replace: true })
         return
       }
-      navigate(entryPath(data.context, searchParams.get('returnUrl')), { replace: true })
+      navigate(entryPath(data.context, returnUrl), { replace: true })
     } catch (error) {
       setFormError(loginErrorMessage(error))
     } finally {
@@ -85,6 +89,10 @@ export function LoginPage() {
           <LoginBanner {...formError} />
         </div>
       ) : null}
+      {enrolling && <div className="mt-4 rounded-lg border border-[#bfdaff] bg-[#ebf3fe] p-3" role="status">
+        <strong className="text-sm">Ingresá para inscribirte</strong>
+        <p className="text-xs text-[#605e64]">Después de ingresar o crear tu cuenta de jugador, seguís en {searchParams.get('tournament')?.slice(0, 160) || 'este torneo'}.</p>
+      </div>}
       <Form {...form}>
         <form className="mt-4 flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)} noValidate>
           <FormField
@@ -150,7 +158,7 @@ export function LoginPage() {
           />
           <button
             type="button"
-            onClick={() => navigate('/forgot-password')}
+            onClick={() => { rememberEnrollment('recovery', returnUrl); navigate('/forgot-password') }}
             className="flex h-11 w-full items-center justify-center text-sm font-medium leading-5 text-[#120F18] disabled:opacity-100"
           >
             ¿Olvidaste tu contraseña?
@@ -175,7 +183,7 @@ export function LoginPage() {
         <span className="text-base font-normal leading-6 text-[#605E64]">o</span>
         <span className="h-px flex-1 bg-[#B6B5B7]" />
       </div>
-      <div className="mt-4"><GoogleEntry returnPath={searchParams.get('returnUrl')} disabled={submitting} /></div>
+      <div className="mt-4"><GoogleEntry intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></div>
       <p className="mt-4 text-base leading-6 text-[#605E64]">¿No tenés cuenta? Registrate como</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <button
@@ -195,6 +203,7 @@ export function LoginPage() {
           Club
         </button>
       </div>
+      {!enrolling && <Button type="button" variant="ghost" className="mt-4 h-12 w-full md:hidden" onClick={() => navigate('/tournaments')}>Continuar como invitado</Button>}
     </AuthScreen>
   )
 }

@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import court from '@/assets/event-detail/court.svg?url'
 import { accessError, eventDetailDisplay, isEventUnavailable, useDiscoveredEvent } from '../api/events.api'
+import { ShareTournament } from '@/features/public-tournaments/ShareTournament'
 import { EventCard } from '../components/EventCard'
 import { EventCategoryCard } from '../components/EventCategoryCard'
 import { EventDetailNotice, EventDetailSkeleton } from '../components/EventDetailStates'
@@ -34,6 +35,7 @@ export function EventDetailPage() {
       {event && (
         <>
           <EventCard event={eventDetailDisplay(event)} detail />
+            {event.status !== 'DRAFT' && event.status !== 'CANCELLED' && <ShareTournament id={event.id} title={event.title} />}
           <section className="mt-2 grid gap-4" aria-labelledby="event-categories">
             <div className="flex items-start justify-between gap-4">
               <h2 id="event-categories" className="text-xl font-bold leading-7 text-black">Categorías</h2>

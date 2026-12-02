@@ -10,3 +10,5 @@ export const apiClient = createApiClient({
   getToken: getStoredToken,
   credentials: 'include',
 })
+
+export const publicApiClient = createApiClient({ baseUrl: API_BASE, getToken: () => null, credentials: 'omit' })

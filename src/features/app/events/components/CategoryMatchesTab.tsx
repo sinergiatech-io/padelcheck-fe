@@ -13,7 +13,7 @@ function MatchDetail({ icon, children }: { icon: string; children: ReactNode }) 
   return <span className="inline-flex min-w-0 items-center gap-2"><img src={icon} alt="" className="shrink-0" />{children}</span>
 }
 
-function MatchCard({ match }: { match: Match }) {
+function MatchCard({ match, guest }: { match: Match; guest: boolean }) {
   return (
     <li className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-surface text-sm leading-5 text-[#605e64]">
       <div className="flex min-h-[46px] flex-wrap items-center justify-between gap-x-2 py-2 pl-[22px] pr-3 font-medium text-[#413f46]" style={{ backgroundColor: match.phaseColor }}>
@@ -41,7 +41,7 @@ function MatchCard({ match }: { match: Match }) {
               <MatchDetail icon={calendar}>{match.schedule.date}</MatchDetail>
               <MatchDetail icon={clock}>{match.schedule.time}</MatchDetail>
             </div>
-          ) : <MatchDetail icon={calendar}>A confirmar por el club</MatchDetail>}
+          ) : <MatchDetail icon={calendar}>{guest ? 'Horario a confirmar' : 'A confirmar por el club'}</MatchDetail>}
           <span className="rounded-[8px] px-2 py-1 text-xs font-normal text-[#120f18]" style={{ backgroundColor: match.status.color }}>{match.status.label}</span>
         </div>
         {match.location && <MatchDetail icon={pin}>{match.location}</MatchDetail>}
@@ -50,11 +50,12 @@ function MatchCard({ match }: { match: Match }) {
   )
 }
 
-export function CategoryMatchesTab({ query, published, detailError, onRetry }: {
+export function CategoryMatchesTab({ query, published, detailError, onRetry, guest = false }: {
   query: ReturnType<typeof useCategoryMatches>
   published: boolean
   detailError: unknown
   onRetry: () => void
+  guest?: boolean
 }) {
   const error = published ? query.error : detailError
   const denied = matchAccessDenied(error)
@@ -83,8 +84,8 @@ export function CategoryMatchesTab({ query, published, detailError, onRetry }: {
       )}
       {cards.length > 0 && (
         <>
-          <h2 className="text-sm font-semibold leading-5 text-[#605e64]">Partidos de la categoría</h2>
-          <ul className="grid gap-4">{cards.map(match => <MatchCard key={match.id} match={match} />)}</ul>
+          <h2 className="text-sm font-semibold leading-5 text-[#605e64]">{guest ? 'Partidos' : 'Partidos de la categoría'}</h2>
+          <ul className="grid gap-4">{cards.map(match => <MatchCard key={match.id} match={match} guest={guest} />)}</ul>
         </>
       )}
     </section>

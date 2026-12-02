@@ -22,6 +22,10 @@ import menuCancel from '@/assets/club-events/menu-cancel.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import { hubNotice, statusBackground } from './hub-model'
 import { clubEvents } from './event-api'
+import { publicTournamentKey } from '@/features/public-tournaments/api'
+import { EventCard as TournamentCard } from '@/features/app/events/components/EventCard'
+import { canEditEvent } from './event-model'
+import { useRegistrationActions } from './registration-window'
 import { EventRegistrationControls } from './EventRegistrationControls'
 import {
   availableInfrastructure, customNotice, eventDates, eventPrice, isCancellable, presets, statusLabels, toggleChoice, toggleVenue,
@@ -92,7 +96,7 @@ function EventCard({ event }: { event: ClubEvent }) {
     <div className="flex flex-col gap-1 px-4 pb-2 pt-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className={'flex-1 text-base font-semibold ' + (event.status !== 'DRAFT' ? 'text-center' : '')}>{event.name}</h2>
-        {event.status === 'DRAFT' && <Link to={ROOT + '/' + event.id + '/edit'} aria-label={'Editar ' + event.name}
+        {canEditEvent(event.status) && <Link to={ROOT + '/' + event.id + '/edit'} aria-label={'Editar ' + event.name}
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fff5e7]"><img src={editIcon} alt="" /></Link>}
       </div>
       <p className="text-sm text-[#605e64]">{event.venues.map(venue => venue.name).join(' y ')}</p>
@@ -107,7 +111,7 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   const query = useEventDetail(clubId, eventId)
   const navigate = useNavigate()
   const event = query.data
-  if (event && rest === 'edit' && event.status === 'DRAFT') return <Wizard clubId={clubId} event={event} />
+  if (event && rest === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
   const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
   if (event && fixtureRoute) return <DivisionFixture key={rest} clubId={clubId} event={event}
     divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} />
@@ -128,6 +132,11 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
 
 function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; schedulesPending: boolean }) {
   const venue = [event.venues.map(item => item.name).join(' y '), venueLocation(event.venues)].filter(Boolean).join(' · ')
+  const publicationCard = canEditEvent(event.status) ? <TournamentCard detail event={{
+    id: event.id, status: event.status, title: event.name, club: '',
+    locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee),
+  }} /> : null
   if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
     return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
       <div className="flex h-[100px] flex-wrap content-start justify-end gap-2 rounded-2xl bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1] p-3">
@@ -143,7 +152,7 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
       </div>
     </article>
   }
-  return <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe] p-[15px]">
+  const summary = <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe] p-[15px]">
     <div className="mb-2 flex items-start justify-between gap-2">
       <h2 className="min-w-0 break-words text-base font-semibold">{event.name}</h2>
       <span className="shrink-0 rounded-lg px-2 py-1 text-xs leading-4" style={{ backgroundColor: statusBackground(event.status) }}>{statusLabels[event.status]}</span>
@@ -154,6 +163,10 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
       <p className="flex items-center gap-2"><img src={hubPrice} alt="" />{eventPrice(event.entryFee)}</p>
     </div>
   </article>
+  return publicationCard ? <>
+    <div className="md:hidden">{publicationCard}</div>
+    <div className="hidden md:block">{summary}</div>
+  </> : summary
 }
 
 function EventHub({ clubId, event, loadError, inactive }: {
@@ -173,6 +186,7 @@ function EventHub({ clubId, event, loadError, inactive }: {
     && active.some(division => division.status === 'IN_PROGRESS' && (division.unscheduledMatchCount ?? 0) > 0)
   const pending = useRef(false)
   const more = useRef<HTMLButtonElement>(null)
+  const actions = useRegistrationActions(clubId, event.id)
   const notice = hubNotice(event)
   const cancellable = isCancellable(event.status)
 
@@ -191,6 +205,7 @@ function EventHub({ clubId, event, loadError, inactive }: {
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), result)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
       setConfirm(false)
     } catch {
       setError(true)
@@ -200,13 +215,13 @@ function EventHub({ clubId, event, loadError, inactive }: {
     }
   }
 
-  return <Shell title={canGenerate || event.status === 'IN_PROGRESS' ? event.name : 'Gestión del evento'}
-    hub back={() => navigate(ROOT)}
+  return <Shell title={canGenerate || (event.status === 'IN_PROGRESS' || event.status === 'PUBLISHED') ? event.name : 'Gestión del evento'}
+    hub mobileTitle={canEditEvent(event.status) ? event.name : undefined} back={() => navigate(ROOT)}
     footer={canGenerate && <Button size="lg" className="w-full rounded-lg bg-[#c9cf38]" disabled={!divisions.isSuccess || active.length === 0}
       aria-haspopup="dialog" onClick={() => setGeneration(true)}>Generar torneo</Button>}
-    headerAction={cancellable && <button type="button" ref={more}
+    headerAction={(cancellable || event.status === 'PUBLISHED') && <button type="button" ref={more}
     aria-label="Acciones del evento" aria-haspopup="dialog" aria-expanded={sheet}
-    className="flex size-11 shrink-0 items-center justify-center rounded-lg" onClick={() => setSheet(true)}>
+    className={'size-11 shrink-0 items-center justify-center rounded-lg ' + (canEditEvent(event.status) ? 'hidden md:flex' : 'flex')} disabled={actions.busy} onClick={() => setSheet(true)}>
     <img src={hubMenu} alt="" />
   </button>}>
     {loadError}
@@ -216,9 +231,11 @@ function EventHub({ clubId, event, loadError, inactive }: {
       <img src={notice.tone === 'warning' ? hubCalendarNotice : hubCancelled} alt="" />
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
-    <EventRegistrationControls key={clubId + '/' + event.id} clubId={clubId} event={event} />
-    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} inactive={inactive} /></div>
-    {sheet && cancellable && <EventActionSheet event={event} close={() => setSheet(false)}
+    <EventRegistrationControls key={clubId + '/' + event.id} actions={actions} event={event} blocked={busy || inactive}
+      edit={() => navigate(ROOT + '/' + event.id + '/edit')}
+      requestCancel={() => { setError(false); setConfirm(true) }} />
+    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} inactive={inactive || actions.busy || busy} /></div>
+    {sheet && (cancellable || event.status === 'PUBLISHED') && <EventActionSheet event={event} close={() => setSheet(false)}
       edit={() => navigate(ROOT + '/' + event.id + '/edit')}
       cancel={() => { setSheet(false); setError(false); setConfirm(true) }} />}
     {confirm && <CancelDialog event={event} busy={busy} error={error} close={dismissDialog} cancel={() => void cancel()} />}
@@ -239,15 +256,15 @@ function EventActionSheet({ event, close, edit, cancel }: {
     <div className="px-5 pb-6 pt-2">
       <div aria-hidden className="mx-auto mb-4 h-1 w-9 rounded bg-[#c4c3c7]" />
       <h2 id="event-actions-heading" className="mb-2 text-lg font-semibold leading-7">Acciones del evento</h2>
-      {event.status === 'DRAFT' && <>
-        {event.divisionCount === 0 && <>
+      {canEditEvent(event.status) && <>
+        {event.status === 'DRAFT' && event.divisionCount === 0 && <>
           <EventAction icon={menuPublish} label="Publicar" detail="Requiere al menos una categoría" />
         </>}
         <EventAction icon={menuEdit} label="Editar evento" detail="Nombre, sede y fechas" onClick={edit} />
       </>}
-      <div className={event.status === 'DRAFT' ? 'mt-2 border-t border-[#e7e7e8] pt-2' : ''}>
+      {isCancellable(event.status) && <div className={canEditEvent(event.status) ? 'mt-2 border-t border-[#e7e7e8] pt-2' : ''}>
         <EventAction icon={menuCancel} label="Cancelar evento" detail="Pide confirmación · se conserva el historial" destructive onClick={cancel} />
-      </div>
+      </div>}
     </div>
   </dialog>
 }
@@ -323,6 +340,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
+      void cache.invalidateQueries({ queryKey: publicTournamentKey })
       navigate(ROOT + '/' + event.id, { replace: true })
     } catch {
       setError(true)

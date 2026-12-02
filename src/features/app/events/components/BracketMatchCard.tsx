@@ -5,7 +5,7 @@ import type { FixtureMatch } from '@/features/club/events/match-fixture'
 import { bracketMatchCard } from '../category-bracket'
 import { BRACKET_CARD_HEIGHT, BRACKET_CARD_WIDTH, BRACKET_SCORE_ROW_HEIGHT } from './bracket-layout.constants'
 
-export function BracketMatchCard({ match }: { match: FixtureMatch }) {
+export function BracketMatchCard({ match, guest }: { match: FixtureMatch; guest?: boolean }) {
   const { rows, schedule, location, status } = bracketMatchCard(match)
   return (
     <article className="overflow-hidden rounded-2xl border border-[#676767] bg-surface" style={{ width: BRACKET_CARD_WIDTH, height: BRACKET_CARD_HEIGHT }}>
@@ -31,6 +31,7 @@ export function BracketMatchCard({ match }: { match: FixtureMatch }) {
               <span>{schedule.time}</span>
             </>
           )}
+          {guest && !schedule && <span>Horario a confirmar</span>}
           {status && <span className={schedule ? 'text-xs' : undefined}>{status}</span>}
         </div>
         {location && <p className="flex items-center gap-2"><img src={pin} alt="" /><span className="truncate" title={location}>{location}</span></p>}

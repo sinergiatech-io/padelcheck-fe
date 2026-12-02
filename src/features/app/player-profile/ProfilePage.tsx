@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { eventCategoryTabPath } from '@/features/app/events/category-routes'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { CalendarTodayIcon } from '@/components/icons/TournamentCardIcons'
@@ -202,13 +203,18 @@ export function TournamentResultsPage() {
   const { playerId = '', eventId = '', divisionId = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
-  const active = new URLSearchParams(location.search).get('active') === '1'
+  const params = new URLSearchParams(location.search)
+  const active = params.get('active') === '1'
+  const fromMyTournaments = params.get('source') === 'my-tournaments'
+  const categoryPath = active
+    ? `/app/events/${encodeURIComponent(eventId)}/categories/${encodeURIComponent(divisionId)}`
+    : eventCategoryTabPath(encodeURIComponent(eventId), encodeURIComponent(divisionId), 'cuadros')
   const query = useTournamentResults(playerId, eventId, divisionId, active)
   const data = hideProfileOn(query.error) ? undefined : query.data
   return <>
     <ProfileHeader title={active ? 'Detalle del torneo' : 'Resultados oficiales'} back={() => {
       if (location.state?.fromHistory) navigate(-1)
-      else if (active) navigate('/app/my-tournaments', { replace: true })
+      else if (active || fromMyTournaments) navigate(`/app/my-tournaments?tab=${active ? 'activos' : 'historial'}`, { replace: true })
       else navigate('/app/players/' + playerId + '/history', { replace: true })
     }} />
     <div className="mx-auto flex max-w-[560px] flex-col gap-3 pt-5">
@@ -231,6 +237,9 @@ export function TournamentResultsPage() {
           <p>{match.walkover ? 'Walkover' : match.sets.length ? match.sets.map(set => set.home + '–' + set.away).join(' · ') : 'Marcador no disponible'}</p>
           <p className="text-[#605e64]">Ganadores: {match.winner}</p>
         </article>)}
+        {fromMyTournaments && <Button asChild variant="secondary" className="min-h-11 self-start">
+          <Link to={categoryPath}>{active ? 'Ver categoría' : 'Ver cuadro de la categoría'}</Link>
+        </Button>}
       </>}
     </div>
   </>

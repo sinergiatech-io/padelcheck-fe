@@ -81,7 +81,7 @@ export function MyTournamentCard({ tournament, variant }: MyTournamentCardProps)
   if (variant === 'active') {
     const path = tournament.playerId ? tournamentResultsPath(tournament.playerId, {
       eventId: tournament.eventId, divisionId: tournament.categoryId,
-    }) + '?active=1' : myTournamentCategoryPath(tournament)
+    }) + '?active=1&source=my-tournaments' : myTournamentCategoryPath(tournament)
     return (
       <Link to={path} state={{ fromHistory: true }} className="block">
         <CardBody tournament={tournament} variant={variant} />
@@ -91,6 +91,6 @@ export function MyTournamentCard({ tournament, variant }: MyTournamentCardProps)
 
   return tournament.playerId ? <Link to={tournamentResultsPath(tournament.playerId, {
     eventId: tournament.eventId, divisionId: tournament.categoryId,
-  })} state={{ fromHistory: true }} className="block"><CardBody tournament={tournament} variant={variant} /></Link>
+  }) + '?source=my-tournaments'} state={{ fromHistory: true }} className="block"><CardBody tournament={tournament} variant={variant} /></Link>
     : <CardBody tournament={tournament} variant={variant} />
 }

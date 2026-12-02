@@ -140,8 +140,8 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/request-player-invitation" element={<StartupReady><RecoveryPage purpose="invitation" /></StartupReady>} />
         <Route path="/auth/google/verify-email" element={<StartupReady><GoogleVerifyEmailPage /></StartupReady>} />
         <Route path={ROUTES.authContinue} element={<ContinueRoute />} />
-        <Route path="/register/player" element={<RedirectIfAuthenticated><PlayerRegisterPage /></RedirectIfAuthenticated>} />
-        <Route path="/register/player/verify" element={<StartupReady><PlayerRegisterPage /></StartupReady>} />
+        <Route path={ROUTES.registerPlayer} element={<RedirectIfAuthenticated><PlayerRegisterPage /></RedirectIfAuthenticated>} />
+        <Route path={`${ROUTES.registerPlayer}/verify`} element={<StartupReady><PlayerRegisterPage /></StartupReady>} />
         <Route path={ROUTES.registerClub} element={<ClubRegisterGate />} />
         <Route path={`${ROUTES.registerClub}/verify`} element={<StartupReady><ClubRegisterPage /></StartupReady>} />
         <Route path={`/verify`} element={<StartupReady><ClubRegisterPage /></StartupReady>} />

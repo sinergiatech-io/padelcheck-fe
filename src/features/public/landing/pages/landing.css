@@ -1,0 +1,74 @@
+@font-face {
+  font-family: LandingInter;
+  src: url('@/assets/auth/fonts/Inter400.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: LandingInter;
+  src: url('@/assets/auth/fonts/Inter500.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: LandingInter;
+  src: url('@/assets/auth/fonts/Inter600.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: LandingInter;
+  src: url('@/assets/auth/fonts/Inter700.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.landing-responsive {
+  font-family: LandingInter, Inter, system-ui, sans-serif;
+}
+
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: max(790px, calc(100vw * 1280 / 888 + 190px));
+}
+
+.landing-hero-photo {
+  position: absolute;
+  z-index: -2;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 888 / 1280;
+}
+
+@media (width < 1024px) {
+  .landing-hero-photo {
+    background: url('@/assets/landing/hero.jpg') center / cover no-repeat;
+  }
+}
+
+.landing-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, #120f18 27%, rgb(18 15 24 / 86%) 40%, transparent 51%);
+  content: '';
+}
+
+@media (min-width: 768px) {
+  .landing-hero {
+    min-height: max(660px, calc(100vw * 400 / 768 * 1280 / 888 + 80px));
+  }
+
+  .landing-hero-photo {
+    width: 52.083333%;
+  }
+
+  .landing-hero::before {
+    background: linear-gradient(90deg, #120f18 42%, transparent 69%);
+  }
+}

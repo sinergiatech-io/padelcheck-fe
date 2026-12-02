@@ -171,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState !== 'visible') return
       const current = stateRef.current
       if (current.phase !== 'ready' || !current.token) return
-      setState((value) => ({ ...value, phase: 'checking' }))
+      // Keep protected routes mounted while rechecking an already verified session.
       void validate(current.token, current.expiresAt)
     }
     document.addEventListener('visibilitychange', onVisible)

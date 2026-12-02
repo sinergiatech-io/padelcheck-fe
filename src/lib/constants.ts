@@ -1,5 +1,6 @@
 import { resolveApiBase, isLocalEnvironment } from './api-config'
 export const APP_NAME = 'Padel Check'
+export const HOME_QUESTIONS_ID = 'preguntas-frecuentes'
 
 export const ROUTES = {
   home: '/',
@@ -10,6 +11,7 @@ export const ROUTES = {
   authContinue: '/auth/continue',
   register: '/register',
   registerClub: '/register/club',
+  registerPlayer: '/register/player',
   app: '/app',
   dashboard: '/app',
   events: '/app/events',

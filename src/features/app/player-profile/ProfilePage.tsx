@@ -5,9 +5,11 @@ import { eventCategoryTabPath } from '@/features/app/events/category-routes'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { CalendarTodayIcon } from '@/components/icons/TournamentCardIcons'
-import { TrophyOutlineIcon } from '@/components/icons/TrophyIcon'
+import cancelIcon from '@/assets/category-matches/cancel.svg'
+import matchesPlayedIcon from '@/assets/player-profile/matches-played.svg'
+import matchesWonIcon from '@/assets/player-profile/matches-won.svg'
 import { API_BASE } from '@/lib/constants'
-import { ChevronDown, Circle, Mail, MoreVertical, Pencil, Phone } from 'lucide-react'
+import { ChevronDown, Mail, MoreVertical, Pencil, Phone } from 'lucide-react'
 import { hideProfileOn, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, SportingProfile } from './profile-api'
 
@@ -137,13 +139,20 @@ export function PlayerProfilePage() {
             <span>{item.clubName}</span><span>{item.categoryName ?? 'Sin categoría'}{own && item.observed ? ' · Observado' : ''}</span>
           </div>)}
         </details>
-        <section className="rounded-2xl bg-dark-900 p-5 text-white">
-          <h2 className="mb-3 text-sm font-semibold">Rendimiento global · Histórico</h2>
-          <dl className="grid grid-cols-2 gap-4">
-            <div className="flex flex-col-reverse gap-1"><dt className="text-xs">Partidos jugados</dt>
-              <dd className="flex items-center gap-2 text-4xl font-semibold text-primary-500"><Circle size={19} />{data.stats.matchesPlayed}</dd></div>
-            <div className="flex flex-col-reverse gap-1"><dt className="text-xs">Partidos ganados</dt>
-              <dd className="flex items-center gap-2 text-4xl font-semibold text-primary-500"><TrophyOutlineIcon size={18} />{data.stats.matchesWon}</dd></div>
+        <section aria-label="Rendimiento global">
+          <dl className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
+              { label: 'Partidos ganados', count: data.stats.matchesWon, icon: matchesWonIcon },
+            ].map(({ label, count, icon }) => (
+              <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-1 rounded-2xl border border-[#e7e7e8] bg-surface px-[15px] py-[11px]">
+                <dt className="text-xs leading-4 text-[#605e64]">{label}</dt>
+                <dd className="flex items-center gap-1.5 break-all text-2xl font-semibold leading-8 text-dark-900">
+                  <img src={icon} alt="" width={20} height={20} className="shrink-0" />
+                  <span className="min-w-0">{count}</span>
+                </dd>
+              </div>
+            ))}
           </dl>
         </section>
         <section aria-labelledby="recent-tournaments">
@@ -151,7 +160,13 @@ export function PlayerProfilePage() {
             <h2 id="recent-tournaments" className="text-sm font-semibold">Últimos torneos</h2>
             <Link to={history} state={own ? undefined : { fromProfile: true, fromSearch }} className="py-3 text-sm font-medium text-[#626700]">Ver historial</Link>
           </div>
-          {data.recentTournaments.length === 0 && <p className="py-3 text-sm text-[#605e64]">Todavía no hay torneos finalizados.</p>}
+          {data.recentTournaments.length === 0 && (
+            <div className="mt-2 flex flex-col items-center gap-1 rounded-2xl border border-[#dfdfdf] bg-[#fefefe] px-3 py-1">
+              <img src={cancelIcon} alt="" width={24} height={24} />
+              <p className="text-sm font-medium leading-5 text-[#605e64]">Sin actividad reciente</p>
+              <p className="max-w-[167px] text-xs leading-4 text-[#605e64]">Los torneos finalizados van a aparecer acá.</p>
+            </div>
+          )}
           {data.recentTournaments.map(item => <div key={item.eventId + item.divisionId} className="flex min-h-[72px] items-center justify-between gap-3 text-sm">
             <div><p className="font-semibold">{item.tournamentName}</p><p className="text-xs text-[#605e64]">{item.categoryName} · {month.format(utcDate(item.endDate))}</p></div>
             <span className="rounded-full bg-[#f8f9e9] px-3 py-1 text-center text-xs text-[#626700]">{resultLabel[item.result]}</span>

@@ -31,6 +31,8 @@ const initialState = (): LocationState => ({
   provinceStatus: 'idle', localityStatus: 'idle', errors: {},
 })
 const PAGE_SIZE = 100
+const LOCALITY_PAGE_CONCURRENCY = 4
+const MAX_LOCALITY_PAGES = 40
 function validPoint(point: Point) {
   return Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90 && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180
 }
@@ -38,6 +40,37 @@ function rows(value: unknown): Record<string, unknown>[] {
   if (!value || typeof value !== 'object' || !('items' in value) || !Array.isArray(value.items)) throw new Error('Invalid catalog')
   return value.items as Record<string, unknown>[]
 }
+export async function fetchProvinceLocalities(api: LocationTransport, provinceId: string, signal: AbortSignal): Promise<Locality[]> {
+  const readPage = async (page: number) => {
+    const response = await api.get<{ items: unknown[]; total: number }>(
+      `/locations/localities?provinceId=${encodeURIComponent(provinceId)}&q=&page=${page}&size=${PAGE_SIZE}`,
+      { signal, timeoutMs: 12000 })
+    const batch = rows(response).map(row => {
+      if (typeof row.id !== 'string' || typeof row.name !== 'string' || row.provinceId !== provinceId) throw new Error('Invalid locality')
+      return { id: row.id, name: row.name, provinceId }
+    })
+    return { batch, total: response.total }
+  }
+  const { batch: localities, total } = await readPage(0)
+  signal.throwIfAborted()
+  if (!Number.isInteger(total) || total < 0 || localities.length !== Math.min(total, PAGE_SIZE)) throw new Error('Invalid result count')
+  const pageCount = Math.ceil(total / PAGE_SIZE)
+  if (pageCount > MAX_LOCALITY_PAGES) throw new Error('Locality catalog exceeds page limit')
+  for (let page = 1; page < pageCount; page += LOCALITY_PAGE_CONCURRENCY) {
+    const length = Math.min(LOCALITY_PAGE_CONCURRENCY, pageCount - page)
+    const pages = await Promise.all(Array.from({ length }, (_, offset) => readPage(page + offset)))
+    signal.throwIfAborted()
+    for (const [offset, result] of pages.entries()) {
+      if (result.total !== total || result.batch.length !== Math.min(PAGE_SIZE, total - (page + offset) * PAGE_SIZE)) {
+        throw new Error('Inconsistent locality page')
+      }
+      localities.push(...result.batch)
+    }
+  }
+  if (new Set(localities.map(item => item.id)).size !== total) throw new Error('Duplicate localities')
+  return localities
+}
+
 /** In-memory only. A failed or dismissed permission is never requested again in the same visit. */
 export class RegistrationLocation {
   state = initialState()
@@ -139,7 +172,7 @@ export class RegistrationLocation {
     } catch { if (this.current('provinces', controller)) this.update({ provinceStatus: 'error' }) }
   }
   async selectProvince(province: Province) {
-    if (!this.state.provinces.some(item => item.id === province.id)) return
+    if (province.id === this.state.province?.id || !this.state.provinces.some(item => item.id === province.id)) return
     this.stopDetection()
     this.update({ mode: 'form', province, selection: null, localities: [], localityStatus: 'idle', errors: {} })
     await this.loadLocalities()
@@ -150,30 +183,17 @@ export class RegistrationLocation {
     const controller = this.flight('localities')
     this.update({ localityStatus: 'loading' })
     try {
-      const localities: Locality[] = []
-      let page = 0
-      let total = 0
-      do {
-        const response = await this.api.get<{ items: unknown[]; total: number }>(
-          `/locations/localities?provinceId=${encodeURIComponent(provinceId)}&q=&page=${page}&size=${PAGE_SIZE}`,
-          { signal: controller.signal, timeoutMs: 12000 })
-        if (!this.current('localities', controller) || this.state.province?.id !== provinceId) return
-        const batch = rows(response).map(row => {
-          if (typeof row.id !== 'string' || typeof row.name !== 'string' || row.provinceId !== provinceId) throw new Error('Invalid locality')
-          return { id: row.id, name: row.name, provinceId }
-        })
-        if (!Number.isInteger(response.total) || response.total < 0) throw new Error('Invalid result count')
-        total = response.total
-        localities.push(...batch)
-        page += 1
-        if (!batch.length || batch.length < PAGE_SIZE) break
-      } while (localities.length < total && page < 40)
+      const localities = await fetchProvinceLocalities(this.api, provinceId, controller.signal)
       if (!this.current('localities', controller) || this.state.province?.id !== provinceId) return
       const selected = this.state.selection
       if (selected?.provinceId === provinceId && !localities.some(item => item.id === selected.localityId))
         localities.unshift({ id: selected.localityId, name: selected.localityName, provinceId })
       this.update({ localities, localityStatus: 'ready' })
-    } catch { if (this.current('localities', controller)) this.update({ localityStatus: 'error' }) }
+    } catch {
+      if (!this.current('localities', controller) || this.state.province?.id !== provinceId) return
+      controller.abort()
+      this.update({ localityStatus: 'error' })
+    }
   }
   selectLocality(locality: Locality) {
     if (!this.state.localities.some(item => item.id === locality.id) || this.state.province?.id !== locality.provinceId) return
@@ -186,19 +206,26 @@ export class RegistrationLocation {
       },
     })
   }
-  /** Seeds a saved location (club resume, venue preload) before initialize(); the catalogs are still loaded. Editable afterwards. */
+  /** Seeds or restores a saved location and keeps the editable catalog in sync. */
   preset(value: { provinceId: string; provinceName: string; localityId: string; localityName: string } | null, point?: Point) {
     this.stopDetection()
     if (!value) {
+      this.flights.get('localities')?.abort()
       this.update({ mode: 'form', province: null, selection: null, localities: [], localityStatus: 'idle', errors: {} })
       return
     }
     const province = { id: value.provinceId, name: value.provinceName }
+    const sameProvince = this.state.province?.id === province.id
+    if (!sameProvince) this.flights.get('localities')?.abort()
+    const localities = sameProvince ? this.state.localities : []
+    const savedLocality = { id: value.localityId, name: value.localityName, provinceId: province.id }
     this.update({
       mode: 'form', province, provinces: this.state.provinces.some(item => item.id === province.id) ? this.state.provinces : [...this.state.provinces, province], errors: {}, problem: undefined,
       selection: { countryCode: 'AR', provinceId: value.provinceId, provinceName: value.provinceName, localityId: value.localityId, localityName: value.localityName, ...point },
-      localities: [{ id: value.localityId, name: value.localityName, provinceId: value.provinceId }],
+      localities: localities.some(item => item.id === savedLocality.id) ? localities : [savedLocality, ...localities],
+      localityStatus: sameProvince ? this.state.localityStatus : 'idle',
     })
+    if (this.initialized && this.state.localityStatus === 'idle') void this.loadLocalities()
   }
   validate() {
     const errors = {

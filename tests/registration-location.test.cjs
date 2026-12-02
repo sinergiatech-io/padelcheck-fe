@@ -106,10 +106,9 @@ test('changing province clears the locality and drops the previous device point'
   await model.detect()
   assert.equal(model.request().latitude, point.latitude)
   await model.selectProvince(provinces[0])
-  assert.equal(model.request(), undefined)
-  assert.equal(model.validate(), false)
+  assert.equal(model.request().latitude, point.latitude)
   model.selectLocality({ ...tandil, id: 'invented' })
-  assert.equal(model.request(), undefined)
+  assert.equal(model.request().localityId, tandil.id)
   model.selectLocality(tandil)
   assert.deepEqual(model.request(), { countryCode: 'AR', provinceId: '06', localityId: tandil.id })
   await model.selectProvince(provinces[1])
@@ -152,6 +151,44 @@ test('localities load in catalog pages of 100 and a malformed page cannot be sel
   assert.equal(bad.request(), undefined)
 })
 
+test('a large province loads each page once even if the selection is repeated during loading', async () => {
+  const total = 801
+  const pending = deferred()
+  const { model, calls } = setup({ response: async url => {
+    if (url.includes('provinces')) return { items: provinces }
+    const page = Number(new URL(url, 'https://example.test').searchParams.get('page'))
+    if (page === 1) await pending.promise
+    const start = page * 100
+    const items = Array.from({ length: Math.min(100, total - start) }, (_, index) => ({
+      id: `06-${start + index}`, name: `Localidad ${start + index}`, provinceId: '06',
+    }))
+    return { items, total }
+  } })
+  const requestedPages = () => calls.filter(call => call.url.includes('localities'))
+    .map(call => Number(new URL(call.url, 'https://example.test').searchParams.get('page')))
+  await model.loadProvinces()
+  const loading = model.selectProvince(provinces[0])
+  await until(() => requestedPages().length >= 5)
+  await model.selectProvince(provinces[0])
+  assert.deepEqual(requestedPages(), [0, 1, 2, 3, 4])
+  pending.resolve()
+  await loading
+  assert.deepEqual(requestedPages(), [0, 1, 2, 3, 4, 5, 6, 7, 8])
+  assert.equal(model.state.localityStatus, 'ready')
+  assert.equal(model.state.localities.length, total)
+  assert.equal(model.state.localities.at(-1).id, '06-800')
+})
+
+test('a repeated catalog page triggers the retry state instead of exposing duplicate localities', async () => {
+  const items = Array.from({ length: 100 }, (_, index) => ({ id: `06-${index}`, name: `Localidad ${index}`, provinceId: '06' }))
+  const { model, calls } = setup({ response: async url => url.includes('provinces') ? { items: provinces } : { items, total: 200 } })
+  await model.loadProvinces()
+  await model.selectProvince(provinces[0])
+  assert.equal(model.state.localityStatus, 'error')
+  assert.deepEqual(model.state.localities, [])
+  assert.equal(calls.filter(call => call.url.includes('localities')).length, 2)
+})
+
 test('a failed locality retry keeps the province and the selected locality', async () => {
   let fail = false
   const { model } = setup({ response: async url => {
@@ -188,6 +225,26 @@ test('cancellation ignores a stale page and the next open reloads the selected p
   slow.resolve({ items: [city], total: 1 })
   await loading
   assert.deepEqual(model.state.localities, [tandil])
+})
+
+test('restoring a saved zone keeps its complete searchable locality catalog', async () => {
+  const other = { id: '06-other', name: 'Otra localidad', provinceId: '06' }
+  const { model, calls } = setup({ permission: 'unavailable', response: async url => {
+    if (url.includes('provinces')) return { items: provinces }
+    return url.includes('provinceId=02') ? { items: [city], total: 1 } : { items: [tandil, other], total: 2 }
+  } })
+  const saved = { provinceId: '06', provinceName: 'Buenos Aires', localityId: tandil.id, localityName: tandil.name }
+  model.preset(saved)
+  await model.initialize()
+  model.selectLocality(other)
+  model.preset(saved)
+  assert.deepEqual(model.state.localities, [tandil, other])
+  assert.equal(calls.filter(call => call.url.includes('provinceId=06')).length, 1)
+  await model.selectProvince(provinces[1])
+  model.preset(saved)
+  await until(() => model.state.localityStatus === 'ready')
+  assert.deepEqual(model.state.localities, [tandil, other])
+  assert.equal(model.state.selection.localityId, tandil.id)
 })
 
 test('validation reports the empty selectors without hiding a previous failure', async () => {

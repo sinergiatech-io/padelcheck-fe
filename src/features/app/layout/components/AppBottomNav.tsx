@@ -23,9 +23,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'text-primary-500' : 'text-[#fafaeb]',
   )
 
-export function AppBottomNav({ eventsActive = false }: { eventsActive?: boolean }) {
+export function AppBottomNav({ eventsActive = false, inline = false }: { eventsActive?: boolean; inline?: boolean }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 bg-dark-900 md:hidden">
+    <nav className={cn('bg-dark-900 md:hidden', inline ? 'shrink-0' : 'fixed inset-x-0 bottom-0 z-40')}>
       <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-1">
         {navItems.map(({ to, label, Icon }) => (
           <NavLink key={to} to={to} className={({ isActive }) => linkClass({ isActive: isActive || (eventsActive && to === ROUTES.events) })} end={to !== ROUTES.events && to !== ROUTES.players}>

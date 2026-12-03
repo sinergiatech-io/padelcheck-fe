@@ -60,7 +60,7 @@ export function RankingPage() {
       if (location.state?.fromClub) navigate(-1)
       else navigate(profilePath, { replace: true })
     }} />
-    <main className={'min-h-0 flex-1 overflow-y-auto ' + (playerNav ? 'pb-16 md:pb-0' : '')}>
+    <main className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-4">
         {club.data && <div className="flex min-h-16 items-center gap-4">
           {logo && <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-dark-900">
@@ -102,6 +102,6 @@ export function RankingPage() {
               </section>}
       </div>
     </main>
-    {playerNav && <AppBottomNav eventsActive />}
+    {playerNav && <AppBottomNav eventsActive inline />}
   </div>
 }

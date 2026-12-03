@@ -58,7 +58,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
         <button type="button" aria-label="Volver" className="flex size-11 items-center justify-center" onClick={back}><ArrowBackIcon /></button>
         <h1 className="text-xl font-bold">{preview ? 'Vista previa del club' : 'Perfil del club'}</h1>
       </header>
-      <main className={`min-h-0 flex-1 overflow-y-auto ${preview ? 'pb-20' : playerNav ? 'pb-16 md:pb-0' : ''}`}>
+      <main className={`min-h-0 flex-1 overflow-y-auto ${preview ? 'pb-20' : ''}`}>
         <div className="mx-auto max-w-xl px-4 py-5">
           {preview && <div role="status" className="mb-6 flex min-h-[78px] items-center gap-3 rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3">
             <img src={infoIcon} alt="" className="h-6 w-6 shrink-0" />
@@ -163,7 +163,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
       {preview ? (
         <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} />
       ) : null}
-      {playerNav && <AppBottomNav eventsActive />}
+      {playerNav && <AppBottomNav eventsActive inline />}
     </div>
   )
 }

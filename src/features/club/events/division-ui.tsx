@@ -100,7 +100,7 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
   return <>
     <Segmented legend="Composición" name="division-gender" value={selection.genderType} options={genders}
       onChange={genderType => set({ ...selection, genderType })} />
-    <Segmented legend="Tipo de división" name="division-type" value={selection.type} options={types}
+    <Segmented legend="Tipo de categoría" name="division-type" value={selection.type} options={types}
       onChange={type => set({ ...selection, type })} />
     {selection.type === 'SIMPLE' && <fieldset className="flex flex-col gap-4">
       <legend className="mb-4 text-sm font-semibold">Categorías</legend>
@@ -118,10 +118,10 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
         Cualquier categoría. Se mantiene la composición {genderLabels[selection.genderType]}.
       </Banner>}
       <p className="text-xs leading-4 text-[#605e64]">{single
-        ? 'Elegí una categoría para esta división. Rige la política de categorías del club.'
+        ? 'Elegí la categoría del catálogo. Rige la política de categorías del club.'
         : selection.categoryIds.length === 0
           ? 'Seleccioná al menos una categoría para continuar.'
-          : 'Cada categoría elegida crea una división independiente. Rige la política de categorías del club.'}</p>
+          : 'Se crea una categoría del evento por cada opción seleccionada. Rige la política de categorías del club.'}</p>
     </fieldset>}
     {selection.type === 'SUMA' && <>
       <Field label="Suma de categorías" error={sumIssue === 'unformable' ? 'Esta suma no se puede formar con dos categorías del catálogo.' : sumIssue && range ? 'Ingresá un entero entre ' + range.min + ' y ' + range.max + '.' : false}>
@@ -160,7 +160,7 @@ export function QuotaFields({ selection, set, touched, fixed = false, busy = fal
         disabled={fixed || busy} value={selection.maxPairsText} onChange={event => set({ ...selection, maxPairsText: event.target.value })} />
     </Field>
     <fieldset disabled={fixed || busy} className="flex flex-col gap-2">
-      <legend className="mb-4 text-sm font-semibold">¿Esta división admite suplentes?</legend>
+      <legend className="mb-4 text-sm font-semibold">¿Esta categoría admite suplentes?</legend>
       {([[true, 'Sí, admitir lista de espera'], [false, 'No, cerrar al completar cupo']] as const).map(([value, label]) =>
         <label key={label} className={'flex h-12 cursor-pointer items-center gap-4 rounded-lg px-4 text-sm font-medium ' + (choice === value ? 'bg-[#f8f8e9]' : 'bg-[#f5f5f5]')}>
           <input type="radio" name="division-substitutes" className="h-5 w-5 accent-[#a9b12b] disabled:opacity-60" checked={choice === value}

@@ -9,6 +9,7 @@ import {
   isCategoryTab,
 } from '../category-routes'
 import type { PlayerEventCategory } from '../types'
+import { confirmedPairs } from '../registration-state'
 
 export function EventCategoryTabPage() {
   const { eventId = '', categoryId = '', tab = '' } = useParams()
@@ -16,12 +17,13 @@ export function EventCategoryTabPage() {
   if (!isCategoryTab(tab)) {
     return <Navigate to={eventCategoryTabPath(eventId, categoryId, 'inscripciones')} replace />
   }
+  const count = confirmedPairs(category)
 
   return (
     <StartupReady>
       <section className="rounded-2xl border border-divider bg-surface p-4">
-        <h2 className="font-semibold">{CATEGORY_TAB_LABELS[tab]} · {category.name}</h2>
-        <p className="mt-1 text-body-sm text-dark-700">{category.playerCount} {category.playerCount === 1 ? 'jugador confirmado' : 'jugadores confirmados'}</p>
+        <h2 className="font-semibold">{CATEGORY_TAB_LABELS[tab]} · {category.displayName ?? category.name}</h2>
+        <p className="mt-1 text-body-sm text-dark-700">{count} {count === 1 ? 'pareja confirmada' : 'parejas confirmadas'}</p>
         <p className="mt-2 text-body-sm text-dark-700">El detalle de esta sección todavía no está disponible.</p>
       </section>
     </StartupReady>

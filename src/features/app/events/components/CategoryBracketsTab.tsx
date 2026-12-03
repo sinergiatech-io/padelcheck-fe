@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { matchAccessDenied, type useCategoryMatches } from '../api/category-matches.api'
 import { accessError, isEventUnavailable } from '../api/events.api'
+import { CATEGORY_TAB_LABELS } from '../category-routes'
 import { BRACKET_CARD_INSET, BRACKET_CARD_WIDTH, BRACKET_COLUMN_WIDTH, BRACKET_NEXT_ROUND_INSET } from './bracket-layout.constants'
 import { BracketConnector } from './BracketConnector'
 import { BracketMatchCard } from './BracketMatchCard'
@@ -17,13 +18,13 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
   const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
   const { rounds, height } = computeBracketLayout(published && !denied ? query.data ?? [] : [])
   const loading = published && query.isPending && !error
-  const message = accessError(error) ?? (denied ? 'El cuadro no está disponible.'
-    : error ? 'No pudimos actualizar el cuadro.'
-    : loading ? 'Cargando cuadro…'
-    : 'El cuadro todavía no está disponible.')
+  const message = accessError(error) ?? (denied ? 'No podés consultar los cruces.'
+    : error ? 'No pudimos actualizar los cruces.'
+    : loading ? 'Cargando cruces…'
+    : 'Los cruces todavía no están disponibles.')
 
   return (
-    <section aria-label="Cuadros" className="grid min-w-0 gap-2">
+    <section aria-label={CATEGORY_TAB_LABELS.cuadros} className="grid min-w-0 gap-2">
       {(Boolean(error) || !rounds.length) && (
         <div className="rounded-2xl border border-[#e7e7e8] bg-surface p-4">
           <p role="status" className="text-body-sm text-[#605e64]">{message}</p>
@@ -33,7 +34,7 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
         </div>
       )}
       {rounds.length > 0 && (
-        <div role="region" aria-label="Rondas del cuadro eliminatorio" tabIndex={0} className="-mx-4 overflow-x-auto">
+        <div role="region" aria-label="Rondas de cruces" tabIndex={0} className="-mx-4 overflow-x-auto">
           <div className="relative flex w-max min-w-full bg-surface">
             {rounds.map((round, index) => (
               <div key={round.number} className={index % 2 === 0 ? 'shrink-0 bg-[#f8f8e9]' : 'shrink-0'} style={{ width: BRACKET_COLUMN_WIDTH }}>

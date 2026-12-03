@@ -20,9 +20,10 @@ import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
   actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
-  standingsColumns, standingValues, type FixtureMatch, type FixtureTab, type MatchOperation,
+  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type FixtureTab, type MatchOperation,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
+import { PairSwapDialog } from './PairSwapDialog'
 import { useClubFixture } from './use-club-fixture'
 
 const tabs = [
@@ -49,6 +50,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   const division = divisions.find(item => item.id === divisionId)
   const [tab, setTab] = useState<FixtureTab>('Partidos')
   const [onlyUnscheduled, setOnlyUnscheduled] = useState(initiallyUnscheduled)
+  const [swapping, setSwapping] = useState(false)
+  const [swapSaved, setSwapSaved] = useState(false)
   const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
   const rounds = roundsFor(data.matches)
@@ -62,6 +65,14 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     show: data.show,
   }
   const denied = data.denied || fixtureReadDenied(data.standings.error)
+  const playedZones = data.zones.filter(zone => zone.matches.some(zoneHasStarted))
+  const availableZones = data.zones.filter(zone => zone.pairs.size > 0 && !playedZones.includes(zone))
+  const knockoutResolved = data.matches.some(match => match.stageType === 'ELIMINATION' && (match.homePair || match.awayPair))
+  let swapBlocked = null
+  if (inactive) swapBlocked = 'El club está inactivo.'
+  else if (!card.open) swapBlocked = 'El evento o la categoría está cerrado.'
+  else if (knockoutResolved) swapBlocked = 'El cuadro eliminatorio ya tiene parejas asignadas.'
+  else if (availableZones.length < 2) swapBlocked = 'Se necesitan dos zonas sin partidos en curso, resultados ni walkovers.'
 
   return <Shell title={event.name} back={() => navigate(base)} fixture>
     <section className="mb-4 mt-2">
@@ -114,6 +125,13 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
         {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando clasificación…</p>}
         {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar la clasificación.</Retry>}
         {data.fixture.isSuccess && data.matches.length > 0 && data.zones.length === 0 && <p>Todavía no hay zonas.</p>}
+        {division && data.fixture.isSuccess && data.zones.length > 0 && <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="secondary" className="min-h-10 rounded-lg" disabled={!!swapBlocked || data.busy}
+            aria-describedby={swapBlocked ? 'pair-swap-blocked' : undefined}
+            onClick={() => { setSwapSaved(false); setSwapping(true) }}>Intercambiar parejas</Button>
+          {swapBlocked && <p id="pair-swap-blocked" className="text-sm text-[#605e64]">{swapBlocked}</p>}
+          {swapSaved && <p role="status" className="text-sm text-[#605e64]">Parejas intercambiadas.</p>}
+        </div>}
         {data.zones.map(zone => <section key={zone.id} className="overflow-hidden rounded-2xl border border-[#e0e0e0]">
           <h3 className="flex items-center gap-3 bg-[#f6f7f8] px-4 py-3 text-sm font-semibold"><img src={trophy} alt="" />{zone.name}</h3>
           {data.standings.data?.[zone.id] && <table className="w-full table-fixed text-center text-sm">
@@ -150,6 +168,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     </>}
     {data.operation && !denied && <MatchDialog clubId={clubId} event={event} operation={data.operation} mode={division?.thirdSetMode ?? 'NORMAL_SET'}
       busy={data.busy} error={data.error} save={data.save} close={() => data.show(null)} />}
+    {swapping && !denied && <PairSwapDialog zones={availableZones} unavailableZones={playedZones.map(zone => zone.name)} blocked={swapBlocked}
+      busy={data.busy} save={data.swapPairs} close={saved => { setSwapping(false); setSwapSaved(!!saved) }} />}
   </Shell>
 }
 

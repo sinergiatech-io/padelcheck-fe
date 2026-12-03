@@ -37,8 +37,8 @@ const tabs = [
 
 const unavailable = {
   partidos: 'Los partidos todavía no se publicaron.',
-  clasificatoria: 'Las zonas y cruces todavía no están disponibles.',
-  cuadros: 'El cuadro todavía no está disponible.',
+  clasificatoria: 'Las zonas todavía no están disponibles.',
+  cuadros: 'Los cruces todavía no están disponibles.',
 }
 
 type MatchCardProps = {
@@ -124,19 +124,14 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     {mobile && data.divisions.isError && !denied &&
       <Retry retry={() => void data.divisions.refetch()}>No pudimos cargar la categoría.</Retry>}
     {mobile && data.divisions.isSuccess && !division && !denied && <p role="alert">No encontramos la categoría.</p>}
-    {denied ? <p role="alert">No tenés permiso para consultar {tab === 'clasificatoria' ? 'las zonas y cruces' : 'esta categoría'}.</p>
-      : registrations ? division && <>
-        <dl className="grid gap-2 rounded-2xl border border-divider bg-surface p-4 text-sm sm:grid-cols-2">
-          <div><dt className="text-[#605e64]">Máximo de parejas</dt><dd className="font-semibold">{division.maxPairs}</dd></div>
-          <div><dt className="text-[#605e64]">Suplentes</dt><dd className="font-semibold">{division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</dd></div>
-        </dl>
-        <ClubCategoryEntries clubId={clubId} event={event} division={division} inactive={inactive} />
-      </> : mobile && !generated ? division &&
+    {denied ? <p role="alert">No tenés permiso para consultar {tab === 'clasificatoria' ? 'las zonas' : tab === 'cuadros' ? 'los cruces' : 'esta categoría'}.</p>
+      : registrations ? division && <ClubCategoryEntries clubId={clubId} event={event} division={division} inactive={inactive} />
+      : mobile && !generated ? division &&
         <p className="rounded-2xl border border-divider bg-surface p-4 text-sm text-[#605e64]">{unavailable[tab]}</p>
       : <>
       {data.fixture.isPending && <p role="status">Cargando {CATEGORY_TAB_LABELS[tab].toLowerCase()}…</p>}
       {(data.fixture.isError || data.divisions.isError) &&
-        <Retry retry={() => void data.refresh()}>No pudimos cargar {tab === 'clasificatoria' ? 'las zonas y cruces' : 'el fixture'}.</Retry>}
+        <Retry retry={() => void data.refresh()}>No pudimos cargar {tab === 'clasificatoria' ? 'las zonas' : tab === 'cuadros' ? 'los cruces' : 'el fixture'}.</Retry>}
       {tab === 'partidos' && data.fixture.isSuccess && data.matches.length === 0 && <p className="text-sm text-[#605e64]">Todavía no hay partidos.</p>}
       {tab === 'partidos' && data.matches.length > 0 && <section className="space-y-2">
         <h3 className="font-semibold">Partidos</h3>
@@ -157,8 +152,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
         </div>}
       </section>}
       {tab === 'clasificatoria' && <>
-        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando zonas y cruces…</p>}
-        {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar las zonas y cruces.</Retry>}
+        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando zonas…</p>}
+        {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar las zonas.</Retry>}
         {data.fixture.isSuccess && data.zones.length === 0 && <p>{unavailable.clasificatoria}</p>}
         {division && data.fixture.isSuccess && data.zones.length > 0 && <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" className="min-h-10 rounded-lg" disabled={!!swapBlocked || data.busy}
@@ -184,7 +179,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
       </>}
       {tab === 'cuadros' && <>
         {data.fixture.isSuccess && rounds.length === 0 && <p>{unavailable.cuadros}</p>}
-        {layout && layout.rounds.length > 0 && <div className="overflow-x-auto bg-[#f8f8e9]" role="region" tabIndex={0} aria-label="Rondas del cuadro">
+        {layout && layout.rounds.length > 0 && <div className="overflow-x-auto bg-[#f8f8e9]" role="region" tabIndex={0} aria-label="Rondas de cruces">
           <div className="flex w-max gap-10 px-6 pb-6 pt-7">
             {layout.rounds.map(round => <section key={round.number} className="w-72 shrink-0">
               <h3 className="mb-6 text-center font-semibold text-[#787d10]">{round.name}</h3>

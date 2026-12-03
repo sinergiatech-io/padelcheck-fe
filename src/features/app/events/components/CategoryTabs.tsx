@@ -27,7 +27,7 @@ export function CategoryTabBar({ activeTab, ...action }: { activeTab?: string } 
     <nav ref={tabs} aria-label="Pestañas de la categoría" className="flex overflow-x-auto border-b border-t border-[#b6b5b7] bg-surface">
       {CATEGORY_TABS.map((tab) => {
         const selected = activeTab === tab
-        const className = cn('flex h-[57px] shrink-0 items-center gap-2 px-2 py-4 text-body-sm leading-6',
+        const className = cn('flex h-[57px] shrink-0 items-center gap-1.5 px-1.5 py-4 text-body-sm leading-6 sm:gap-2 sm:px-2',
           selected ? 'border-b border-primary-600 bg-[#FAFAEB] font-semibold text-primary-600'
             : 'bg-surface font-medium text-[#605e64]')
         const content = <>

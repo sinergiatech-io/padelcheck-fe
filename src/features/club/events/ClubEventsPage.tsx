@@ -25,7 +25,9 @@ import { hubNotice, statusBackground } from './hub-model'
 import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/app/events/components/EventCard'
-import { canEditEvent } from './event-model'
+import { canEditEvent, eventWrite, withUploadedFlyer, withoutFlyer } from './event-model'
+import { EventFlyerCover } from '@/features/app/events/components/EventFlyerCover'
+import { EventFlyerField } from './EventFlyerField'
 import { useRegistrationActions, useRegistrationWindow } from './registration-window'
 import { EventRegistrationControls, RegistrationWindowFields } from './EventRegistrationControls'
 import {
@@ -95,12 +97,13 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
 function EventCard({ event }: { event: ClubEvent }) {
   const location = venueLocation(event.venues)
   return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
-    <div className="flex h-[110px] items-start justify-end bg-gradient-to-br from-[#e5e8a0] to-[#eef0c1] p-3">
+    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[110px]"
+      gradientClassName="bg-gradient-to-br from-[#e5e8a0] to-[#eef0c1]" overlayClassName="flex items-start justify-end p-3">
       <span className={'rounded-lg px-2 py-1 text-xs leading-4 ' + (event.status === 'INSCRIPTION_OPEN' ? 'bg-[#c9cf38]' : 'bg-[#dedde0]')}>{statusLabels[event.status]}</span>
-    </div>
+    </EventFlyerCover>
     <div className="flex flex-col gap-1 px-4 pb-2 pt-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className={'flex-1 text-base font-semibold ' + (event.status !== 'DRAFT' ? 'text-center' : '')}>{event.name}</h2>
+        <h2 className="flex-1 text-base font-semibold">{event.name}</h2>
         {canEditEvent(event.status) && <Link to={ROOT + '/' + event.id + '/edit'} aria-label={'Editar ' + event.name}
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#fff5e7]"><img src={editIcon} alt="" /></Link>}
       </div>
@@ -152,14 +155,15 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
   const tournamentCard = <TournamentCard detail clubHub event={{
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
-    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee),
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl,
   }} />
   if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
     return <><div className="md:hidden">{tournamentCard}</div><article className="hidden overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe] md:block">
-      <div className="flex h-[100px] flex-wrap content-start justify-end gap-2 rounded-2xl bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1] p-3">
+      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[100px] rounded-2xl"
+        gradientClassName="bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1]" overlayClassName="flex flex-wrap content-start justify-end gap-2 p-3">
         {schedulesPending && <span className="rounded-lg border border-[#ffdca8] bg-[#fff5e7] px-2 py-0.5 text-xs text-[#755400]">Horarios a definir</span>}
         <span className="rounded-lg bg-[#c9cf38] px-2.5 py-1 text-xs leading-4">{statusLabels[event.status]}</span>
-      </div>
+      </EventFlyerCover>
       <div className="flex flex-col gap-1 px-[15px] pb-[18px] pt-3">
         <h2 className="break-words text-base font-semibold">{event.name}</h2>
         <p className="text-sm font-medium text-[#605e64]">{[venue, eventDates(event.startDate, event.endDate)].filter(Boolean).join(' · ')}</p>
@@ -339,6 +343,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
+  const [flyerUploading, setFlyerUploading] = useState(false)
   const [plan, setPlan] = useState<DivisionPlan>(initialPlan)
   const pending = useRef(false)
   const options = infrastructure.data ?? []
@@ -353,7 +358,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     else navigate(event ? ROOT + '/' + event.id : ROOT)
   }
   async function next() {
-    if (pending.current) return
+    if (pending.current || flyerUploading) return
     if (step === 1 && !validEventDates(draft)) {
       setInvalid(true)
       return
@@ -375,7 +380,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     setBusy(true)
     setError(false)
     try {
-      const saved = await clubEvents.update(clubId, event.id, { ...draft, ...registration.draftWindow, name: draft.name.trim() })
+      const saved = await clubEvents.update(clubId, event.id, { ...eventWrite(draft), ...registration.draftWindow })
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
@@ -390,7 +395,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   }
 
   if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} registration={registration.draftWindow} back={back} plan={plan} setPlan={setPlan} />
-  const disabled = step === 2 && !draft.playCalendarPreset || step === 3 &&
+  const disabled = step === 1 && flyerUploading || step === 2 && !draft.playCalendarPreset || step === 3 &&
     (!infrastructure.data || !validInfrastructure(draft, infrastructure.data))
   return <Shell title={event ? 'Editar evento' : 'Crear evento'} wizard back={back}
     footer={step < 4 && <div className="flex flex-col gap-2">{event && <Button variant="secondary" className={secondary} disabled={busy} onClick={() => navigate(ROOT + '/' + event.id)}>Volver sin guardar</Button>}<Button className={primary + (busy ? ' max-md:disabled:opacity-100' : '')} disabled={disabled} loading={busy} loadingLabel="Guardando evento" onClick={() => void next()}>{event && step === 3 ? 'Guardar' : 'Siguiente'}</Button></div>}>
@@ -409,6 +414,9 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
         <RegistrationWindowFields form={registration} optional />
         {invalid && registration.draftError && <Notice error>{registration.draftError}</Notice>}
       </fieldset>
+      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} onUploadingChange={setFlyerUploading}
+        onUploaded={media => setDraft(value => withUploadedFlyer(value, media))}
+        onRemove={() => setDraft(value => withoutFlyer(value, event))} />
     </>}
     {step === 2 && <fieldset className="flex flex-col gap-3"><legend className="mb-3 text-base font-semibold">Calendario de juego</legend>
       <p className="text-sm text-[#605e64]">{eventDates(draft.startDate, draft.endDate)} · Horario base del club</p>

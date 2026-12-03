@@ -16,6 +16,7 @@
     "test:startup": "node --test tests/startup.test.cjs",
     "test:dialog-focus": "node --test tests/dialog-initial-focus.test.cjs",
     "test:profile-avatar": "node --test tests/profile-avatar.test.cjs",
+    "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",
     "test:location": "node scripts/test-registration-location.cjs",

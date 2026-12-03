@@ -8,20 +8,22 @@ const ts = require('typescript')
 const root = path.join(__dirname, '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
-function loadAvatarModel() {
-  const { outputText } = ts.transpileModule(read('src/components/profile/profile-avatar.ts'), {
+function loadModule(file) {
+  const { outputText } = ts.transpileModule(read(file), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS },
   })
-  const mod = new Module(path.join(root, 'src/components/profile/profile-avatar.cjs'))
+  const mod = new Module(path.join(root, file.replace(/\.ts$/, '.cjs')))
   mod.filename = mod.id
   mod.paths = Module._nodeModulePaths(root)
   mod._compile(outputText, mod.filename)
   return mod.exports
 }
 
-const model = loadAvatarModel()
+const model = loadModule('src/components/profile/profile-avatar.ts')
+const viewerModel = loadModule('src/components/media/image-viewer.ts')
 const apiPhoto = '/players/0d6f7f3c-6a0e-4f0b-9b5e-0c1d2e3f4a5b/avatar/7c9e6679-7425-40de-944b-e07fc1f90ae7'
 const component = read('src/components/profile/ProfileAvatar.tsx')
+const viewer = read('src/components/media/FullscreenImageViewer.tsx')
 
 test('API photos are fetched with the session; https photos load directly; anything else shows initials', () => {
   assert.deepEqual(model.avatarSource(apiPhoto), { kind: 'api', path: apiPhoto })
@@ -51,27 +53,29 @@ test('missing or broken photos fall back to initials instead of spinning forever
 })
 
 test('the viewer history entry is recognised only by its flag', () => {
-  assert.equal(model.isPhotoViewerEntry({ [model.PHOTO_VIEWER_STATE]: true, usr: null }), true)
-  assert.equal(model.isPhotoViewerEntry({ usr: null, key: 'abc' }), false)
-  assert.equal(model.isPhotoViewerEntry(null), false)
+  assert.equal(viewerModel.isImageViewerEntry({ [viewerModel.IMAGE_VIEWER_STATE]: true, usr: null }), true)
+  assert.equal(viewerModel.isImageViewerEntry({ usr: null, key: 'abc' }), false)
+  assert.equal(viewerModel.isImageViewerEntry(null), false)
 })
 
 test('the fullscreen viewer opens only for a loaded photo, on the dark brand background, without zoom or download', () => {
   assert.match(component, /if \(!viewable \|\| view !== 'photo' \|\| !url\) return circle/)
-  assert.match(component, /bg-\[#120F18\]/)
-  assert.match(component, /backdrop:bg-\[#120F18\]/)
-  assert.match(component, /aria-label="Cerrar foto"/)
-  assert.doesNotMatch(component, /download=|zoom|scale-/i)
+  assert.match(component, /<FullscreenImageViewer url=\{url\} label="Foto de perfil" closeLabel="Cerrar foto"/)
+  assert.match(viewer, /bg-\[#120F18\]/)
+  assert.match(viewer, /backdrop:bg-\[#120F18\]/)
+  assert.match(viewer, /aria-label=\{closeLabel\}/)
+  assert.doesNotMatch(viewer + component, /download=|zoom|scale-/i)
 })
 
 test('the viewer closes with Esc, a tap outside the photo and Back, through the shared dialog helper', () => {
-  assert.match(component, /openModalDialog\(element\)/)
-  assert.doesNotMatch(component, /\.showModal\(\)/)
-  assert.match(component, /onCancel=\{event => \{ event\.preventDefault\(\); dismiss\(\) \}\}/)
-  assert.match(component, /onClick=\{event => \{ if \(event\.target !== photo\.current\) dismiss\(\) \}\}/)
-  assert.match(component, /window\.history\.pushState\(/)
-  assert.match(component, /addEventListener\('popstate', onPop\)/)
-  assert.match(component, /window\.history\.back\(\)/)
+  assert.match(viewer, /openModalDialog\(element\)/)
+  assert.doesNotMatch(viewer, /\.showModal\(\)/)
+  assert.match(viewer, /onCancel=\{event => \{ event\.preventDefault\(\); dismiss\(\) \}\}/)
+  assert.match(viewer, /onClick=\{event => \{ event\.stopPropagation\(\); if \(event\.target !== photo\.current\) dismiss\(\) \}\}/)
+  assert.match(viewer, /window\.history\.pushState\(/)
+  assert.match(viewer, /addEventListener\('popstate', onPop\)/)
+  assert.match(viewer, /window\.history\.back\(\)/)
+  assert.match(viewer, /createPortal\(/)
 })
 
 test('brand rule: the avatar never puts lime text or a lime spinner on a light background', () => {

@@ -15,6 +15,7 @@
     "test:session": "node scripts/test-session.cjs",
     "test:startup": "node --test tests/startup.test.cjs",
     "test:dialog-focus": "node --test tests/dialog-initial-focus.test.cjs",
+    "test:club-backdrop": "node --test tests/club-backdrop.test.cjs",
     "test:profile-avatar": "node --test tests/profile-avatar.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",

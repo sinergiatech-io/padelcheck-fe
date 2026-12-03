@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { useClubBackdrop } from '@/lib/page-backdrop'
 import dashboardIcon from '@/assets/category-policy/nav-dashboard.svg'
 import eventsIcon from '@/assets/category-policy/nav-events.svg'
 import eventsActive from '@/assets/club-events/nav-events-active.svg'
@@ -19,9 +20,10 @@ interface ClubBottomNavProps {
   selectedLabel?: 'Dashboard' | 'Eventos' | 'Jugadores' | 'Mi Club'
 }
 
-/** Shared navigation across the authenticated club area. */
+/** Shared navigation across the authenticated club area. It also keeps the document backdrop dark behind it. */
 export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, busy, selectedLabel = 'Mi Club' }: ClubBottomNavProps) {
   const navigate = useNavigate()
+  useClubBackdrop()
   const items = [
     { label: 'Dashboard', icon: selectedLabel === 'Dashboard' ? dashboardActiveIcon : dashboardIcon, onPress: onDashboard },
     { label: 'Eventos', icon: selectedLabel === 'Eventos' ? eventsActive : eventsIcon, onPress: onEvents ?? (() => navigate('/club/events')) },

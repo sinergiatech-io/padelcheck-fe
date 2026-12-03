@@ -12,6 +12,8 @@ export function OwnerShell({ title, children }: { title: string; children: React
           </div>
           <nav className="flex gap-4 text-sm font-medium">
             <Link to="/owner" className="underline-offset-4 hover:underline">Clubes</Link>
+            <Link to="/owner/notices" className="underline-offset-4 hover:underline">Avisos</Link>
+            <Link to="/owner/payments" className="underline-offset-4 hover:underline">Cobro</Link>
             <Link to="/owner/catalog" className="underline-offset-4 hover:underline">Catálogo</Link>
           </nav>
         </div>

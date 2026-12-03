@@ -1,16 +1,18 @@
+import { EMPTY_BANK_DETAILS, parseTransferRequest, type ChoosableMedium, type TransferRequest } from '@/features/billing-transfer/transfer-model'
 import { failureOf, type LocationBody, type OnboardingApi, type Platform, type StartInput } from './api'
 import {
   activatedPlan, clearSession, DUPLICATE_CLUB, DUPLICATE_EMAIL, loadSession, paymentScreen, saveSession, screenFromResume,
   type KeyValueStore, type PlanCode, type PlanOfferInput, type ResumeClub, type ResumeSnapshot, type Screen, type StoredSession,
 } from './model'
 
-export type NoticeKey = 'account' | 'resend' | 'check-verified' | 'club' | 'plan' | 'checkout' | 'payment-check' | 'venue'
+export type NoticeKey = 'account' | 'resend' | 'check-verified' | 'club' | 'plan' | 'medium' | 'checkout' | 'payment-check' | 'venue'
 export const NOTICE_COPY: Record<NoticeKey, { title: string; detail: string }> = {
   account: { title: 'No pudimos crear tu cuenta', detail: 'Tus datos siguen acá. Intentá de nuevo.' },
   resend: { title: 'No pudimos reenviar el email', detail: 'Intentá de nuevo en unos segundos.' },
   'check-verified': { title: 'No pudimos comprobar tu email', detail: 'Revisá tu conexión e intentá de nuevo.' },
   club: { title: 'No pudimos crear el club', detail: 'Tus datos siguen acá. Intentá guardarlos de nuevo.' },
   plan: { title: 'No pudimos guardar el plan', detail: 'Intentá de nuevo.' },
+  medium: { title: 'Elegí cómo pagar', detail: 'Elegí Mercado Pago o transferencia bancaria para continuar.' },
   checkout: { title: 'No pudimos iniciar el pago', detail: 'FREE sigue activo. Intentá de nuevo o continuá con FREE.' },
   'payment-check': { title: 'No pudimos consultar el pago', detail: 'Revisá tu conexión e intentá de nuevo.' },
   venue: { title: 'No pudimos guardar la sede', detail: 'Tus datos siguen acá. Intentá guardarlos de nuevo.' },
@@ -32,6 +34,9 @@ export interface FlowState {
   notVerified: boolean
   offers: PlanOfferInput[] | null
   selectedPlan: PlanCode
+  /** Payment medium for PRO/ELITE (KAN-270). Required before continuing with a paid plan. */
+  medium: ChoosableMedium | null
+  transfer: TransferRequest | null
 }
 export interface FlowDeps {
   api: OnboardingApi
@@ -47,7 +52,7 @@ export interface FlowDeps {
 export class ClubOnboardingFlow {
   state: FlowState = {
     screen: 'loading', session: null, resume: null, club: null, busy: null, notice: null, fieldErrors: {},
-    resent: false, notVerified: false, offers: null, selectedPlan: 'FREE',
+    resent: false, notVerified: false, offers: null, selectedPlan: 'FREE', medium: null, transfer: null,
   }
   private listeners = new Set<() => void>()
   private locked = false
@@ -63,7 +68,7 @@ export class ClubOnboardingFlow {
   private get sessionId() { return this.state.session?.sessionId ?? '' }
   private get email() { return this.state.session?.email ?? '' }
   private remember(session: StoredSession) { saveSession(this.deps.store, session); this.set({ session }) }
-  private forget() { clearSession(this.deps.store); this.proof = null; this.set({ session: null, resume: null, club: null, screen: 'account', fieldErrors: {}, notVerified: false, resent: false, selectedPlan: 'FREE' }) }
+  private forget() { clearSession(this.deps.store); this.proof = null; this.set({ session: null, resume: null, club: null, screen: 'account', fieldErrors: {}, notVerified: false, resent: false, selectedPlan: 'FREE', medium: null, transfer: null }) }
 
   /** One locked action at a time: a second click while one is running is ignored (no double submit). */
   private async run(name: string, task: () => Promise<void>) {
@@ -78,7 +83,7 @@ export class ClubOnboardingFlow {
     this.remember({ sessionId: resume.sessionId, email: resume.email || this.email, ...(paying ? { paying } : {}) })
     this.set({
       resume, club: resume.club, screen: screenFromResume(resume, !!paying), notVerified: false, resent: false,
-      selectedPlan: resume.selectedPlanCode ?? this.state.selectedPlan, ...extra,
+      selectedPlan: resume.selectedPlanCode ?? this.state.selectedPlan, medium: resume.paymentMedium ?? this.state.medium, ...extra,
     })
   }
 
@@ -220,19 +225,33 @@ export class ClubOnboardingFlow {
     if (this.state.offers) return
     try { this.set({ offers: this.deps.parseOffers(await this.deps.api.offers()) }) } catch { /* the documented fallback limits are used */ }
   }
-  selectPlan(code: PlanCode) { if (!this.locked) this.set({ selectedPlan: code }) }
+  selectPlan(code: PlanCode) { if (!this.locked) this.set({ selectedPlan: code, notice: this.state.notice === 'medium' ? null : this.state.notice }) }
+  selectMedium(medium: ChoosableMedium) { if (!this.locked) this.set({ medium, notice: this.state.notice === 'medium' ? null : this.state.notice }) }
 
-  /** FREE goes straight to the venue; PRO/ELITE record the choice, ask for the checkout link and hand off to the provider. */
+  /**
+   * FREE goes straight to the venue. PRO/ELITE need a medium: Mercado Pago records the choice, asks for the checkout link and
+   * hands off to the provider; a transfer records the request and shows the bank details (KAN-270). A retry from a payment
+   * screen is always Mercado Pago, the only medium with a checkout.
+   */
   async continuePlan() {
     const code = this.state.selectedPlan
+    const medium = code === 'FREE' ? null : this.state.screen.startsWith('payment-') && this.state.screen !== 'payment-transfer' ? 'MERCADO_PAGO' : this.state.medium
+    if (code !== 'FREE' && !medium) { this.set({ notice: 'medium' }); return }
     await this.run('plan', async () => {
-      try { await this.deps.api.plan(this.sessionId, code) } catch (error) {
+      let saved: unknown
+      try { saved = await this.deps.api.plan(this.sessionId, code, medium) } catch (error) {
         if (failureOf(error) === 'not-found') this.forget(); else this.set({ notice: 'plan' })
         return
       }
       if (code === 'FREE') {
         if (this.state.session?.paying) this.remember({ sessionId: this.sessionId, email: this.email })
         this.set({ screen: 'venue' }); return
+      }
+      if (medium === 'TRANSFER') {
+        const milestone = saved && typeof saved === 'object' ? (saved as Record<string, unknown>).transferInstructions : undefined
+        if (this.state.session?.paying) this.remember({ sessionId: this.sessionId, email: this.email })
+        this.set({ screen: 'payment-transfer', transfer: parseTransferRequest(milestone) ?? { planCode: code, status: 'PENDING_PAYMENT', bankDetails: EMPTY_BANK_DETAILS } })
+        return
       }
       try {
         const url = this.deps.checkoutUrl((await this.deps.api.checkout(this.sessionId)).url)

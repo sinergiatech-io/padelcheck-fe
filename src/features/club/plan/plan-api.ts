@@ -1,4 +1,5 @@
 import { apiClient, ApiError } from '@/lib/api-client'
+import { parseTransferRequest, type TransferRequest } from '@/features/billing-transfer/transfer-model'
 import {
   parseCharge,
   parseCheckout,
@@ -90,6 +91,9 @@ export const planApi = {
   adjustmentCheckout: (clubId: string) => post<CheckoutLink>(clubPath(clubId, '/billing/adjustment/checkout'), undefined, parseCheckout),
   resumePreview: (clubId: string) => get<ResumePreview>(clubPath(clubId, '/billing/recurrence/resume'), parseResume),
   resumeConfirm: (clubId: string) => post<ResumePreview>(clubPath(clubId, '/billing/recurrence/resume'), undefined, parseResume),
+  /** KAN-270: records a PRO/ELITE request paid by bank transfer. No checkout or charge is opened. */
+  transfer: (clubId: string, planCode: CheckoutPlanCode) => post<TransferRequest>(clubPath(clubId, '/billing/paid-plan-requests'), { planCode, paymentMedium: 'TRANSFER' }, parseTransferRequest),
+  transferInstructions: (clubId: string) => get<TransferRequest>(clubPath(clubId, '/billing/transfer-instructions'), parseTransferRequest),
 }
 
 export type { BillingCharge, CheckoutLink, ClubSubscription, ClubUsage, PlanOffer, AdjustmentQuote, ResumePreview }

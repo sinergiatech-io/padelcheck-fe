@@ -8,6 +8,7 @@ import { ClubStep } from './ClubStep'
 import type { Proof } from './flow'
 import { PlanStep } from './PlanStep'
 import { StatusStep } from './StatusStep'
+import { TransferStep } from './TransferStep'
 import { useClubOnboarding } from './use-club-onboarding'
 import { VenueStep } from './VenueStep'
 import { clearGoogleClubDraft, readGoogleClubDraft } from './google-club-draft'
@@ -46,6 +47,7 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   else if (screen === 'account') body = <AccountStep flow={flow} state={state} titleRef={titleRef} loginPath={loginPath} />
   else if (screen === 'club') body = <ClubStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'plan') body = <PlanStep flow={flow} state={state} titleRef={titleRef} />
+  else if (screen === 'payment-transfer') body = <TransferStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'venue') body = <VenueStep flow={flow} state={state} titleRef={titleRef} />
   else body = <StatusStep flow={flow} state={state} screen={screen} titleRef={titleRef} onLogin={() => navigate('/login')} onFinish={finish} />
   return <RegistrationShell hero={state.screen === 'account'}>{body}</RegistrationShell>

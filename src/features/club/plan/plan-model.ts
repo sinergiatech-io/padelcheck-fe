@@ -3,7 +3,7 @@
 export type MeterState = 'LIMITED' | 'UNLIMITED' | 'ABSENT'
 export type MeterTone = 'plain' | 'warning' | 'limit' | 'excess' | 'unlimited' | 'absent'
 export type ChargeOutcome = 'confirmed' | 'manual' | 'unconfirmed' | 'failed' | 'canceled' | 'unknown'
-export type PlanAction = 'retry' | 'complete-payment' | 'resume' | 'authorize' | 'adjust' | 'upgrade' | 'check-payment'
+export type PlanAction = 'retry' | 'complete-payment' | 'transfer-details' | 'resume' | 'authorize' | 'adjust' | 'upgrade' | 'check-payment'
 export type CheckoutPlanCode = 'PRO' | 'ELITE'
 export type ConflictOutcome = 'confirmed' | 'manual' | 'unconfirmed' | 'failed' | 'canceled' | 'already-resumed' | 'authorization' | 'still-open'
 export type PaymentRoute = 'adjustment' | 'checkout' | 'none'
@@ -61,6 +61,8 @@ export interface RequestedPlan {
   planCode: string
   status: string
   chargeOutcome: string | null
+  /** KAN-270: TRANSFER or MERCADO_PAGO; null for requests saved before the medium existed. */
+  paymentMedium?: string | null
 }
 
 export interface CommercialPeriod {
@@ -198,6 +200,8 @@ export interface PlanActionInput {
   failed: boolean
   canManage: boolean
   requestedPlanCode: string | null
+  /** KAN-270: medium of the pending request. A transfer shows its bank details instead of opening a Mercado Pago charge. */
+  requestedMedium?: string | null
   resumeAction: string | null
   authorizationUrl: string | null
   requestAdjustmentQuote: boolean
@@ -356,7 +360,9 @@ export function planActions(input: PlanActionInput): { primary: PlanAction | nul
   if (input.failed) return { primary: 'retry', secondary: [] }
   const available: PlanAction[] = []
   const requested = checkoutPlanCode(input.requestedPlanCode)
-  if (input.canManage && paymentRoute({
+  const transfer = Boolean(requested) && input.requestedMedium === 'TRANSFER'
+  if (transfer) available.push('transfer-details')
+  if (input.canManage && !transfer && paymentRoute({
     requestedPlanCode: input.requestedPlanCode,
     requestAdjustmentQuote: input.requestAdjustmentQuote,
     fullCheckout: input.fullCheckout,
@@ -713,7 +719,7 @@ export function parseSubscription(value: unknown): ClubSubscription | null {
     recurrenceResumeAction: text(record.recurrenceResumeAction),
     recurrenceAuthorizationUrl: text(record.recurrenceAuthorizationUrl),
     requestedPlan: requested && text(requested.planCode) && requested.status === 'PENDING_PAYMENT'
-      ? { planCode: text(requested.planCode) as string, status: 'PENDING_PAYMENT', chargeOutcome: text(requested.chargeOutcome) }
+      ? { planCode: text(requested.planCode) as string, status: 'PENDING_PAYMENT', chargeOutcome: text(requested.chargeOutcome), paymentMedium: text(requested.paymentMedium) }
       : null,
     commercialPeriod: period && text(period.kind)
       ? {

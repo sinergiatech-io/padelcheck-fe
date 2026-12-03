@@ -24,13 +24,15 @@ export interface ResumeSnapshot {
   subscriptionStatus: string | null
   initialSetupStatus: string | null
   paymentStatus: string | null
+  /** Medium of the paid-plan request (KAN-270); null for FREE or older requests. */
+  paymentMedium: 'TRANSFER' | 'MERCADO_PAGO' | null
 }
 
 export type Screen =
   | 'loading' | 'account' | 'resume-error' | 'session-expired'
   | 'verify-pending' | 'verify-checking' | 'verified' | 'verify-invalid' | 'verify-error'
   | 'club' | 'plan'
-  | 'payment-pending' | 'payment-canceled' | 'payment-unconfirmed' | 'payment-active'
+  | 'payment-pending' | 'payment-canceled' | 'payment-unconfirmed' | 'payment-active' | 'payment-transfer'
   | 'venue' | 'done'
 
 /* ---------- validation ---------- */
@@ -109,6 +111,7 @@ export function parseResume(value: unknown): ResumeSnapshot | null {
     emailVerified: raw.emailVerified === true, club, selectedPlanCode: plan(raw.selectedPlanCode), clubId: nullableText(raw.clubId),
     subscriptionPlanCode: plan(raw.subscriptionPlanCode), subscriptionStatus: nullableText(raw.subscriptionStatus),
     initialSetupStatus: nullableText(raw.initialSetupStatus), paymentStatus: nullableText(raw.paymentStatus),
+    paymentMedium: raw.paymentMedium === 'TRANSFER' || raw.paymentMedium === 'MERCADO_PAGO' ? raw.paymentMedium : null,
   }
 }
 

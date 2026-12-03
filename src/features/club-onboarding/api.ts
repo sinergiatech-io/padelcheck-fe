@@ -1,3 +1,4 @@
+import type { ChoosableMedium } from '@/features/billing-transfer/transfer-model'
 import { parseResume, type PlanCode, type ResumeSnapshot } from './model'
 
 export interface Transport {
@@ -40,7 +41,9 @@ export function createOnboardingApi(pub: Transport, authed: Transport) {
     resumeBySession: (sessionId: string) => resume(sessions(sessionId), pub),
     resumeByBearer: () => resume('/onboarding/clubs/resume', authed),
     tenant: (sessionId: string, name: string, location: LocationBody) => pub.post('/onboarding/clubs/tenant', { sessionId, club: { name: name.trim(), location } }, options),
-    plan: (sessionId: string, planCode: PlanCode) => pub.post('/onboarding/clubs/plan', { sessionId, planCode }, options),
+    /** `paymentMedium` only for PRO/ELITE (KAN-270). The response carries `transferInstructions` for a transfer. */
+    plan: (sessionId: string, planCode: PlanCode, paymentMedium?: ChoosableMedium | null) =>
+      pub.post<unknown>('/onboarding/clubs/plan', { sessionId, planCode, ...(planCode !== 'FREE' && paymentMedium ? { paymentMedium } : {}) }, options),
     checkout: (sessionId: string) => pub.post<Checkout>('/onboarding/clubs/checkout', { sessionId }, options),
     complete: (sessionId: string, venue: { name: string; location: LocationBody }, courts: string[]) =>
       pub.post<{ clubId: string; initialSetupStatus: string; subscriptionPlanCode: PlanCode; subscriptionStatus: string }>('/onboarding/clubs/complete', {

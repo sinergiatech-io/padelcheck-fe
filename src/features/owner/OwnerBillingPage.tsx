@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,6 +17,7 @@ import {
   ownerError,
 } from './api'
 import { OwnerNotice, OwnerShell } from './OwnerShell'
+import { instantText, mediumText, pendingLine } from './owner-model'
 
 const fieldClass = 'flex h-9 w-full rounded-md border border-divider bg-surface px-3 text-sm'
 
@@ -60,6 +62,8 @@ function invoiceLabel(status: InvoiceStatus | null | undefined): string {
 }
 
 export function OwnerBillingPage() {
+  const [params, setParams] = useSearchParams()
+  const linkedClub = params.get('club')
   const [clubs, setClubs] = useState<ClubSummary[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -105,6 +109,20 @@ export function OwnerBillingPage() {
   useEffect(() => {
     void loadClubs()
   }, [])
+
+  // KAN-270: notice emails and the inbox link to /owner?club={id}.
+  useEffect(() => {
+    if (linkedClub && linkedClub !== selectedId) void openClub(linkedClub)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedClub])
+
+  // A transfer request preloads the payment form with the requested plan and medium; amount and dates stay manual.
+  useEffect(() => {
+    const pending = club?.pendingRequest
+    if (!pending) return
+    setPlan(pending.planCode)
+    if (pending.paymentMedium) setMedium(pending.paymentMedium)
+  }, [club?.pendingRequest])
 
   useEffect(() => {
     if (!club?.payment) return
@@ -220,11 +238,12 @@ export function OwnerBillingPage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void openClub(item.clubId)}
+                onClick={() => { if (linkedClub) setParams({}, { replace: true }); void openClub(item.clubId) }}
                 className={`w-full rounded-md border px-3 py-2 text-left text-sm ${selectedId === item.clubId ? 'border-primary-500 bg-surface' : 'border-divider bg-surface'}`}
               >
                 <span className="block font-medium">{item.name}</span>
                 <span className="text-dark-700">{item.planCode}{item.periodEnd ? ` · hasta ${item.periodEnd}` : ''}</span>
+                {item.pendingRequest && <span className="mt-1 block text-xs font-medium">{pendingLine(item.pendingRequest)}</span>}
               </button>
             </li>
           ))}
@@ -241,6 +260,14 @@ export function OwnerBillingPage() {
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   <p>Plan vigente: <strong>{club.planCode}</strong> · {club.status}</p>
+                  {club.pendingRequest && (
+                    <p className="rounded-md border border-divider bg-[#FAFAEB] px-3 py-2">
+                      Pedido pendiente: <strong>{club.pendingRequest.planCode}</strong>
+                      {mediumText(club.pendingRequest.paymentMedium) ? ` por ${mediumText(club.pendingRequest.paymentMedium)?.toLowerCase()}` : ''}
+                      {club.pendingRequest.requestedAt ? ` · ${instantText(club.pendingRequest.requestedAt)}` : ''}.
+                      {club.pendingRequest.paymentMedium === 'TRANSFER' ? ' Cuando confirmes la transferencia, registrá el pago abajo para activar el plan.' : ''}
+                    </p>
+                  )}
                   <p>
                     {club.payment
                       ? `${labelMedium(club.payment.medium)} ${club.payment.planCode}, ${club.payment.amount ?? '0'} ${club.payment.currency ?? ''} · ${club.payment.periodStart} a ${club.payment.periodEnd ?? 'sin fecha de fin'}`

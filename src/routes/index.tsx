@@ -51,6 +51,8 @@ import { EventCategoryEnrollPage } from '@/features/app/events/pages/EventCatego
 import { OwnerBillingPage } from '@/features/owner/OwnerBillingPage'
 import { OwnerCatalogPage } from '@/features/owner/OwnerCatalogPage'
 import { OwnerGate } from '@/features/owner/OwnerGate'
+import { OwnerNoticesPage } from '@/features/owner/OwnerNoticesPage'
+import { OwnerPaymentSettingsPage } from '@/features/owner/OwnerPaymentSettingsPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { StartupReady, StartupRouteError } from '@/features/startup/StartupReady'
 
@@ -201,6 +203,8 @@ const router = createBrowserRouter(createRoutesFromElements(
 
         <Route path="/owner" element={<OwnerGate><OwnerBillingPage /></OwnerGate>} />
         <Route path="/owner/catalog" element={<OwnerGate><OwnerCatalogPage /></OwnerGate>} />
+        <Route path="/owner/notices" element={<OwnerGate><OwnerNoticesPage /></OwnerGate>} />
+        <Route path="/owner/payments" element={<OwnerGate><OwnerPaymentSettingsPage /></OwnerGate>} />
         <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
       </Route>
 ))

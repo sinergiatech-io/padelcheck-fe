@@ -19,7 +19,8 @@
     "test:location": "node scripts/test-registration-location.cjs",
     "test:plan": "node scripts/test-plan.cjs",
     "test:pricing": "node scripts/test-pricing.cjs",
-    "test:club-onboarding": "node scripts/test-club-onboarding.cjs"
+    "test:club-onboarding": "node scripts/test-club-onboarding.cjs",
+    "test:transfer": "node scripts/test-transfer.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

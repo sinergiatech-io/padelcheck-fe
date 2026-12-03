@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { TransferDetails } from '@/features/billing-transfer/TransferDetails'
+import { MediumChoice, MediumPanel } from '@/features/billing-transfer/MediumDialog'
+import { mediumActionLabel, type ChoosableMedium, type TransferRequest } from '@/features/billing-transfer/transfer-model'
 import { failureKind, planApi } from './plan-api'
 import {
   chargeOpenVerdict,
@@ -35,7 +38,9 @@ import {
 } from './plan-model'
 
 type DialogState =
-  | { type: 'plans'; offers: PlanOffer[] | null; unavailable: PlanOffer[]; selected: CheckoutPlanCode | null; error: string | null }
+  | { type: 'plans'; offers: PlanOffer[] | null; unavailable: PlanOffer[]; selected: CheckoutPlanCode | null; medium: ChoosableMedium | null; error: string | null }
+  | { type: 'adjust-medium'; medium: ChoosableMedium | null; error: string | null }
+  | { type: 'transfer'; request: TransferRequest; created: boolean }
   | { type: 'quote'; quote: AdjustmentQuote; error: string | null }
   | { type: 'review'; link: CheckoutLink; terms: ChargeTerms }
   | { type: 'confirm-checkout'; link: CheckoutLink }
@@ -162,7 +167,7 @@ export function usePlanJourney({ clubId, userId, session, canManage, posting, re
   async function openUpgrade() {
     if (!clubId || !canManage) return
     const started = epoch.current
-    setDialog({ type: 'plans', offers: null, unavailable: [], selected: null, error: null })
+    setDialog({ type: 'plans', offers: null, unavailable: [], selected: null, medium: null, error: null })
     try {
       const offers = await run(`offers:${clubId}`, () => planApi.offers())
       if (!live(started)) return
@@ -172,12 +177,62 @@ export function usePlanJourney({ clubId, userId, session, canManage, posting, re
         offers: ready,
         unavailable: unavailableCheckoutPlans(offers),
         selected: null,
+        medium: null,
         error: ready.length ? null : 'No hay un plan con precio mensual disponible.',
       })
     } catch (error) {
       if (!live(started) || failureKind(error) === 'unauthorized') return
-      setDialog({ type: 'plans', offers: [], unavailable: [], selected: null, error: 'No pudimos leer el catálogo. Reintentá desde acá.' })
+      setDialog({ type: 'plans', offers: [], unavailable: [], selected: null, medium: null, error: 'No pudimos leer el catálogo. Reintentá desde acá.' })
     }
+  }
+
+  /** KAN-270: records the request paid by transfer and shows the bank details. FREE/PRO stays active until the owner records the payment. */
+  async function requestTransfer(planCode: CheckoutPlanCode) {
+    if (!clubId || !canManage) return
+    const started = epoch.current
+    setNotice(null)
+    try {
+      const request = await run(`transfer:${clubId}:${planCode}`, () => planApi.transfer(clubId, planCode))
+      if (!live(started)) return
+      setDialog({ type: 'transfer', request, created: true })
+      await recheck('manual')
+    } catch (error) {
+      if (!live(started)) return
+      const kind = failureKind(error)
+      if (kind === 'unauthorized') return
+      const message = kind === 'conflict'
+        ? 'Tu club ya tiene ese plan o uno superior. No registramos otro pedido.'
+        : kind === 'forbidden' ? 'No tenés permiso para cambiar el plan del club.' : 'No pudimos registrar el pedido. Intentá de nuevo.'
+      setDialog((current) => current?.type === 'plans' || current?.type === 'adjust-medium' ? { ...current, error: message } : current)
+      setNotice(message)
+      if (kind === 'conflict') await recheck('manual')
+    }
+  }
+
+  async function showTransferDetails() {
+    if (!clubId) return
+    const started = epoch.current
+    setNotice(null)
+    try {
+      const request = await run(`transfer-details:${clubId}`, () => planApi.transferInstructions(clubId))
+      if (live(started)) setDialog({ type: 'transfer', request, created: false })
+    } catch (error) {
+      if (!live(started) || failureKind(error) === 'unauthorized') return
+      setNotice(failureKind(error) === 'not-found' ? 'Ya no hay un pedido por transferencia pendiente.' : 'No pudimos leer los datos para transferir.')
+      if (failureKind(error) === 'not-found') await recheck('manual')
+    }
+  }
+
+  function continuePlans() {
+    if (dialog?.type !== 'plans' || !dialog.selected || !dialog.medium) return
+    if (dialog.medium === 'TRANSFER') void requestTransfer(dialog.selected)
+    else void startCheckout(dialog.selected)
+  }
+
+  function continueAdjustment() {
+    if (dialog?.type !== 'adjust-medium' || !dialog.medium) return
+    if (dialog.medium === 'TRANSFER') void requestTransfer('ELITE')
+    else void openAdjustment()
   }
 
   async function completeRequestedPayment(subscription: ClubSubscription) {
@@ -386,6 +441,11 @@ export function usePlanJourney({ clubId, userId, session, canManage, posting, re
     close: () => { if (!busy) setDialog(null) },
     openUpgrade,
     openAdjustment,
+    openAdjustmentChoice: () => { if (clubId && canManage) { setNotice(null); setDialog({ type: 'adjust-medium', medium: null, error: null }) } },
+    showTransferDetails,
+    continuePlans,
+    continueAdjustment,
+    selectMedium: (medium: ChoosableMedium) => setDialog((current) => current?.type === 'plans' || current?.type === 'adjust-medium' ? { ...current, medium, error: null } : current),
     openResume,
     openAuthorization,
     startCheckout,
@@ -405,7 +465,9 @@ export function JourneyDialog({
   busy,
   close,
   selectPlan,
-  startCheckout,
+  selectMedium,
+  continuePlans,
+  continueAdjustment,
   confirmQuote,
   acceptReviewedTerms,
   reopen,
@@ -417,7 +479,9 @@ export function JourneyDialog({
   busy: boolean
   close: () => void
   selectPlan: (planCode: CheckoutPlanCode) => void
-  startCheckout: (planCode: CheckoutPlanCode) => Promise<void>
+  selectMedium: (medium: ChoosableMedium) => void
+  continuePlans: () => void
+  continueAdjustment: () => void
   confirmQuote: (quote: AdjustmentQuote) => Promise<void>
   acceptReviewedTerms: (link: CheckoutLink, terms: ChargeTerms) => Promise<void>
   reopen: (link: CheckoutLink) => Promise<void>
@@ -449,10 +513,22 @@ export function JourneyDialog({
           </button>
         })}
       </div>
-      <p className="text-xs leading-4 text-[#605e64]">Elegir un plan no lo activa. El importe del cobro lo confirma el servidor al continuar.</p>
+      {dialog.selected && <div className="flex flex-col gap-2"><p className="text-sm font-semibold">¿Cómo querés pagar {dialog.selected}?</p><MediumChoice medium={dialog.medium} busy={busy} onSelect={selectMedium} /></div>}
+      <p className="text-xs leading-4 text-[#605e64]">Elegir un plan no lo activa. {dialog.medium === 'TRANSFER' ? 'Lo activamos cuando confirmemos la transferencia.' : 'El importe del cobro lo confirma el servidor al continuar.'}</p>
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.selected || busy} loading={busy && Boolean(dialog.selected)} loadingLabel="Iniciando cobro…" loadingMobileOnly={false} onClick={() => dialog.selected && void startCheckout(dialog.selected)}>Continuar al pago</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.selected || !dialog.medium || busy} loading={busy && Boolean(dialog.selected)} loadingLabel={dialog.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'} loadingMobileOnly={false} onClick={continuePlans}>{dialog.medium === 'TRANSFER' ? 'Ver datos para transferir' : 'Continuar al pago'}</Button>
+      </Actions>
+    </Panel>}
+    {dialog.type === 'adjust-medium' && <MediumPanel planCode="ELITE" medium={dialog.medium} busy={busy} error={dialog.error}
+      note={dialog.medium === 'TRANSFER' ? 'PRO sigue activo hasta que confirmemos la transferencia de ELITE.' : 'Con Mercado Pago te mostramos la cotización del ajuste antes de pagar.'}
+      confirmLabel={mediumActionLabel(dialog.medium, 'Pedir cotización')}
+      onSelect={selectMedium} onCancel={close} onConfirm={continueAdjustment} />}
+    {dialog.type === 'transfer' && <Panel title="Pagar por transferencia" close={close} busy={busy}>
+      <p role="status" className="rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3 text-sm leading-5">{dialog.created ? `Registramos tu pedido de ${dialog.request.planCode}.` : `Pedido de ${dialog.request.planCode} pendiente de pago.`} El plan vigente sigue activo hasta que confirmemos la transferencia.</p>
+      <TransferDetails details={dialog.request.bankDetails} planName={dialog.request.planCode} />
+      <Actions>
+        <Button className="h-11 flex-1 rounded-lg" disabled={busy} onClick={close}>Volver al plan</Button>
       </Actions>
     </Panel>}
     {dialog.type === 'quote' && <Panel title="Confirmar ajuste a ELITE" close={close} busy={busy}>

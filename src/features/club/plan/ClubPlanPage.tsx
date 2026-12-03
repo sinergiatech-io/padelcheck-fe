@@ -84,6 +84,7 @@ export function ClubPlanPage() {
     failed: plan.phase === 'error',
     canManage,
     requestedPlanCode: plan.subscription.requestedPlan?.planCode ?? null,
+    requestedMedium: plan.subscription.requestedPlan?.paymentMedium ?? null,
     resumeAction: plan.subscription.recurrenceResumeAction,
     authorizationUrl: plan.subscription.recurrenceAuthorizationUrl,
     requestAdjustmentQuote: plan.subscription.actions.requestAdjustmentQuote,
@@ -95,7 +96,8 @@ export function ClubPlanPage() {
     if (action === 'retry') void plan.reload()
     if (action === 'check-payment') void journey.checkPayment()
     if (action === 'upgrade') void journey.openUpgrade()
-    if (action === 'adjust') void journey.openAdjustment()
+    if (action === 'adjust') journey.openAdjustmentChoice()
+    if (action === 'transfer-details') void journey.showTransferDetails()
     if (action === 'resume') void journey.openResume()
     if (action === 'authorize') journey.openAuthorization(plan.subscription?.recurrenceAuthorizationUrl ?? null)
     if (action === 'complete-payment' && plan.subscription) void journey.completeRequestedPayment(plan.subscription)
@@ -122,7 +124,7 @@ export function ClubPlanPage() {
               <p className="text-xs leading-4 text-[#605e64]">{invoice.body}</p>
             </div>
           </div>}
-          {plan.subscription.requestedPlan && <PendingRequest planCode={plan.subscription.requestedPlan.planCode} current={plan.subscription.planCode} />}
+          {plan.subscription.requestedPlan && <PendingRequest planCode={plan.subscription.requestedPlan.planCode} current={plan.subscription.planCode} medium={plan.subscription.requestedPlan.paymentMedium ?? null} />}
           {plan.charge && <ChargeNote status={chargeReading(plan.charge)} />}
           {plan.reference && <p className="text-xs leading-4 text-[#605e64]">Si volviste de Mercado Pago, comprobá el pago en esta pantalla. Cerrar la ventana no cancela el cobro.</p>}
           {(plan.banner || journey.notice) && <p role="status" className="rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3 text-sm leading-5">{journey.notice ?? plan.banner}</p>}
@@ -157,7 +159,9 @@ export function ClubPlanPage() {
       busy={journey.busy}
       close={journey.close}
       selectPlan={journey.selectPlan}
-      startCheckout={journey.startCheckout}
+      selectMedium={journey.selectMedium}
+      continuePlans={journey.continuePlans}
+      continueAdjustment={journey.continueAdjustment}
       confirmQuote={journey.confirmQuote}
       acceptReviewedTerms={journey.acceptReviewedTerms}
       reopen={journey.reopen}
@@ -183,11 +187,12 @@ function PlanIdentity({ subscription, usage }: { subscription: ClubSubscription;
   </section>
 }
 
-function PendingRequest({ planCode, current }: { planCode: string; current: string }) {
+function PendingRequest({ planCode, current, medium }: { planCode: string; current: string; medium: string | null }) {
+  const transfer = medium === 'TRANSFER'
   return <section className="rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3">
     <p className="text-sm font-semibold leading-5">Plan solicitado: {planCode}</p>
-    <p className="text-sm font-semibold leading-5">Pago pendiente</p>
-    <p className="mt-1 text-xs leading-4 text-[#605e64]">El plan vigente sigue siendo {current} hasta que se confirme el pago.</p>
+    <p className="text-sm font-semibold leading-5">{transfer ? 'Pago pendiente por transferencia' : 'Pago pendiente'}</p>
+    <p className="mt-1 text-xs leading-4 text-[#605e64]">{transfer ? `El plan vigente sigue siendo ${current} hasta que confirmemos la transferencia.` : `El plan vigente sigue siendo ${current} hasta que se confirme el pago.`}</p>
   </section>
 }
 
@@ -277,6 +282,7 @@ function actionLabel(action: PlanAction): string {
   switch (action) {
     case 'retry': return 'Reintentar'
     case 'complete-payment': return 'Completar pago'
+    case 'transfer-details': return 'Ver datos para transferir'
     case 'resume': return 'Reanudar renovación'
     case 'authorize': return 'Abrir autorización'
     case 'adjust':

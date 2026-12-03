@@ -5,6 +5,14 @@ export type PaymentMedium = 'TRANSFER' | 'MERCADO_PAGO' | 'COURTESY'
 export type InvoiceStatus = 'PENDING' | 'ISSUED'
 export type MarkKind = 'TO_FREE' | 'TO_PRO'
 
+/** KAN-270: open paid-plan request of a club, with the medium the club chose (null for older requests). */
+export interface PendingPlanRequest {
+  planCode: Exclude<PlanCode, 'FREE'>
+  paymentMedium: 'TRANSFER' | 'MERCADO_PAGO' | null
+  chargeOutcome: string | null
+  requestedAt: string | null
+}
+
 export interface ClubSummary {
   clubId: string
   name: string
@@ -12,6 +20,7 @@ export interface ClubSummary {
   status: string
   periodEnd: string | null
   markKind: MarkKind | null
+  pendingRequest?: PendingPlanRequest | null
 }
 
 export interface OwnerPayment {
@@ -53,6 +62,35 @@ export interface ClubBilling {
   payments: OwnerPayment[]
   mark: OwnerMark | null
   history: OwnerAudit[]
+  pendingRequest?: PendingPlanRequest | null
+}
+
+export interface BankDetailsView {
+  accountHolder: string | null
+  cbuCvu: string | null
+  alias: string | null
+  bankName: string | null
+  cuit: string | null
+  instructions: string | null
+  updatedAt: string | null
+}
+
+export interface NotificationRecipients {
+  saved: string[]
+  defaults: string[]
+  effective: string[]
+}
+
+export type OwnerNoticeType = 'TRANSFER_REQUESTED' | 'ONBOARDING_COMPLETED'
+export interface OwnerNotification {
+  id: string
+  type: OwnerNoticeType
+  clubId: string
+  clubName: string | null
+  planCode: string | null
+  paymentMedium: string | null
+  createdAt: string
+  readAt: string | null
 }
 
 export interface CatalogFeature {
@@ -106,6 +144,15 @@ const OWNER_ERRORS: Record<string, string> = {
   'A paid period is required before scheduling a change': 'Primero tiene que haber un pago vigente.',
   'Transfer and Mercado Pago payments need an end date': 'La transferencia y Mercado Pago necesitan fecha de fin.',
   'Paid plan must be PRO or ELITE': 'El plan pago tiene que ser PRO o ELITE.',
+  'CBU/CVU must have 22 digits': 'El CBU/CVU tiene que tener 22 dígitos.',
+  'CUIT must have 11 digits': 'El CUIT tiene que tener 11 dígitos.',
+  'Alias must have 6 to 20 letters, numbers, dots or hyphens': 'El alias tiene que tener entre 6 y 20 letras, números, puntos o guiones.',
+  'Account holder is too long': 'El titular es demasiado largo.',
+  'Bank name is too long': 'El nombre del banco es demasiado largo.',
+  'Instructions are too long': 'Las instrucciones son demasiado largas.',
+  'Notification not found': 'No encontramos ese aviso.',
+  'Invalid recipient email': 'Hay un email de destinatario inválido.',
+  'Too many recipients': 'Podés cargar hasta 20 destinatarios.',
 }
 
 export function ownerError(error: unknown): string {
@@ -131,4 +178,13 @@ export const ownerApi = {
   catalog: () => apiClient.get<CatalogView>('/platform/billing/plans', { timeoutMs: 20000 }),
   updatePlan: (code: string, body: unknown) =>
     apiClient.put<CatalogPlan>(`/platform/billing/plans/${code}`, body, { timeoutMs: 20000 }),
+  bankDetails: () => apiClient.get<BankDetailsView>('/platform/billing/bank-details', { timeoutMs: 20000 }),
+  saveBankDetails: (body: Omit<BankDetailsView, 'updatedAt'>) =>
+    apiClient.put<BankDetailsView>('/platform/billing/bank-details', body, { timeoutMs: 20000 }),
+  recipients: () => apiClient.get<NotificationRecipients>('/platform/billing/notification-recipients', { timeoutMs: 20000 }),
+  saveRecipients: (emails: string[]) =>
+    apiClient.put<NotificationRecipients>('/platform/billing/notification-recipients', { emails }, { timeoutMs: 20000 }),
+  notifications: (unreadOnly: boolean) =>
+    apiClient.get<OwnerNotification[]>(`/platform/billing/notifications${unreadOnly ? '?unreadOnly=true' : ''}`, { timeoutMs: 20000 }),
+  markRead: (id: string) => apiClient.post<OwnerNotification>(`/platform/billing/notifications/${id}/read`, undefined, { timeoutMs: 20000 }),
 }

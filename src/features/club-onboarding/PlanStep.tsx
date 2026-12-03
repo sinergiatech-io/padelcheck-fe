@@ -1,5 +1,7 @@
 import { useEffect, type Ref } from 'react'
 import { RegistrationBanner } from '@/features/auth/components/RegistrationShell'
+import { MediumDialog } from '@/features/billing-transfer/MediumDialog'
+import { mediumActionLabel } from '@/features/billing-transfer/transfer-model'
 import { NOTICE_COPY, type ClubOnboardingFlow, type FlowState } from './flow'
 import { planCards, type PlanCard } from './model'
 import { PrimaryButton, StepFrame, StepHeading } from './ui'
@@ -36,5 +38,11 @@ export function PlanStep({ flow, state, titleRef }: { flow: ClubOnboardingFlow; 
     <div role="radiogroup" aria-label="Plan" className="flex flex-col gap-4">
       {cards.map(card => <Card key={card.code} card={card} selected={state.selectedPlan === card.code} disabled={busy} onSelect={() => flow.selectPlan(card.code)} />)}
     </div>
+    <MediumDialog open={state.mediumOpen} planCode={state.selectedPlan} medium={state.medium} busy={state.busy === 'plan'}
+      error={state.notice === 'medium' ? NOTICE_COPY.medium.detail : null}
+      note={state.medium === 'TRANSFER' ? 'FREE sigue activo hasta que confirmemos la transferencia. Podés seguir configurando tu club.' : 'FREE sigue activo hasta que se confirme el pago.'}
+      confirmLabel={mediumActionLabel(state.medium, 'Continuar al pago')}
+      loadingLabel={state.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'}
+      onSelect={medium => flow.selectMedium(medium)} onCancel={() => flow.cancelMedium()} onConfirm={() => void flow.confirmMedium()} />
   </StepFrame>
 }

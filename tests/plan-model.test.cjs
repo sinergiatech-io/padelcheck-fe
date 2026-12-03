@@ -195,6 +195,19 @@ test('purchase actions stay behind management permission and do not replace a pe
   assert.equal(model.planActions({ ...base, fullCheckout: false, hasReference: true }).primary, 'check-payment')
 })
 
+test('KAN-270: a pending transfer shows its bank details and never opens a Mercado Pago charge', () => {
+  const base = { loading: false, failed: false, canManage: true, requestedPlanCode: 'ELITE', requestedMedium: 'TRANSFER', resumeAction: null, authorizationUrl: null, requestAdjustmentQuote: true, fullCheckout: true, hasReference: false }
+  assert.deepEqual(model.planActions(base), { primary: 'transfer-details', secondary: [] })
+  assert.equal(model.planActions({ ...base, canManage: false }).primary, 'transfer-details', 'viewing the bank details only needs to read billing')
+  assert.equal(model.planActions({ ...base, requestedMedium: 'MERCADO_PAGO' }).primary, 'complete-payment')
+  assert.equal(model.planActions({ ...base, requestedMedium: null }).primary, 'complete-payment')
+  assert.equal(model.planActions({ ...base, requestedPlanCode: null }).primary, 'adjust', 'without a request the medium is chosen when improving the plan')
+  const parsed = model.parseSubscription(subscription({ requestedPlan: { planCode: 'ELITE', status: 'PENDING_PAYMENT', chargeOutcome: 'NONE', paymentMedium: 'TRANSFER' } }))
+  assert.equal(parsed.requestedPlan.paymentMedium, 'TRANSFER')
+  const legacy = model.parseSubscription(subscription({ requestedPlan: { planCode: 'PRO', status: 'PENDING_PAYMENT', chargeOutcome: 'NONE' } }))
+  assert.equal(legacy.requestedPlan.paymentMedium, null)
+})
+
 test('a valid event selection survives refresh and a foreign one is dropped', () => {
   assert.equal(model.nextEventSelection('event-1', [{ id: 'event-1' }, { id: 'event-2' }]), 'event-1')
   assert.equal(model.nextEventSelection('event-9', [{ id: 'event-1' }]), null)

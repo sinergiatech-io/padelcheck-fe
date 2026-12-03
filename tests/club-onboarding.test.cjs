@@ -13,7 +13,7 @@ function memoryStore(initial = {}) {
 }
 const resumeBody = (patch = {}) => ({
   sessionId: SID, step: 'EMAIL_VERIFICATION', email: 'lucia@clubnorte.com', firstName: 'Lucía', lastName: 'Gómez', phone: null, emailVerified: false,
-  club: null, selectedPlanCode: null, clubId: null, subscriptionPlanCode: null, subscriptionStatus: null, initialSetupStatus: null, paymentStatus: null, ...patch,
+  club: null, selectedPlanCode: null, clubId: null, subscriptionPlanCode: null, subscriptionStatus: null, initialSetupStatus: null, paymentStatus: null, paymentMedium: null, ...patch,
 })
 const savedClub = { name: 'Club Norte', location: { countryCode: 'AR', provinceId: '82', localityId: '82084270' }, city: 'Rosario', countryDivision: 'Santa Fe', country: 'Argentina' }
 
@@ -32,7 +32,10 @@ function fakeServer() {
         case '/onboarding/clubs/resend-email': return {}
         case '/onboarding/clubs/verify-email': server.resume = resumeBody({ emailVerified: true, step: 'CLUB' }); return {}
         case '/onboarding/clubs/tenant': server.resume = { ...server.resume, step: 'PLAN', club: savedClub, clubId: 'club-1' }; return {}
-        case '/onboarding/clubs/plan': server.resume = { ...server.resume, selectedPlanCode: body.planCode, step: body.planCode === 'FREE' ? 'VENUE' : 'PLAN' }; return {}
+        case '/onboarding/clubs/plan': {
+          server.resume = { ...server.resume, selectedPlanCode: body.planCode, paymentMedium: body.paymentMedium ?? null, step: body.planCode === 'FREE' ? 'VENUE' : 'PLAN' }
+          return body.paymentMedium === 'TRANSFER' ? { paymentMedium: 'TRANSFER', transferInstructions: { planCode: body.planCode, paymentMedium: 'TRANSFER', status: 'PENDING_PAYMENT', bankDetails: server.bank ?? null } } : {}
+        }
         case '/onboarding/clubs/checkout': return { url: 'https://billing.test/pay/abc', reference: 'ref-1', planCode: server.resume.selectedPlanCode }
         case '/onboarding/clubs/complete': server.resume = { ...server.resume, step: 'DONE', subscriptionPlanCode: server.resume.subscriptionPlanCode ?? 'FREE', subscriptionStatus: 'ACTIVE' }; return {}
         case '/onboarding/clubs/resume': return path.includes('sessionId=') ? server.resume : (server.bearerResume ?? server.resume)
@@ -260,7 +263,15 @@ test('PRO: records the plan, asks for the checkout and opens only a provider lin
   const t = setup({ server, store: memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) }) })
   await t.flow.init({ bearer: false })
   t.flow.selectPlan('PRO'); await t.flow.continuePlan()
-  assert.deepEqual(t.calls('/onboarding/clubs/plan')[0].body, { sessionId: SID, planCode: 'PRO' })
+  assert.equal(t.flow.state.mediumOpen, true, '«Continuar» with a paid plan opens the payment medium modal')
+  assert.equal(t.calls('/onboarding/clubs/plan').length, 0, 'opening the modal sends nothing')
+  await t.flow.confirmMedium()
+  assert.equal(t.calls('/onboarding/clubs/plan').length, 0, 'a paid plan needs a payment medium first')
+  assert.equal(t.flow.state.notice, 'medium'); assert.equal(t.flow.state.mediumOpen, true)
+  t.flow.selectMedium('MERCADO_PAGO'); assert.equal(t.flow.state.notice, null)
+  await t.flow.confirmMedium()
+  assert.equal(t.flow.state.mediumOpen, false)
+  assert.deepEqual(t.calls('/onboarding/clubs/plan')[0].body, { sessionId: SID, planCode: 'PRO', paymentMedium: 'MERCADO_PAGO' })
   assert.deepEqual(t.opened, ['https://billing.test/pay/abc'])
   assert.equal(t.screen(), 'payment-pending')
   assert.equal(t.calls('/onboarding/clubs/charge-outcome').length, 0)
@@ -279,6 +290,7 @@ test('payment failures never block the venue: FREE continues, retry opens a new 
   await t.flow.init({ bearer: false })
   assert.equal(t.screen(), 'payment-canceled'); assert.equal(t.flow.state.selectedPlan, 'PRO')
   await t.flow.continuePlan()
+  assert.equal(t.flow.state.mediumOpen, false, 'a retry from a payment screen is Mercado Pago, no modal')
   assert.equal(t.opened.length, 1, 'retry asks for a new checkout')
   t.flow.goVenue(); assert.equal(t.screen(), 'venue')
 })
@@ -287,7 +299,7 @@ test('returning from the provider lands on the payment status even when the serv
   const server = fakeServer(); server.resume = resumeBody({ emailVerified: true, step: 'PLAN', club: savedClub })
   const store = memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) })
   const first = setup({ server, store })
-  await first.flow.init({ bearer: false }); first.flow.selectPlan('PRO'); await first.flow.continuePlan()
+  await first.flow.init({ bearer: false }); first.flow.selectPlan('PRO'); await first.flow.continuePlan(); first.flow.selectMedium('MERCADO_PAGO'); await first.flow.confirmMedium()
   server.resume = { ...server.resume, step: 'VENUE', paymentStatus: 'OPEN' }
   const back = setup({ server, store })
   await back.flow.init({ bearer: false }); assert.equal(back.screen(), 'payment-pending')
@@ -307,8 +319,60 @@ test('an untrusted checkout link is not opened', async () => {
   server.call = (orig => async (method, path, body) => path.startsWith('/onboarding/clubs/checkout') ? { url: 'http://evil.example/pay' } : orig(method, path, body))(server.call)
   const t = setup({ server, store: memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) }) })
   await t.flow.init({ bearer: false })
-  t.flow.selectPlan('ELITE'); await t.flow.continuePlan()
+  t.flow.selectPlan('ELITE'); await t.flow.continuePlan(); t.flow.selectMedium('MERCADO_PAGO'); await t.flow.confirmMedium()
   assert.deepEqual(t.opened, []); assert.equal(t.flow.state.notice, 'checkout'); assert.equal(t.screen(), 'plan')
+})
+
+test('KAN-270 transfer: records the medium, shows only the saved bank details, never opens a checkout and never blocks the venue', async () => {
+  const server = fakeServer(); server.resume = resumeBody({ emailVerified: true, step: 'PLAN', club: savedClub })
+  server.bank = { accountHolder: 'Padel Check SRL', cbuCvu: '0000003100010000000001', alias: 'padel.check', bankName: null, cuit: '', instructions: 'Enviá el comprobante.' }
+  const t = setup({ server, store: memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) }) })
+  await t.flow.init({ bearer: false })
+  t.flow.selectPlan('ELITE'); await t.flow.continuePlan(); t.flow.selectMedium('TRANSFER'); await t.flow.confirmMedium()
+  assert.equal(t.flow.state.mediumOpen, false)
+  assert.deepEqual(t.calls('/onboarding/clubs/plan')[0].body, { sessionId: SID, planCode: 'ELITE', paymentMedium: 'TRANSFER' })
+  assert.equal(t.calls('/onboarding/clubs/checkout').length, 0, 'a transfer never opens a checkout')
+  assert.deepEqual(t.opened, [])
+  assert.equal(t.screen(), 'payment-transfer')
+  assert.equal(t.flow.state.transfer.planCode, 'ELITE')
+  assert.deepEqual(t.flow.state.transfer.bankDetails, { accountHolder: 'Padel Check SRL', cbuCvu: '0000003100010000000001', alias: 'padel.check', bankName: null, cuit: null, instructions: 'Enviá el comprobante.' })
+  assert.equal(JSON.parse(t.store.data[SESSION_KEY]).paying, undefined, 'a transfer does not land on the checkout status after a reload')
+  t.flow.backToPlan(); assert.equal(t.screen(), 'plan'); assert.equal(t.flow.state.medium, 'TRANSFER')
+  await t.flow.continuePlan(); assert.equal(t.flow.state.mediumOpen, true, 'the modal opens again with the previous choice')
+  await t.flow.confirmMedium(); assert.equal(t.screen(), 'payment-transfer')
+  t.flow.goVenue(); assert.equal(t.screen(), 'venue')
+})
+
+test('KAN-270: FREE never sends a medium; a missing bank configuration still shows the transfer screen', async () => {
+  const server = fakeServer(); server.resume = resumeBody({ emailVerified: true, step: 'PLAN', club: savedClub })
+  const t = setup({ server, store: memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) }) })
+  await t.flow.init({ bearer: false })
+  t.flow.selectMedium('TRANSFER'); t.flow.selectPlan('FREE'); await t.flow.continuePlan()
+  assert.equal(t.flow.state.mediumOpen, false, 'FREE never opens the modal')
+  assert.deepEqual(t.calls('/onboarding/clubs/plan')[0].body, { sessionId: SID, planCode: 'FREE' })
+  assert.equal(t.screen(), 'venue')
+  t.flow.backToPlan(); t.flow.selectPlan('PRO'); await t.flow.continuePlan(); await t.flow.confirmMedium()
+  assert.equal(t.screen(), 'payment-transfer')
+  assert.deepEqual(t.flow.state.transfer.bankDetails, { accountHolder: null, cbuCvu: null, alias: null, bankName: null, cuit: null, instructions: null })
+  assert.equal(parseResume(resumeBody({ paymentMedium: 'TRANSFER' })).paymentMedium, 'TRANSFER')
+  assert.equal(parseResume(resumeBody({ paymentMedium: 'CASH' })).paymentMedium, null)
+})
+
+test('KAN-270 modal: cancel returns to the plans without calling the API; a failure closes it and «Reintentar» reopens it', async () => {
+  const server = fakeServer(); server.resume = resumeBody({ emailVerified: true, step: 'PLAN', club: savedClub })
+  const t = setup({ server, store: memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'a@b.com' }) }) })
+  await t.flow.init({ bearer: false })
+  const before = t.server.calls.length
+  t.flow.selectPlan('ELITE'); await t.flow.continuePlan(); t.flow.selectMedium('TRANSFER')
+  t.flow.cancelMedium()
+  assert.equal(t.flow.state.mediumOpen, false); assert.equal(t.screen(), 'plan')
+  assert.equal(t.server.calls.length, before, 'cancel never calls the API')
+  await t.flow.confirmMedium(); assert.equal(t.server.calls.length, before, 'confirm on a closed modal does nothing')
+  server.fail['/onboarding/clubs/plan'] = { error: http(500) }
+  await t.flow.continuePlan(); await t.flow.confirmMedium()
+  assert.equal(t.flow.state.mediumOpen, false); assert.equal(t.flow.state.notice, 'plan'); assert.equal(t.screen(), 'plan')
+  await t.flow.continuePlan(); assert.equal(t.flow.state.mediumOpen, true); assert.equal(t.flow.state.medium, 'TRANSFER')
+  await t.flow.confirmMedium(); assert.equal(t.screen(), 'payment-transfer')
 })
 
 test('venue save failure keeps the data, retry is idempotent and reaches done', async () => {

@@ -4,6 +4,9 @@ import { useBlocker, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import logo from '@/assets/auth/logo.png'
+import addIcon from '@/assets/club-events/division-add.svg'
+import editIcon from '@/assets/club-events/menu-edit.svg'
+import removeIcon from '@/assets/club-events/division-remove.svg'
 import { Shell, primary, secondary } from './EventShell'
 import { divisionApi, type EventDraftWrite } from './division-api'
 import {
@@ -11,7 +14,7 @@ import {
   planLimitRemaining, remainingQuota, selectionSize, selectionSummary, toSelection, toWrites, validCriterion,
   resumePlan, validMaxPairs, validSelection, withoutLocalId, type DivisionPlan, type Selection, type WizardDivision,
 } from './division-model'
-import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
+import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
 import type { ClubEventDetail, EventDraft } from './event-model'
 import { listKey, detailKey } from './use-club-events'
 import { divisionsKey, useCatalog, useDivisionLimit } from './use-divisions'
@@ -208,14 +211,27 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
     {divisions.length === 0 && (blocked
       ? <Banner tone="error" title="No se puede confirmar">Agregá al menos una división válida para continuar.</Banner>
       : <Banner tone="info" title="Todavía no agregaste divisiones">Agregá al menos una división válida para continuar.</Banner>)}
-    {divisions.map(division => <div key={division.localId} className="flex flex-col gap-2">
-      <DivisionCard title={divisionTitle(division, names)} maxPairs={division.maxPairs} type={criterionLabel(division)} substitutes={division.substitutesAllowed} />
-      <CardActions>
-        <CardAction label="Editar" aria={'Editar ' + divisionTitle(division, names)} disabled={busy} onClick={() => edit(division)} />
-        <CardAction label="Quitar" aria={'Quitar ' + divisionTitle(division, names)} disabled={busy} onClick={() => remove(division)} />
-      </CardActions>
-    </div>)}
-    <Button variant="secondary" className={secondary + ' disabled:bg-[#f5f5f5] disabled:text-[#929195] disabled:opacity-100'} disabled={busy || reviewRemaining === 0} onClick={add}>Agregar división</Button>
+    {divisions.map(division => {
+      const title = divisionTitle(division, names)
+      return <DivisionCard key={division.localId} title={title} maxPairs={division.maxPairs}
+        type={criterionLabel(division)} substitutes={division.substitutesAllowed}
+        headerActions={<div className="flex shrink-0 gap-2">
+          <button type="button" aria-label={'Editar ' + title} title="Editar división" disabled={busy} onClick={() => edit(division)}
+            className="grid size-10 place-items-center rounded-lg bg-[#f5f5f5] hover:bg-[#e7e7e8] disabled:opacity-50">
+            <img src={editIcon} alt="" width={24} height={24} />
+          </button>
+          <button type="button" aria-label={'Quitar ' + title} title="Quitar división" disabled={busy} onClick={() => remove(division)}
+            className="grid size-10 place-items-center rounded-lg bg-[#fdecec] hover:bg-[#fbdada] disabled:opacity-50">
+            <img src={removeIcon} alt="" width={24} height={24} />
+          </button>
+        </div>} />
+    })}
+    <Button variant="secondary"
+      className={secondary + ' group bg-[#fafaeb] text-[#6f721f] disabled:bg-[#f5f5f5] disabled:text-[#929195] disabled:opacity-100'}
+      disabled={busy || reviewRemaining === 0} onClick={add}>
+      <img src={addIcon} alt="" width={24} height={24} className="group-disabled:grayscale" />
+      Agregar división
+    </Button>
     {reviewRemaining === 0 && rejected === null && <LimitBanner admin={admin} reason={reason()} />}
     <p className="text-xs leading-4 text-[#605e64]">Al confirmar, el evento queda en borrador. Las inscripciones se abren después desde el evento.</p>
   </Shell>

@@ -15,7 +15,7 @@ import {
   resumePlan, validMaxPairs, validSelection, withoutLocalId, type DivisionPlan, type Selection, type WizardDivision,
 } from './division-model'
 import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
-import type { ClubEventDetail, EventDraft } from './event-model'
+import type { ClubEventDetail, EventDraft, RegistrationWindow } from './event-model'
 import { listKey, detailKey } from './use-club-events'
 import { divisionsKey, useCatalog, useDivisionLimit } from './use-divisions'
 
@@ -24,8 +24,9 @@ const localId = () => 'local-' + Date.now().toString(36) + '-' + (++sequence)
 const newKey = () => 'wizard-' + (globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2))
 const storage = () => { try { return window.sessionStorage } catch { return undefined } }
 
-export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
-  clubId: string; draft: EventDraft; back: () => void; plan: DivisionPlan; setPlan: (update: (plan: DivisionPlan) => DivisionPlan) => void
+export function DivisionWizard({ clubId, draft, registration, back, plan, setPlan }: {
+  clubId: string; draft: EventDraft; registration: Partial<RegistrationWindow>; back: () => void
+  plan: DivisionPlan; setPlan: (update: (plan: DivisionPlan) => DivisionPlan) => void
 }) {
   const navigate = useNavigate()
   const cache = useQueryClient()
@@ -121,6 +122,7 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
     const event: EventDraftWrite = {
       name: draft.name.trim(), startDate: draft.startDate, endDate: draft.endDate,
       playCalendarPreset: draft.playCalendarPreset, venueIds: draft.venueIds, courtIds: draft.courtIds,
+      ...registration,
     }
     const items = divisions.map(withoutLocalId)
     const fingerprint = JSON.stringify({ event, items })
@@ -178,9 +180,9 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
     return <Shell title="Crear evento" wizard back={goBack}
       footer={<Button className={primary} disabled={continueDisabled}
         onClick={() => step === 4 ? setPlan(value => ({ ...value, step: 5 })) : commit()}>Continuar</Button>}>
-      <p className="text-xs text-[#605e64]">{step === 4 ? 'Paso 4 de 6 · Divisiones' : 'Paso 5 de 6 · Cupo y suplentes'}</p>
+      <p className="text-xs text-[#605e64]">{step === 4 ? 'Paso 4 de 6 · Categorías' : 'Paso 5 de 6 · Cupo y suplentes'}</p>
       {step === 4 && <>
-        <h2 className="text-xl font-bold leading-7">Agregar división</h2>
+        <h2 className="text-xl font-bold leading-7">Agregar categoría</h2>
         {!catalogReady && <CatalogState pending={catalog.isPending} error={catalog.isError} retry={() => void catalog.refetch()} genderType={selection.genderType} />}
         {catalogReady && <>
           <p className="text-sm font-medium text-[#605e64]">Definí quiénes pueden competir.</p>
@@ -190,7 +192,7 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
         </>}
       </>}
       {step === 5 && <>
-        <h2 className="text-xl font-bold leading-7">Cupo de la división</h2>
+        <h2 className="text-xl font-bold leading-7">Cupo de la categoría</h2>
         <p className="text-sm font-medium text-[#605e64]">{selectionSummary(selection, categories)}</p>
         <QuotaFields selection={selection} touched={plan.touched || selection.maxPairsText !== ''}
           set={next => setPlan(value => ({ ...value, selection: next, touched: true }))} />
@@ -202,25 +204,25 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
     footer={<Button className={primary + (busy ? ' max-md:disabled:opacity-100' : '')} disabled={divisions.length === 0}
       loading={busy} loadingLabel="Creando evento" onClick={() => void confirm()}>Crear evento</Button>}>
     <p className="text-xs text-[#605e64]">Paso 6 de 6 · Revisión</p>
-    <h2 className="text-xl font-bold leading-7">Divisiones del evento</h2>
+    <h2 className="text-xl font-bold leading-7">Categorías del evento</h2>
     <p className="text-sm font-medium text-[#605e64]">{divisions.length === 0
-      ? 'Agregá al menos una división para crear el evento.' : 'Revisá las divisiones antes de crear el evento.'}</p>
+      ? 'Agregá al menos una categoría para crear el evento.' : 'Revisá las categorías antes de crear el evento.'}</p>
     {busy && <Banner tone="loading" title="Creando evento">No cierres esta pantalla mientras guardamos.</Banner>}
     {failed && <Banner tone="error" title="No pudimos crear el evento">Tus datos siguen en el formulario. Volvé a intentar.</Banner>}
     {rejected !== null && <LimitBanner admin={admin} reason={reason(rejected)} />}
     {divisions.length === 0 && (blocked
-      ? <Banner tone="error" title="No se puede confirmar">Agregá al menos una división válida para continuar.</Banner>
-      : <Banner tone="info" title="Todavía no agregaste divisiones">Agregá al menos una división válida para continuar.</Banner>)}
+      ? <Banner tone="error" title="No se puede confirmar">Agregá al menos una categoría válida para continuar.</Banner>
+      : <Banner tone="info" title="Todavía no agregaste categorías">Agregá al menos una categoría válida para continuar.</Banner>)}
     {divisions.map(division => {
       const title = divisionTitle(division, names)
       return <DivisionCard key={division.localId} title={title} maxPairs={division.maxPairs}
         type={criterionLabel(division)} substitutes={division.substitutesAllowed}
         headerActions={<div className="flex shrink-0 gap-2">
-          <button type="button" aria-label={'Editar ' + title} title="Editar división" disabled={busy} onClick={() => edit(division)}
+          <button type="button" aria-label={'Editar ' + title} title="Editar categoría" disabled={busy} onClick={() => edit(division)}
             className="grid size-10 place-items-center rounded-lg bg-[#f5f5f5] hover:bg-[#e7e7e8] disabled:opacity-50">
             <img src={editIcon} alt="" width={24} height={24} />
           </button>
-          <button type="button" aria-label={'Quitar ' + title} title="Quitar división" disabled={busy} onClick={() => remove(division)}
+          <button type="button" aria-label={'Quitar ' + title} title="Quitar categoría" disabled={busy} onClick={() => remove(division)}
             className="grid size-10 place-items-center rounded-lg bg-[#fdecec] hover:bg-[#fbdada] disabled:opacity-50">
             <img src={removeIcon} alt="" width={24} height={24} />
           </button>
@@ -230,7 +232,7 @@ export function DivisionWizard({ clubId, draft, back, plan, setPlan }: {
       className={secondary + ' group bg-[#fafaeb] text-[#6f721f] disabled:bg-[#f5f5f5] disabled:text-[#929195] disabled:opacity-100'}
       disabled={busy || reviewRemaining === 0} onClick={add}>
       <img src={addIcon} alt="" width={24} height={24} className="group-disabled:grayscale" />
-      Agregar división
+      Agregar categoría
     </Button>
     {reviewRemaining === 0 && rejected === null && <LimitBanner admin={admin} reason={reason()} />}
     <p className="text-xs leading-4 text-[#605e64]">Al confirmar, el evento queda en borrador. Las inscripciones se abren después desde el evento.</p>

@@ -8,9 +8,11 @@ import hubEmpty from '@/assets/club-events/hub-empty.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import pairIcon from '@/assets/club-events/generation-pairs.svg'
 import fixtureArrow from '@/assets/club-events/generation-arrow.svg'
+import editIcon from '@/assets/club-events/menu-edit.svg'
+import removeIcon from '@/assets/club-events/division-remove.svg'
 import { Shell, danger, primary, secondary } from './EventShell'
 import { divisionApi } from './division-api'
-import { DivisionRegistration } from './DivisionRegistration'
+import { ClubCategoryEntries } from './DivisionRegistration'
 import {
   activeDivisions, catalogNames, savedTitle, criterionLabel, divisionTitle, divisionWrite, emptySelection, errorCode, limitReason, planLimitRemaining,
   remainingQuota, savedCatalog, selectionSize, selectionSummary, toSelection, toWrites, validCriterion, validMaxPairs,
@@ -84,14 +86,16 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
     {(divisions.isError ? [] : active).map(division => {
       const title = savedTitle(division)
       const fixture = division.status === 'IN_PROGRESS' || division.status === 'FINISHED'
+      const editCategory = () => navigate(base + '/' + division.id + '/edit')
+      const cancelCategory = (button?: HTMLButtonElement) => {
+        opener.current = button ?? (document.activeElement instanceof HTMLButtonElement ? document.activeElement : null)
+        setCancelled(false)
+        setCancelling(division)
+      }
       const actions = <CardActions>
           {editable ? <>
-            <CardAction label="Editar" aria={'Editar ' + title} onClick={() => navigate(base + '/' + division.id + '/edit')} />
-            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onClick={() => {
-              opener.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null
-              setCancelled(false)
-              setCancelling(division)
-            }} />
+            <CardAction label="Editar" aria={'Editar ' + title} onClick={editCategory} />
+            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onClick={() => cancelCategory()} />
             {mustKeepDivision && <p className="text-xs text-[#605e64]">Volvé a borrador para cancelar la última categoría.</p>}
           </> : <CardAction label="Consultar" aria={'Consultar ' + title} onClick={() => navigate(base + '/' + division.id)} />}
         </CardActions>
@@ -140,8 +144,16 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
             <Button asChild size="lg" className="w-full rounded-lg"><Link to={mobileTarget + '/unscheduled'}>Asignar horarios</Link></Button>
           </div>}
           {editable && <div className="border-t border-[#e7e7e8] px-4 py-2">
-            <div className="text-xs text-[#605e64]">{criterionLabel(division)} · {division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</div>
-            {actions}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 text-xs text-[#605e64]">{criterionLabel(division)} · {division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</div>
+              <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#fff5e7]"
+                aria-label={'Editar ' + title} onClick={editCategory}><img src={editIcon} alt="" /></button>
+              <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg bg-[#fdecec] disabled:opacity-50"
+                aria-label={'Cancelar categoría ' + title} disabled={mustKeepDivision} onClick={event => cancelCategory(event.currentTarget)}>
+                <img src={removeIcon} alt="" />
+              </button>
+            </div>
+            {mustKeepDivision && <p className="pt-1 text-xs text-[#605e64]">Volvé a borrador para cancelar la última categoría.</p>}
           </div>}
         </article>
         <div className="hidden md:block">{desktop}</div>
@@ -242,18 +254,13 @@ export function DivisionScreen({ clubId, event, divisionId, inactive }: { clubId
 
 function DivisionView({ clubId, event, division, inactive, leave }: { clubId: string; event: ClubEventDetail; division: Division; inactive: boolean; leave: () => void }) {
   const selection = toSelection([divisionWrite(division)])
-  const admin = useAdmin(clubId)
   const readOnlyEntries = inactive || ['CANCELLED', 'FINISHED', 'IN_PROGRESS'].includes(event.status) || division.status === 'CANCELLED'
   const showRegistration = readOnlyEntries || event.status === 'INSCRIPTION_OPEN' || event.status === 'INSCRIPTION_CLOSED'
   return <Shell title="Consultar categoría" wizard back={leave} footer={<Button className={primary} onClick={leave}>Volver al evento</Button>}>
     <p className="text-xs text-[#605e64]">{division.status === 'CANCELLED' ? 'Categoría cancelada' : statusLabels[event.status]}</p>
     <h2 className="text-xl font-bold leading-7">{savedTitle(division)}</h2>
     <p className="text-sm font-medium text-[#605e64]">{selectionSummary(selection, savedCatalog(division))}</p>
-    {showRegistration && <DivisionRegistration key={clubId + '/' + event.id + '/' + division.id}
-      scope={{ clubId, eventId: event.id, divisionId: division.id }}
-      divisionTitle={savedTitle(division)}
-      maxPairs={division.maxPairs} substitutesAllowed={division.substitutesAllowed}
-      readOnly={readOnlyEntries} open={event.status === 'INSCRIPTION_OPEN' && division.status === 'INSCRIPTION_OPEN'} admin={admin} />}
+    {showRegistration && <ClubCategoryEntries clubId={clubId} event={event} division={division} inactive={inactive} />}
     <QuotaFields selection={selection} set={() => undefined} touched={false} fixed />
   </Shell>
 }
@@ -325,7 +332,7 @@ function DivisionEditor({ clubId, event, division, leave, activeCount }: {
       <h2 className="text-xl font-bold leading-7">{title}</h2>
       {!catalog.isSuccess && <CatalogState pending={catalog.isPending} error={catalog.isError} retry={() => void catalog.refetch()} genderType={selection.genderType} />}
       {catalog.isSuccess && <>
-        <p className="text-sm font-medium text-[#605e64]">{editing ? 'Actualizá la configuración de esta división.' : 'Definí quiénes pueden competir.'}</p>
+        <p className="text-sm font-medium text-[#605e64]">{editing ? 'Actualizá la configuración de esta categoría.' : 'Definí quiénes pueden competir.'}</p>
         <CriterionFields selection={selection} set={set} catalog={categories} single={editing}
           canAdd={next => remaining === null || next <= remaining} onOverflow={() => setOverflow(true)} />
         {(overflow || batchTooLarge) && remaining !== null && <LimitBanner admin={admin} reason={reason(remaining)} />}
@@ -337,10 +344,10 @@ function DivisionEditor({ clubId, event, division, leave, activeCount }: {
     footer={<div className="flex flex-col gap-2">
       <Button variant="secondary" className={secondary} disabled={busy} onClick={leave}>Volver sin guardar</Button>
       <Button className={primary + (busy ? ' max-md:disabled:opacity-100' : '')} disabled={invalid} loading={busy}
-        loadingLabel="Guardando división" onClick={() => void save()}>{editing ? 'Guardar cambios' : 'Guardar división'}</Button>
+        loadingLabel="Guardando categoría" onClick={() => void save()}>{editing ? 'Guardar cambios' : 'Guardar categoría'}</Button>
     </div>}>
     <p className="text-xs text-[#605e64]">Evento en borrador</p>
-    <h2 className="text-xl font-bold leading-7">{editing ? divisionTitle(toWrites(selection)[0], catalogNames(categories)) : 'Cupo de la división'}</h2>
+    <h2 className="text-xl font-bold leading-7">{editing ? divisionTitle(toWrites(selection)[0], catalogNames(categories)) : 'Cupo de la categoría'}</h2>
     <p className="text-sm font-medium text-[#605e64]">{selectionSummary(selection, categories)}</p>
     {failed && <Banner tone="error" title="No pudimos guardar">{failed}</Banner>}
     {rejected !== null && <LimitBanner admin={admin} reason={reason(rejected)} />}

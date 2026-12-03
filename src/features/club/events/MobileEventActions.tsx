@@ -11,6 +11,10 @@ const icons = import.meta.glob<string>('/src/assets/club-events/hub-action-*.svg
   eager: true, query: '?url', import: 'default',
 })
 
+const windowErrors = new Set([
+  'EVENT_REGISTRATION_WINDOW_MISSING', 'EVENT_REGISTRATION_WINDOW_NOT_STARTED', 'EVENT_REGISTRATION_WINDOW_EXPIRED',
+])
+
 type Props = {
   event: ClubEventDetail
   actions: ReturnType<typeof useRegistrationActions>
@@ -57,7 +61,12 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
         return
       }
       setOperation(action)
-      if (await actions.apply(action)) { close(); setOperation(null) }
+      if (await actions.apply(action, code => {
+        if (action === 'open' && code && windowErrors.has(code)) {
+          close()
+          setDialog('window')
+        }
+      })) { close(); setOperation(null) }
       return
     }
     if (action === 'window' || action === 'close' || action === 'unpublish') {
@@ -92,7 +101,10 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
         <div aria-hidden className="mx-auto mb-4 h-1 w-9 rounded bg-[#c4c3c7]" />
         <h2 id="mobile-event-actions" className="mb-2 text-lg font-semibold leading-7">Acciones del evento</h2>
         {actionsByStatus[event.status].map(action => {
-          const [label, description] = hubActions[action]
+          const [actionLabel, description] = hubActions[action]
+          const label = action === 'window' && event.status !== 'INSCRIPTION_OPEN'
+            ? event.registrationOpenAt && event.registrationCloseAt ? 'Editar ventana' : 'Configurar ventana'
+            : actionLabel
           const blocked = actionBlock(action, categoryCount, inactive)
           const busy = actions.busy && operation === action
           const deadline = registrationDeadline(event.registrationCloseAt)

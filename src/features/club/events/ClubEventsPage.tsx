@@ -26,8 +26,8 @@ import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/app/events/components/EventCard'
 import { canEditEvent } from './event-model'
-import { useRegistrationActions } from './registration-window'
-import { EventRegistrationControls } from './EventRegistrationControls'
+import { useRegistrationActions, useRegistrationWindow } from './registration-window'
+import { EventRegistrationControls, RegistrationWindowFields } from './EventRegistrationControls'
 import {
   availableInfrastructure, customNotice, eventDates, eventPrice, isCancellable, presets, statusLabels, toggleChoice, toggleVenue,
   validEventDates, validInfrastructure, venueLocation, type ClubEvent, type ClubEventDetail, type EventDraft,
@@ -114,13 +114,25 @@ function EventCard({ event }: { event: ClubEvent }) {
 function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; eventId: string; rest: string; inactive: boolean }) {
   const query = useEventDetail(clubId, eventId)
   const navigate = useNavigate()
+  const [mobile, setMobile] = useState(() => !window.matchMedia('(min-width: 768px)').matches)
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const update = () => setMobile(!desktop.matches)
+    desktop.addEventListener('change', update)
+    update()
+    return () => desktop.removeEventListener('change', update)
+  }, [])
   const event = query.data
   if (!inactive && event && rest === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
   const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
-  if (event && fixtureRoute) return <DivisionFixture key={rest} clubId={clubId} event={event}
-    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} />
+  if (event && fixtureRoute) return <DivisionFixture key={rest + ':' + mobile} clubId={clubId} event={event}
+    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} mobile={mobile} />
   const divisionRoute = /^divisions\/(new|[\w-]+)(\/edit)?$/.exec(rest)
   if (event && divisionRoute) {
+    if (mobile && divisionRoute[1] !== 'new' && !divisionRoute[2]) {
+      return <DivisionFixture key={rest + ':mobile'} clubId={clubId} event={event}
+        divisionId={divisionRoute[1]} initiallyUnscheduled={false} inactive={inactive} mobile />
+    }
     return <DivisionScreen key={rest} clubId={clubId} event={event} inactive={inactive} divisionId={divisionRoute[1] === 'new' ? null : divisionRoute[1]} />
   }
   const error = query.isError && <div className="flex flex-col gap-7">
@@ -321,6 +333,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
   const navigate = useNavigate()
   const cache = useQueryClient()
   const { step, setStep, draft, setDraft, calendar, preview, infrastructure } = useEventWizard(clubId, event)
+  const registration = useRegistrationWindow(event, true)
   const [showVenues, setShowVenues] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -344,6 +357,10 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       setInvalid(true)
       return
     }
+    if (step === 1 && registration.draftError) {
+      setInvalid(true)
+      return
+    }
     if (step < 3) {
       setStep(step + 1)
       return
@@ -357,7 +374,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     setBusy(true)
     setError(false)
     try {
-      const saved = await clubEvents.update(clubId, event.id, { ...draft, name: draft.name.trim() })
+      const saved = await clubEvents.update(clubId, event.id, { ...draft, ...registration.draftWindow, name: draft.name.trim() })
       await cache.cancelQueries({ queryKey: detailKey(clubId, event.id) })
       cache.setQueryData(detailKey(clubId, event.id), saved)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
@@ -371,7 +388,7 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
     }
   }
 
-  if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} back={back} plan={plan} setPlan={setPlan} />
+  if (step === 4 && !event) return <DivisionWizard clubId={clubId} draft={draft} registration={registration.draftWindow} back={back} plan={plan} setPlan={setPlan} />
   const disabled = step === 2 && !draft.playCalendarPreset || step === 3 &&
     (!infrastructure.data || !validInfrastructure(draft, infrastructure.data))
   return <Shell title={event ? 'Editar evento' : 'Crear evento'} wizard back={back}
@@ -386,6 +403,11 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       <label className="text-sm font-medium">Fecha de finalización <span className="text-red-600">*</span>
         <Input className={field} required type="date" min={draft.startDate || undefined} value={draft.endDate} onChange={event => set({ endDate: event.target.value })} /></label>
       {invalid && !validEventDates(draft) && <Notice error>Completá el nombre y las fechas. La fecha de finalización debe ser igual o posterior al inicio.</Notice>}
+      <fieldset className="flex flex-col gap-4">
+        <legend className="mb-3 text-base font-semibold">Ventana de inscripción (opcional)</legend>
+        <RegistrationWindowFields form={registration} optional />
+        {invalid && registration.draftError && <Notice error>{registration.draftError}</Notice>}
+      </fieldset>
     </>}
     {step === 2 && <fieldset className="flex flex-col gap-3"><legend className="mb-3 text-base font-semibold">Calendario de juego</legend>
       <p className="text-sm text-[#605e64]">{eventDates(draft.startDate, draft.endDate)} · Horario base del club</p>

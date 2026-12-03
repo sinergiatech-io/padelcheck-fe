@@ -140,7 +140,7 @@ function Division({ eventId, division, competition }: { eventId: string; divisio
   const qualifier = useCategoryQualifier(eventId, division.id, competition && tab === 'clasificatoria', true)
   const bracket = useCategoryMatches(eventId, division.id, competition && tab === 'cuadros', 'ELIMINATION', true)
   return <div className="grid gap-3">
-    <div className="-mx-4 -mt-4 flex overflow-x-auto border-b border-[#b6b5b7] bg-white" aria-label="Consultar división">
+    <div className="-mx-4 -mt-4 flex overflow-x-auto border-b border-[#b6b5b7] bg-white" aria-label="Consultar categoría">
       {(competition ? competitionTabs : ['inscripciones'] as const).map(key => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
         className={'flex h-[57px] shrink-0 items-center gap-2 px-2 text-sm ' + (tab === key ? 'border-b border-primary-600 bg-[#fafaeb] font-semibold' : 'text-[#605e64]')}>
         <CategoryTabIcon tab={key} size={20} color={tab === key ? '#919526' : '#605e64'} />
@@ -196,13 +196,13 @@ export function PublicTournamentPage() {
         : !event ? <Message>Cargando torneo…</Message>
           : event.status === 'CANCELLED' ? <Message>Este torneo fue cancelado.</Message> : divisionId ? (division && event.status !== 'PUBLISHED' ?
             <Division eventId={eventId} division={division} competition={event.status === 'IN_PROGRESS' || event.status === 'FINISHED'} /> :
-            <Message>Esta división no está disponible.</Message>) : <>
+            <Message>Esta categoría no está disponible.</Message>) : <>
             <EventCard detail event={tournamentCard(event, event.entryFee)} />
             {event.venues.map(venue => <p key={venue.id} className="text-sm text-[#605e64]">{venueName(venue)}</p>)}
             {event.playCalendarStatus === 'INCOMPLETE' && <Message>Horarios a confirmar</Message>}
             {event.registrationWindow && <p className="text-sm text-[#605e64]">{registrationWindowLabel(event.registrationWindow)}</p>}
             <Button variant="ghost" asChild><Link to={clubPublicPath(event.club.id)}>Ver perfil del club</Link></Button>
-            <h2 className={titleClass}>Divisiones</h2>
+            <h2 className={titleClass}>Categorías</h2>
             {event.divisions.map(division => {
               const enrollment = `/app/events/${event.id}/categories/${division.id}/enroll`
               return <section key={division.id} className={panel + ' grid gap-3'}>

@@ -3,6 +3,7 @@ import { TrophyOutlineIcon } from '@/components/icons/TrophyIcon'
 import { matchAccessDenied } from '../api/category-matches.api'
 import type { QualifierZone, useCategoryQualifier } from '../api/category-qualifier.api'
 import { accessError } from '../api/events.api'
+import { CATEGORY_TAB_LABELS } from '../category-routes'
 import { QualifierMatchCard } from './QualifierMatchCard'
 import { QualifierStandingsTable } from './QualifierStandingsTable'
 
@@ -36,13 +37,13 @@ export function CategoryQualifierTab({ query, published, detailError, onRetry, g
   const denied = matchAccessDenied(error)
   const zones = published && !denied ? query.data ?? [] : []
   const loading = published && query.isPending && !error
-  const message = accessError(error) ?? (denied ? 'La clasificatoria no está disponible.'
-    : error ? 'No pudimos actualizar la clasificatoria.'
-    : loading ? 'Cargando clasificatoria…'
-    : 'La clasificatoria todavía no está disponible.')
+  const message = accessError(error) ?? (denied ? 'No podés consultar las zonas.'
+    : error ? 'No pudimos actualizar las zonas.'
+    : loading ? 'Cargando zonas…'
+    : 'Las zonas todavía no están disponibles.')
 
   return (
-    <section aria-label="Clasificatoria" className="flex flex-col gap-2">
+    <section aria-label={CATEGORY_TAB_LABELS.clasificatoria} className="flex flex-col gap-2">
       {(Boolean(error) || zones.length === 0) && (
         <div className="rounded-2xl border border-[#e7e7e8] bg-surface p-4">
           <p role="status" className="text-body-sm text-[#605e64]">{message}</p>

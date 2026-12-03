@@ -16,15 +16,12 @@ export type Entry = {
 
 export type PlayerPayment = {
   paid: boolean
-  markedByName: string | null
-  paidAt: string | null
 }
 
 type ClubEntry = Entry & {
   player2Id: string
   player1Payment?: PlayerPayment
   player2Payment?: PlayerPayment
-  departedPlayerPayments?: { id: string; playerName: string; payment: PlayerPayment }[]
 }
 
 export type EntryScope = { clubId: string; eventId: string; divisionId: string }

@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Check, Undo2 } from 'lucide-react'
 import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
+import trashIcon from '@/assets/club/trash.svg'
+import editIcon from '@/assets/venues/edit-court.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import pairPlayer from '@/assets/club-events/pair-selected-player.svg'
 import pairRejected from '@/assets/club-events/pair-rejected.svg'
@@ -18,20 +21,12 @@ import {
   type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer, type PlayerPayment,
 } from './club-pair-registration'
 
-const paymentDate = new Intl.DateTimeFormat('es-AR', {
-  dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires',
-})
-
 function PaymentStatus({ payment }: { payment: PlayerPayment }) {
-  return <>
-    <span className={'w-fit rounded-full px-2 py-0.5 text-xs font-semibold ' +
-      (payment.paid ? 'bg-[#eef0c1] text-[#444800]' : 'bg-[#f4f3f5] text-[#605e64]')}>
-      {payment.paid ? 'Pago' : 'Impago'}
-    </span>
-    {payment.paid && payment.paidAt && <span className="break-words text-xs text-[#605e64]">
-      {payment.markedByName} · <time dateTime={payment.paidAt}>{paymentDate.format(new Date(payment.paidAt))}</time>
-    </span>}
-  </>
+  return <span className={'inline-flex items-center gap-1.5 text-xs font-semibold ' +
+    (payment.paid ? 'text-[#535805]' : 'text-[#605e64]')}>
+    <span aria-hidden="true" className={'size-1.5 rounded-full ' + (payment.paid ? 'bg-[#858b17]' : 'bg-[#929195]')} />
+    {payment.paid ? 'Pago' : 'Impago'}
+  </span>
 }
 
 function PlayerPaymentControl({ scope, entryId, playerId, name, payment }: {
@@ -41,9 +36,15 @@ function PlayerPaymentControl({ scope, entryId, playerId, name, payment }: {
   const action = payment.paid ? 'Desmarcar pago' : 'Marcar pago'
   return <>
     <PaymentStatus payment={payment} />
-    <Button type="button" variant="secondary" size="sm" className="mt-auto min-h-9 w-fit max-w-full whitespace-normal px-2"
+    <Button type="button" variant="ghost" size="sm"
+      className={'mt-1 min-h-10 w-full gap-1.5 whitespace-normal rounded-xl px-1.5 text-center font-semibold leading-4 ' +
+        (payment.paid ? 'bg-[#f4f3f5] text-[#48474e] hover:bg-[#e7e7e8] active:bg-[#dedde0]'
+          : 'bg-[#eef0c1] text-[#414600] hover:bg-[#e5e8a0] active:bg-[#dce07b]')}
       aria-label={action + ' de ' + name} loading={mutation.isPending} loadingLabel="Guardando pago…"
-      onClick={() => mutation.mutate(!payment.paid)}>{action}</Button>
+      onClick={() => mutation.mutate(!payment.paid)}>
+      {payment.paid ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}
+      <span>{action}</span>
+    </Button>
     {mutation.isError && <p role="alert" className="text-xs text-[#b32222]">No pudimos guardar el pago. Volvé a intentar.</p>}
   </>
 }
@@ -78,6 +79,7 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
   const canCountPayments = entries.data && confirmed.every(entry => entry.player1Payment && entry.player2Payment)
   const paid = confirmed.reduce((total, entry) =>
     total + Number(entry.player1Payment?.paid ?? false) + Number(entry.player2Payment?.paid ?? false), 0)
+  const unpaid = confirmed.length * 2 - paid
 
   function done(result: EntryChangeNotice) {
     setNotice(result)
@@ -104,20 +106,15 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
               : <PlayerPaymentControl scope={scope} entryId={entry.id} playerId={player.id} name={player.name} payment={player.payment} />)}
           </div>)}
         </div>
-        {!!entry.departedPlayerPayments?.length && <details className="border-t border-[#e7e7e8] pt-2">
-          <summary className="cursor-pointer text-xs font-semibold">Historial de compañeros</summary>
-          <ul className="mt-2 grid gap-2">
-            {entry.departedPlayerPayments.map(player => <li key={player.id} className="grid gap-1">
-              <strong className="break-words">{player.playerName}</strong>
-              <PaymentStatus payment={player.payment} />
-            </li>)}
-          </ul>
-        </details>}
-        {!readOnly && <div className="flex gap-2">
-          <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcebec] text-[#b32222]"
-            variant="secondary" onClick={() => setChange({ entry, editing: false })}>Eliminar</Button>
-          <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcf4e6] text-[#865400]"
-            variant="secondary" onClick={() => setChange({ entry, editing: true })}>Editar</Button>
+        {!readOnly && <div className="grid grid-cols-2 gap-3">
+          <Button type="button" className="h-10 rounded-xl bg-[#fcebec] px-2 text-[#b32222] hover:bg-[#fadbdc]"
+            variant="ghost" onClick={() => setChange({ entry, editing: false })}>
+            <img src={trashIcon} alt="" className="size-6 shrink-0" /> Eliminar
+          </Button>
+          <Button type="button" className="h-10 rounded-xl bg-[#fcf4e6] px-2 text-[#865400] hover:bg-[#f8e9cb]"
+            variant="ghost" onClick={() => setChange({ entry, editing: true })}>
+            <img src={editIcon} alt="" className="size-6 shrink-0" /> Editar
+          </Button>
         </div>}
       </li>)}
     </ul>
@@ -139,7 +136,7 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
       }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}
     </div>
     {canCountPayments && <p className="text-xs font-medium text-[#605e64]" aria-live="polite">
-      Jugadores confirmados · {paid} pagos · {confirmed.length * 2 - paid} impagos
+      Jugadores confirmados · {paid} {paid === 1 ? 'pago' : 'pagos'} · {unpaid} {unpaid === 1 ? 'impago' : 'impagos'}
     </p>}
     {entries.isPending && <p role="status" className="text-sm">Cargando inscripciones…</p>}
     {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">

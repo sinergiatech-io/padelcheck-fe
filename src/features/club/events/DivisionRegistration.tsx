@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Undo2 } from 'lucide-react'
 import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -21,29 +20,20 @@ import {
   type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer, type PlayerPayment,
 } from './club-pair-registration'
 
-function PaymentStatus({ payment }: { payment: PlayerPayment }) {
-  return <span className={'inline-flex items-center gap-1.5 text-xs font-semibold ' +
-    (payment.paid ? 'text-[#535805]' : 'text-[#605e64]')}>
-    <span aria-hidden="true" className={'size-1.5 rounded-full ' + (payment.paid ? 'bg-[#858b17]' : 'bg-[#929195]')} />
-    {payment.paid ? 'Pago' : 'Impago'}
-  </span>
-}
-
 function PlayerPaymentControl({ scope, entryId, playerId, name, payment }: {
   scope: EntryScope; entryId: string; playerId: string; name: string; payment: PlayerPayment
 }) {
   const mutation = useSetEntryPlayerPayment(scope, entryId, playerId)
+  const status = payment.paid ? 'Pago' : 'Impago'
   const action = payment.paid ? 'Desmarcar pago' : 'Marcar pago'
   return <>
     <Button type="button" variant="ghost" size="sm"
-      className={'min-h-10 w-[7.75rem] gap-1.5 whitespace-normal rounded-xl px-1.5 text-center font-semibold leading-4 ' +
-        (payment.paid ? 'bg-[#f4f3f5] text-[#48474e] hover:bg-[#e7e7e8] active:bg-[#dedde0]'
-          : 'bg-[#eef0c1] text-[#414600] hover:bg-[#e5e8a0] active:bg-[#dce07b]')}
-      aria-label={action + ' de ' + name} loading={mutation.isPending} loadingLabel="Guardando pago…"
-      onClick={() => mutation.mutate(!payment.paid)}>
-      {payment.paid ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}
-      <span>{action}</span>
-    </Button>
+      className={'min-h-10 w-20 rounded-xl font-semibold ' +
+        (payment.paid ? 'bg-[#eef0c1] text-[#414600] hover:bg-[#e5e8a0] active:bg-[#dce07b]'
+          : 'bg-[#f4f3f5] text-[#48474e] hover:bg-[#e7e7e8] active:bg-[#dedde0]')}
+      aria-label={status + ' de ' + name + '. ' + action}
+      disabled={mutation.isPending} aria-busy={mutation.isPending}
+      onClick={() => mutation.mutate(!payment.paid)}>{status}</Button>
     {mutation.isError && <p role="alert" className="col-span-full text-xs text-[#b32222]">No pudimos guardar el pago. Volvé a intentar.</p>}
   </>
 }
@@ -99,13 +89,11 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2 first:pt-0 last:pb-0">
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f8f8e5]"><img src={pairPlayer} alt="" /></span>
-              <div className="flex min-w-0 flex-col items-start gap-0.5">
-                <strong className="break-words">{player.name}</strong>
-                {player.payment && <PaymentStatus payment={player.payment} />}
-              </div>
+              <strong className="min-w-0 break-words">{player.name}</strong>
             </div>
-            {player.payment && entry.status !== 'CANCELLED' &&
-              <PlayerPaymentControl scope={scope} entryId={entry.id} playerId={player.id} name={player.name} payment={player.payment} />}
+            {player.payment && (entry.status === 'CANCELLED'
+              ? <span className="w-20 text-center text-xs font-semibold text-[#605e64]">{player.payment.paid ? 'Pago' : 'Impago'}</span>
+              : <PlayerPaymentControl scope={scope} entryId={entry.id} playerId={player.id} name={player.name} payment={player.payment} />)}
           </li>)}
         </ul>
         {!readOnly && <div className="grid grid-cols-2 gap-3">

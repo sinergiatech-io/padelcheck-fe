@@ -168,4 +168,5 @@ export type PlayerEventDetail = {
   automaticRegistrationDeadline: string | null
   categoryCount: number
   categories: PlayerEventCategory[]
+  flyerUrl?: string | null
 }

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { API_BASE } from '@/lib/constants'
-import { openModalDialog } from '@/lib/modal-dialog'
-import { PHOTO_VIEWER_STATE, avatarInitials, avatarSource, avatarView, isPhotoViewerEntry } from './profile-avatar'
+import { FullscreenImageViewer } from '@/components/media/FullscreenImageViewer'
+import { avatarInitials, avatarSource, avatarView } from './profile-avatar'
 
 type ProfileAvatarProps = {
   firstName?: string | null
@@ -69,53 +68,6 @@ export function ProfileAvatar({ firstName, lastName, profilePhotoUrl, preview, c
       className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-900 focus-visible:ring-offset-2">
       {circle}
     </button>
-    {viewing && <PhotoViewer url={url} onClosed={() => setViewing(false)} />}
+    {viewing && <FullscreenImageViewer url={url} label="Foto de perfil" closeLabel="Cerrar foto" onClosed={() => setViewing(false)} />}
   </>
-}
-
-/**
- * Fullscreen photo on the dark brand background. It closes with the X, a tap outside the photo, Esc, or the
- * browser/Android Back button: opening pushes a history entry, and every close path goes back through it.
- */
-function PhotoViewer({ url, onClosed }: { url: string; onClosed: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const photo = useRef<HTMLImageElement>(null)
-  const closed = useRef(onClosed)
-  const dismissing = useRef(false)
-  useEffect(() => { closed.current = onClosed }, [onClosed])
-
-  useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    if (!isPhotoViewerEntry(window.history.state)) {
-      window.history.pushState({ ...(window.history.state ?? {}), [PHOTO_VIEWER_STATE]: true }, '')
-    }
-    openModalDialog(element)
-    const onPop = () => closed.current()
-    window.addEventListener('popstate', onPop)
-    return () => {
-      window.removeEventListener('popstate', onPop)
-      if (element.open) element.close()
-    }
-  }, [])
-
-  function dismiss() {
-    if (dismissing.current) return
-    dismissing.current = true
-    if (isPhotoViewerEntry(window.history.state)) window.history.back()
-    else closed.current()
-  }
-
-  return <dialog ref={dialog} aria-label="Foto de perfil"
-    className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-[#120F18] p-0 text-white backdrop:bg-[#120F18]"
-    onCancel={event => { event.preventDefault(); dismiss() }}
-    onClick={event => { if (event.target !== photo.current) dismiss() }}>
-    <div className="flex h-full w-full items-center justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))]">
-      <img ref={photo} src={url} alt="Foto de perfil" className="max-h-full max-w-full select-none object-contain" draggable={false} />
-    </div>
-    <button type="button" aria-label="Cerrar foto" onClick={dismiss}
-      className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] grid h-11 w-11 place-items-center rounded-full text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-      <X size={24} aria-hidden="true" />
-    </button>
-  </dialog>
 }

@@ -16,6 +16,7 @@ import {
 } from './division-model'
 import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
 import type { ClubEventDetail, EventDraft, RegistrationWindow } from './event-model'
+import { eventWrite } from './event-model'
 import { listKey, detailKey } from './use-club-events'
 import { divisionsKey, useCatalog, useDivisionLimit } from './use-divisions'
 
@@ -119,11 +120,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
   async function confirm() {
     if (pending.current) return
     if (divisions.length === 0) { setBlocked(true); return }
-    const event: EventDraftWrite = {
-      name: draft.name.trim(), startDate: draft.startDate, endDate: draft.endDate,
-      playCalendarPreset: draft.playCalendarPreset, venueIds: draft.venueIds, courtIds: draft.courtIds,
-      ...registration,
-    }
+    const event: EventDraftWrite = { ...eventWrite(draft), ...registration }
     const items = divisions.map(withoutLocalId)
     const fingerprint = JSON.stringify({ event, items })
     const key = memory.current?.fingerprint === fingerprint ? memory.current.key : intentKey(storage(), clubId, fingerprint, newKey)

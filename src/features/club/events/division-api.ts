@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api-client'
-import type { ClubEventDetail, EventDraft, RegistrationWindow } from './event-model'
+import type { ClubEventDetail, EventWrite, RegistrationWindow } from './event-model'
 import type { Division, DivisionLimit, DivisionWrite } from './division-model'
 
 const events = (clubId: string) => '/clubs/' + encodeURIComponent(clubId) + '/events'
@@ -7,7 +7,7 @@ const divisions = (clubId: string, eventId: string) => events(clubId) + '/' + en
 const timeoutMs = 15000
 
 /** Wizard steps 1–3 as sent with the confirmation. */
-export type EventDraftWrite = EventDraft & Partial<RegistrationWindow>
+export type EventDraftWrite = EventWrite & Partial<RegistrationWindow>
 
 export type EventDraftResponse = { event: ClubEventDetail; divisions: Division[]; replayed: boolean }
 

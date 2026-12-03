@@ -1,9 +1,6 @@
 /** Photos uploaded to PadelCheck are served by the API behind the session token (`GET /players/{id}/avatar/{version}`). */
 export const AVATAR_PATH = /^\/players\/[0-9a-f-]{36}\/avatar\/[0-9a-f-]{36}$/i
 
-/** History state flag of the entry pushed while the fullscreen photo viewer is open, so Back closes it. */
-export const PHOTO_VIEWER_STATE = 'profilePhotoViewer'
-
 export type AvatarSource =
   | { kind: 'api'; path: string }
   | { kind: 'remote'; url: string }
@@ -31,8 +28,4 @@ export function avatarView({ pending, url, loadedUrl, failedUrl }: {
 }): AvatarView {
   if (url && failedUrl !== url) return loadedUrl === url ? 'photo' : 'loading'
   return pending ? 'loading' : 'initials'
-}
-
-export function isPhotoViewerEntry(state: unknown) {
-  return typeof state === 'object' && state !== null && (state as Record<string, unknown>)[PHOTO_VIEWER_STATE] === true
 }

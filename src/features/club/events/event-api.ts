@@ -1,7 +1,7 @@
 import { apiClient } from '@/lib/api-client'
 import type { SchedulingMode } from './tournament-generation'
 import type { FixtureMatch, MatchWrite, PairSwap, Standing, SwappedZone } from './match-fixture'
-import type { Calendar, ClubEvent, ClubEventDetail, EventDraft, Preset, RegistrationWindow, VenueOption } from './event-model'
+import type { Calendar, ClubEvent, ClubEventDetail, EventWrite, Preset, RegistrationWindow, VenueOption } from './event-model'
 
 const base = (clubId: string) => '/clubs/' + encodeURIComponent(clubId) + '/events'
 const eventPath = (clubId: string, eventId: string) => base(clubId) + '/' + encodeURIComponent(eventId)
@@ -35,12 +35,18 @@ export const clubEvents = {
   preview: (clubId: string, preset: Preset, startDate: string, endDate: string, signal?: AbortSignal) =>
     apiClient.get<Calendar>(base(clubId) + '/calendar-preview?' +
       new URLSearchParams({ preset, startDate, endDate }).toString(), { signal, timeoutMs }),
-  update: (clubId: string, eventId: string, draft: (EventDraft & Partial<RegistrationWindow>) | RegistrationWindow) =>
+  update: (clubId: string, eventId: string, draft: (EventWrite & Partial<RegistrationWindow>) | RegistrationWindow) =>
     apiClient.patch<ClubEventDetail>(eventPath(clubId, eventId), draft, { timeoutMs }),
   registrationTransition: (clubId: string, eventId: string, action: 'open' | 'close') =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action + '-inscription', undefined, { timeoutMs }),
   publicationTransition: (clubId: string, eventId: string, action: 'publish' | 'unpublish') =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action, undefined, { timeoutMs }),
+  /** Upload-then-reference: the key goes in the event create/edit body (KAN-278). */
+  uploadFlyer: (clubId: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return apiClient.postForm<{ mediaKey: string; url: string }>(base(clubId) + '/media/flyer', form, { timeoutMs: 30_000 })
+  },
   cancel: (clubId: string, eventId: string) =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/cancel', undefined, { timeoutMs }),
 }

@@ -9,21 +9,18 @@ import { Card, CardContent } from '@/components/ui/card'
 import type { Event } from '../types'
 import { EventStatusBadge } from './EventStatusBadge'
 import { EVENT_HERO_GRADIENT_CSS } from '../event-visual'
+import { EventFlyerCover } from './EventFlyerCover'
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string; flyerUrl?: string | null }
 
 export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: string }) {
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8] shadow-none">
-      <div
-        className="relative h-[111px] shrink-0 overflow-hidden rounded-t-2xl"
-        style={{ backgroundImage: EVENT_HERO_GRADIENT_CSS }}
-      >
-        <div className="absolute right-2.5 top-3">
-          <EventStatusBadge status={event.status} detail={detail} clubHub={clubHub} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
-        </div>
-      </div>
+      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.title} className="h-[111px] rounded-t-2xl"
+        gradientStyle={{ backgroundImage: EVENT_HERO_GRADIENT_CSS }} overlayClassName="flex items-start justify-end px-2.5 py-3">
+        <EventStatusBadge status={event.status} detail={detail} clubHub={clubHub} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
+      </EventFlyerCover>
       <CardContent className="p-0">
         <div className={detail ? 'space-y-2 px-4 py-4' : 'px-4 pt-3'}>
           <p className={detail ? 'break-words text-base font-semibold leading-6 text-dark-900' : 'text-base font-bold leading-7 text-dark-900'}>{event.title}</p>
@@ -50,5 +47,12 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
       </CardContent>
     </Card>
   )
-  return detail ? card : <Link to={href ?? `/app/events/${event.id}`} className="block">{card}</Link>
+  if (detail) return card
+  // The whole card opens the event, but the flyer is its own button (it opens the viewer), and a button cannot live
+  // inside a link: the link is stretched over the card and the flyer sits above it.
+  return <div className="relative">
+    {card}
+    <Link to={href ?? `/app/events/${event.id}`} aria-label={'Ver detalles de ' + event.title}
+      className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-900" />
+  </div>
 }

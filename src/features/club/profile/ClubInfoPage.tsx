@@ -11,6 +11,7 @@ import errorIcon from '@/assets/category-policy/error.svg'
 import { ClubLocationFields } from './ClubLocationFields'
 import { framedMediaStyle, framing, type ImageFraming } from './club-profile-model'
 import { useClubProfile, type UploadedMedia } from './use-club-profile'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 const field = 'h-14 w-full rounded-lg border border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none'
 
@@ -142,7 +143,7 @@ export function ClubInfoPage() {
   useEffect(() => {
     if (blocker.state === 'blocked' && !profile.saving && !profile.uploading) {
       if (!profile.dirty) blocker.proceed()
-      else discardDialog.current?.showModal()
+      else openModalDialog(discardDialog.current)
     } else {
       discardDialog.current?.close()
     }
@@ -378,11 +379,11 @@ export function ClubInfoPage() {
                     : 'El club está activo.'}
                 </p>
                 {profile.saved?.status === 'ACTIVE' ? (
-                  <Button variant="secondary" className="h-12" disabled={busy} onClick={() => { setStatusMode('deactivate'); statusDialog.current?.showModal() }}>
+                  <Button variant="secondary" className="h-12" disabled={busy} onClick={() => { setStatusMode('deactivate'); openModalDialog(statusDialog.current) }}>
                     Desactivar club
                   </Button>
                 ) : (
-                  <Button className="h-12" disabled={busy} onClick={() => { setStatusMode('reactivate'); statusDialog.current?.showModal() }}>
+                  <Button className="h-12" disabled={busy} onClick={() => { setStatusMode('reactivate'); openModalDialog(statusDialog.current) }}>
                     Reactivar club
                   </Button>
                 )}

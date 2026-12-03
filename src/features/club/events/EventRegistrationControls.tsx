@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,7 @@ import { Banner } from './division-ui'
 import type { ClubEventDetail } from './event-model'
 import { canEditEvent } from './event-model'
 import { registrationDeadline, registrationLocal, type useRegistrationActions, useRegistrationWindow } from './registration-window'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 export function EventRegistrationControls({ actions, event, blocked }: {
   actions: ReturnType<typeof useRegistrationActions>; event: ClubEventDetail; blocked: boolean
@@ -47,7 +48,7 @@ export function RegistrationDialog({ event, kind, actions, close }: {
   const editing = kind === 'window'
   const unpublish = kind === 'unpublish'
   const form = useRegistrationWindow(event)
-  useEffect(() => { ref.current?.showModal() }, [])
+  useModalDialog(ref)
   return <dialog ref={ref} aria-labelledby="registration-dialog-title"
     onCancel={e => { e.preventDefault(); if (!actions.busy) close() }}
     className={unpublish

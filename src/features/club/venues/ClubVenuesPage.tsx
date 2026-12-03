@@ -49,7 +49,7 @@ export function MyClubPage() {
   const context = destination?.kind === 'club' ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const permissions = context?.permissions ?? []
   const rows = [
-    ...(permissions.includes('MANAGE_CLUB_SETTINGS') ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
+    ...(permissions.includes('MANAGE_CLUB_SETTINGS') ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
     ...(permissions.includes('VIEW_BILLING') ? [['Plan del club', '/club/plan']] : []),
   ]
   return <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">

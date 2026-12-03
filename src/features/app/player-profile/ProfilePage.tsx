@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { eventCategoryTabPath } from '@/features/app/events/category-routes'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
@@ -139,6 +140,7 @@ export function PlayerProfilePage() {
             <span>{item.clubName}</span><span>{item.categoryName ?? 'Sin categoría'}{own && item.observed ? ' · Observado' : ''}</span>
           </div>)}
         </details>
+        <PlayerRanking key={data.playerId} playerId={data.playerId} />
         <section aria-label="Rendimiento global">
           <dl className="grid grid-cols-2 gap-3">
             {[

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { useAuth } from '@/context/AuthContext'
+import { AppBottomNav } from '@/features/app/layout/components/AppBottomNav'
 import { publicApiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
 import { ClubBottomNav } from '../category-policy/ClubBottomNav'
@@ -18,6 +19,7 @@ function whatsappHref(phone: string) {
 export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }) {
   const { clubId: routeClubId } = useParams()
   const { user, destination } = useAuth()
+  const playerNav = !preview && Boolean(user && destination?.kind === 'player')
   const navigate = useNavigate()
   const context = destination?.kind === 'club'
     ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
@@ -86,6 +88,10 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
                       </div>
                     </div>
                   </section>
+
+                  {!preview && clubId && <Button asChild className="my-2 h-11 rounded-[8px]">
+                    <Link to={'/clubs/' + encodeURIComponent(clubId) + '/ranking'} state={{ fromClub: true }}>Ver ranking</Link>
+                  </Button>}
 
                   {profile.status === 'INACTIVE' && (
                     <div role="status" className="rounded-lg border border-[#f6de8d] bg-[#fff8e1] p-3 text-sm">
@@ -157,6 +163,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
       {preview ? (
         <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} />
       ) : null}
+      {playerNav && <AppBottomNav eventsActive inline />}
     </div>
   )
 }

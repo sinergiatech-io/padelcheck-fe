@@ -89,7 +89,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
                     </div>
                   </section>
 
-                  {!preview && clubId && <Button asChild className="my-2 h-11 rounded-lg">
+                  {!preview && clubId && <Button asChild className="my-2 h-11 rounded-[8px]">
                     <Link to={'/clubs/' + encodeURIComponent(clubId) + '/ranking'} state={{ fromClub: true }}>Ver ranking</Link>
                   </Button>}
 

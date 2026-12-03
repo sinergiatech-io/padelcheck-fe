@@ -24,14 +24,14 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
       <div className="mx-auto flex max-w-xl flex-col gap-6">
         {query.isError ? <div className="grid gap-4">
           <Banner tone="error" title="No pudimos cargar la configuración" />
-          <Button type="button" className="h-11 rounded-lg" onClick={() => void query.refetch()}>Reintentar</Button>
+          <Button type="button" className="h-11 rounded-[8px]" onClick={() => void query.refetch()}>Reintentar</Button>
         </div> : !values ? <div className="mt-6"><RankingLoading>Cargando configuración...</RankingLoading></div> : <>
           {mutation.isError && <Banner tone="error" title="No pudimos guardar los cambios">Tus cambios siguen en el formulario.</Banner>}
           {mutation.isSuccess && <Banner tone="success" title="Cambios guardados" />}
           <section aria-labelledby="points-title">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h2 id="points-title" className="text-lg font-semibold leading-6">Tabla de puntos</h2>
-              <span className="text-sm font-medium text-[#605e64]">{query.data?.pointsTableSource === 'CLUB_OVERRIDE' ? 'Personalizada' : 'Predeterminada'}</span>
+              <span className="text-sm font-medium text-[#605e64] min-[380px]:min-w-[130px]">{query.data?.pointsTableSource === 'CLUB_OVERRIDE' ? 'Personalizada' : 'Predeterminada'}</span>
             </div>
             <p className="mt-2 text-sm font-medium leading-5">Los cambios se aplican a las divisiones que finalicen después de guardar.</p>
             <div className="mt-6 space-y-2">
@@ -56,7 +56,7 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
       </div>
     </main>
     {!!values && !query.isError && <footer className="px-4 pb-6 pt-4">
-      <Button type="submit" className="mx-auto flex h-12 w-full max-w-xl rounded-lg"
+      <Button type="submit" className={`mx-auto flex h-12 w-full max-w-xl rounded-[8px] ${busy ? '' : 'disabled:bg-[#eef0c1] disabled:text-[#605e64] disabled:opacity-100'}`}
         disabled={!canSave} loading={busy} loadingLabel="Guardando…" loadingMobileOnly={false}>
         {busy ? 'Guardando…' : mutation.isError ? 'Reintentar' : 'Guardar cambios'}
       </Button>

@@ -78,7 +78,7 @@ export function RankingPage() {
         </div>
         {failed ? <div className="mt-6 grid gap-4">
           <Banner tone="error" title="No pudimos cargar el ranking" />
-          <Button type="button" className="h-11 rounded-lg" onClick={retry}>Reintentar</Button>
+          <Button type="button" className="h-11 rounded-[8px]" onClick={retry}>Reintentar</Button>
         </div>
           : loading ? <div className="mt-6"><RankingLoading>Cargando ranking...</RankingLoading></div>
             : !rows.length ? <div className="mt-6"><RankingEmpty>Todavía no hay jugadores con puntos en este ranking</RankingEmpty></div>

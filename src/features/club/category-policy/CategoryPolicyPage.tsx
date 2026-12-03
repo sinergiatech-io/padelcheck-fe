@@ -10,6 +10,7 @@ import { ClubBottomNav } from './ClubBottomNav'
 import chevron from '@/assets/category-policy/chevron.svg'
 import checkIcon from '@/assets/category-policy/check.svg'
 import errorIcon from '@/assets/category-policy/error.svg'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 function PolicyNotice({ title, detail, error = false }: { title: string; detail?: string; error?: boolean }) {
   return <div role={error ? 'alert' : 'status'} className={`flex items-center gap-3 rounded-lg border p-3 ${error ? 'border-[#fac5c5] bg-[#fdecec]' : 'border-[#baedcd] bg-[#e9f9ef]'}`}>
@@ -30,7 +31,7 @@ export function CategoryPolicyPage() {
   useEffect(() => {
     if (blocker.state === 'blocked' && !policy.saving) {
       if (!policy.dirty) blocker.proceed()
-      else dialog.current?.showModal()
+      else openModalDialog(dialog.current)
     } else dialog.current?.close()
   }, [blocker, policy.dirty, policy.saving])
   useEffect(() => {

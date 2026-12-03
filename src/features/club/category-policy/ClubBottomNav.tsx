@@ -29,8 +29,8 @@ export function ClubBottomNav({ onDashboard, onClub, onEvents, onPlayers, busy, 
     { label: 'Mi Club', icon: selectedLabel === 'Dashboard' ? clubInactiveForDashboard : selectedLabel === 'Jugadores' ? playersClubIcon : selectedLabel === 'Eventos' ? clubInactiveForEvents : clubIcon, onPress: onClub },
   ]
   return (
-    <nav aria-label="Navegación del club" className="h-16 shrink-0 bg-dark-900">
-      <div className="mx-auto flex h-full w-full max-w-xl items-center justify-between px-4 py-1">
+    <nav aria-label="Navegación del club" className="shrink-0 bg-dark-900 pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto flex h-16 w-full max-w-xl items-center justify-between px-4 py-1">
         {items.map(item => <button key={item.label} type="button" disabled={busy || !item.onPress}
           aria-current={item.label === selectedLabel ? 'page' : undefined} onClick={item.onPress}
           className={`flex h-14 shrink-0 flex-col items-center justify-center gap-1 rounded-xl px-3 py-2 text-xs font-normal leading-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${item.label === selectedLabel ? 'text-primary-500' : 'text-[#FAFAEB]'}`}>

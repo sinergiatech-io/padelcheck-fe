@@ -1,5 +1,5 @@
 import { canEditEvent } from './event-model'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import { categoryFixtureHint, categoryHint, categoryOccupancy } from './event-hu
 import { pairsLabel } from './tournament-generation'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 const ROOT = '/club/events'
 
@@ -170,7 +171,7 @@ function CancelDivisionDialog({ clubId, eventId, division, close, done }: {
   const cache = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useModalDialog(dialog)
   async function cancel() {
     if (pending.current) return
     pending.current = true

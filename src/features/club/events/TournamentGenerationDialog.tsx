@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useRef } from 'react'
 import spinner from '@/assets/club-events/generation-spinner.svg'
 import spinnerArc from '@/assets/club-events/generation-spinner-arc.svg'
 import { Button } from '@/components/ui/button'
@@ -6,6 +6,7 @@ import type { Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
 import { calendarRequired, generationSummary, notEnoughPairs, schedulingOptions } from './tournament-generation'
 import { useTournamentGeneration } from './use-tournament-generation'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 export function TournamentGenerationDialog({ clubId, event, divisions, close }: {
   clubId: string; event: ClubEventDetail; divisions: Division[]; close: () => void
@@ -17,7 +18,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
   const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
   const blocked = summary.insufficient || divisions.length === 0 || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useModalDialog(dialog)
 
   return <dialog ref={dialog} aria-labelledby={title} aria-busy={busy}
     onCancel={keyboard => { keyboard.preventDefault(); if (!busy) close() }}

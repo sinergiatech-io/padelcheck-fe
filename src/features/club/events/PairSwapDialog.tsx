@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { pairLabel, type PairSwap, type ZonePairSelection, type zonesFor } from './match-fixture'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 type Zones = ReturnType<typeof zonesFor>
 const selectClass = 'mt-1 h-[42px] w-full rounded-lg border border-[#d5d5d5] bg-white px-2.5 text-[#120f18]'
@@ -18,7 +19,7 @@ export function PairSwapDialog({ zones, unavailableZones, blocked, busy, save, c
   const [firstValue, setFirstValue] = useState('')
   const [secondValue, setSecondValue] = useState('')
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => { element.current?.showModal() }, [])
+  useModalDialog(element)
 
   const first = selectedPair(zones, firstValue)
   const otherZones = zones.filter(zone => zone.id !== first?.zoneId)

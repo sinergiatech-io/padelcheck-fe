@@ -13,6 +13,7 @@ import chevronIcon from '@/assets/venues/chevron.svg'
 import trashIcon from '@/assets/club/trash.svg'
 import { WEEKDAYS, daySummary, weekSummary } from './club-profile-model'
 import { useSportSettings } from './use-sport-settings'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 const field = 'h-14 w-full rounded-lg border border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none'
 
@@ -37,9 +38,9 @@ export function ClubSportSettingsPage() {
 
   useEffect(() => {
     if (blocker.state === 'blocked' && !settings.saving) {
-      if (settings.dayDraft) dayDiscard.current?.showModal()
+      if (settings.dayDraft) openModalDialog(dayDiscard.current)
       else if (!settings.dirty) blocker.proceed()
-      else discardDialog.current?.showModal()
+      else openModalDialog(discardDialog.current)
     } else {
       discardDialog.current?.close()
       dayDiscard.current?.close()
@@ -47,7 +48,7 @@ export function ClubSportSettingsPage() {
   }, [blocker, settings.dirty, settings.saving, settings.dayDraft])
 
   const back = () => {
-    if (settings.dayDraft) { dayDiscard.current?.showModal(); return }
+    if (settings.dayDraft) { openModalDialog(dayDiscard.current); return }
     navigate('/club/settings')
   }
 
@@ -58,7 +59,7 @@ export function ClubSportSettingsPage() {
     return (
       <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
         <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
-          <button type="button" aria-label="Volver" className="flex h-10 w-10 items-center justify-center" onClick={() => dayDiscard.current?.showModal()}><ArrowBackIcon /></button>
+          <button type="button" aria-label="Volver" className="flex h-10 w-10 items-center justify-center" onClick={() => openModalDialog(dayDiscard.current)}><ArrowBackIcon /></button>
           <h1 className="text-xl font-bold">Horario del {label.toLowerCase()}</h1>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5">

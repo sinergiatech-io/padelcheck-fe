@@ -11,6 +11,7 @@ import pairSearch from '@/assets/club-events/pair-search.svg'
 import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
 import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 export function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTitle, maxPairs, substitutesAllowed }: {
   scope: EntryScope; open: boolean; readOnly?: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
@@ -97,7 +98,7 @@ function ChangeEntryDialog({ scope, entry, editing, close, done }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const { partner, setPartner, busy, error, submit } = useChangeClubEntry(scope, entry, done)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useModalDialog(dialog)
   return <dialog ref={dialog} aria-labelledby="entry-change-title" onCancel={e => { e.preventDefault(); if (!busy) close() }}
     className="max-h-[85dvh] w-[calc(100%-28px)] max-w-[374px] overflow-auto rounded-2xl bg-white p-4 backdrop:bg-black/40">
     <form className="grid gap-4" onSubmit={e => { e.preventDefault(); void submit(editing) }}>

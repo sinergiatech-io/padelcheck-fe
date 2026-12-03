@@ -36,6 +36,7 @@ import {
   type ResumePreview,
   type ShownTerms,
 } from './plan-model'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 type DialogState =
   | { type: 'plans'; offers: PlanOffer[] | null; unavailable: PlanOffer[]; selected: CheckoutPlanCode | null; medium: ChoosableMedium | null; error: string | null }
@@ -492,8 +493,7 @@ export function JourneyDialog({
   const element = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = element.current
-    if (!node || node.open) return
-    node.showModal()
+    openModalDialog(node)
   }, [dialog])
   if (!dialog) return null
   return <dialog ref={element} aria-modal="true" onCancel={(event) => { event.preventDefault(); if (!busy) close() }} className="w-[calc(100%-28px)] max-w-[374px] rounded-2xl bg-[#fefefe] p-0 text-[#120f18] backdrop:bg-black/40">

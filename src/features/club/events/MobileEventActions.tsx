@@ -6,6 +6,7 @@ import { actionBlock, actionsByStatus, hubActions, type HubAction } from './even
 import { RegistrationDialog } from './EventRegistrationControls'
 import { registrationDeadline, type useRegistrationActions } from './registration-window'
 import type { ClubEventDetail } from './event-model'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 const icons = import.meta.glob<string>('/src/assets/club-events/hub-action-*.svg', {
   eager: true, query: '?url', import: 'default',
@@ -32,7 +33,7 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
 
   useEffect(() => {
     const element = sheet.current
-    if (open && element && !element.open) element.showModal()
+    if (open) openModalDialog(element)
     const desktop = window.matchMedia('(min-width: 768px)')
     function onResize() {
       if (desktop.matches) close()

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import hubDate from '@/assets/club-events/hub-date.svg'
 import hubPrice from '@/assets/club-events/hub-price.svg'
 import hubMenu from '@/assets/club-events/hub-menu.svg'
 import hubCalendarNotice from '@/assets/club-events/hub-calendar-notice.svg'
+import hubScheduleNotice from '@/assets/club-events/hub-schedule-notice.svg'
 import hubCancelled from '@/assets/club-events/hub-cancelled.svg'
 import menuPublish from '@/assets/club-events/menu-publish.svg'
 import menuEdit from '@/assets/club-events/menu-edit.svg'
@@ -38,7 +39,10 @@ import { activeDivisions, initialPlan, resumePlan, type DivisionPlan } from './d
 import { DivisionScreen, DivisionsSection } from './DivisionsSection'
 import { DivisionFixture } from './DivisionFixture'
 import { TournamentGenerationDialog } from './TournamentGenerationDialog'
-import { useDivisions } from './use-divisions'
+import { divisionsKey, useDivisions } from './use-divisions'
+import { MobileEventActions } from './MobileEventActions'
+import { actionsByStatus } from './event-hub-actions'
+import { Banner } from './division-ui'
 
 const ROOT = '/club/events'
 
@@ -111,13 +115,13 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   const query = useEventDetail(clubId, eventId)
   const navigate = useNavigate()
   const event = query.data
-  if (event && rest === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
+  if (!inactive && event && rest === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
   const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
   if (event && fixtureRoute) return <DivisionFixture key={rest} clubId={clubId} event={event}
     divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} />
   const divisionRoute = /^divisions\/(new|[\w-]+)(\/edit)?$/.exec(rest)
   if (event && divisionRoute) {
-    return <DivisionScreen key={rest} clubId={clubId} event={event} divisionId={divisionRoute[1] === 'new' ? null : divisionRoute[1]} />
+    return <DivisionScreen key={rest} clubId={clubId} event={event} inactive={inactive} divisionId={divisionRoute[1] === 'new' ? null : divisionRoute[1]} />
   }
   const error = query.isError && <div className="flex flex-col gap-7">
     <Notice error><strong>No pudimos cargar el evento</strong><br />Volvé a intentar para ver su información.</Notice>
@@ -125,20 +129,20 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   </div>
   if (event) return <EventHub clubId={clubId} event={event} loadError={error} inactive={inactive} />
   return <Shell title="Gestión del evento" hub back={() => navigate(ROOT)}>
-    {query.isPending && <div role="status" aria-label="Cargando evento" className="h-40 animate-pulse rounded-2xl bg-[#dedede] motion-reduce:animate-none" />}
+    {query.isPending && <><div className="md:hidden"><Banner tone="loading" title="Cargando evento">Estamos buscando los datos del evento.</Banner></div><div role="status" aria-label="Cargando evento" className="hidden h-40 animate-pulse rounded-2xl bg-[#dedede] motion-reduce:animate-none md:block" /></>}
     {error}
   </Shell>
 }
 
 function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; schedulesPending: boolean }) {
   const venue = [event.venues.map(item => item.name).join(' y '), venueLocation(event.venues)].filter(Boolean).join(' · ')
-  const publicationCard = canEditEvent(event.status) ? <TournamentCard detail event={{
+  const tournamentCard = <TournamentCard detail clubHub event={{
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
     priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee),
-  }} /> : null
+  }} />
   if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
-    return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
+    return <><div className="md:hidden">{tournamentCard}</div><article className="hidden overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe] md:block">
       <div className="flex h-[100px] flex-wrap content-start justify-end gap-2 rounded-2xl bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1] p-3">
         {schedulesPending && <span className="rounded-lg border border-[#ffdca8] bg-[#fff5e7] px-2 py-0.5 text-xs text-[#755400]">Horarios a definir</span>}
         <span className="rounded-lg bg-[#c9cf38] px-2.5 py-1 text-xs leading-4">{statusLabels[event.status]}</span>
@@ -150,7 +154,7 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
           : schedulesPending ? 'Torneo generado sin horarios.'
             : event.schedulingMode === 'AUTO' ? 'Torneo generado. Los partidos ya tienen horario.' : 'Torneo generado.'}</p>
       </div>
-    </article>
+    </article></>
   }
   const summary = <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe] p-[15px]">
     <div className="mb-2 flex items-start justify-between gap-2">
@@ -163,10 +167,10 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
       <p className="flex items-center gap-2"><img src={hubPrice} alt="" />{eventPrice(event.entryFee)}</p>
     </div>
   </article>
-  return publicationCard ? <>
-    <div className="md:hidden">{publicationCard}</div>
+  return <>
+    <div className="md:hidden">{tournamentCard}</div>
     <div className="hidden md:block">{summary}</div>
-  </> : summary
+  </>
 }
 
 function EventHub({ clubId, event, loadError, inactive }: {
@@ -175,6 +179,8 @@ function EventHub({ clubId, event, loadError, inactive }: {
   const navigate = useNavigate()
   const cache = useQueryClient()
   const [sheet, setSheet] = useState(false)
+  const [desktopSheet, setDesktopSheet] = useState(false)
+  const closeSheet = useCallback(() => setSheet(false), [])
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
@@ -186,13 +192,16 @@ function EventHub({ clubId, event, loadError, inactive }: {
     && active.some(division => division.status === 'IN_PROGRESS' && (division.unscheduledMatchCount ?? 0) > 0)
   const pending = useRef(false)
   const more = useRef<HTMLButtonElement>(null)
+  const desktopMore = useRef<HTMLButtonElement>(null)
   const actions = useRegistrationActions(clubId, event.id)
   const notice = hubNotice(event)
   const cancellable = isCancellable(event.status)
+  const edit = () => navigate(ROOT + '/' + event.id + '/edit')
+  const requestCancel = () => { setError(false); setConfirm(true) }
 
   function dismissDialog() {
     setConfirm(false)
-    more.current?.focus()
+    requestAnimationFrame(() => (window.matchMedia('(min-width: 768px)').matches ? desktopMore : more).current?.focus())
   }
 
   async function cancel() {
@@ -206,6 +215,7 @@ function EventHub({ clubId, event, loadError, inactive }: {
       cache.setQueryData(detailKey(clubId, event.id), result)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
       void cache.invalidateQueries({ queryKey: publicTournamentKey })
+      void cache.invalidateQueries({ queryKey: divisionsKey(clubId, event.id) })
       setConfirm(false)
     } catch {
       setError(true)
@@ -216,28 +226,38 @@ function EventHub({ clubId, event, loadError, inactive }: {
   }
 
   return <Shell title={canGenerate || (event.status === 'IN_PROGRESS' || event.status === 'PUBLISHED') ? event.name : 'Gestión del evento'}
-    hub mobileTitle={canEditEvent(event.status) ? event.name : undefined} back={() => navigate(ROOT)}
+    hub mobileTitle="Gestión del evento" back={() => navigate(ROOT)}
     footer={canGenerate && <Button size="lg" className="w-full rounded-lg bg-[#c9cf38]" disabled={!divisions.isSuccess || active.length === 0}
       aria-haspopup="dialog" onClick={() => setGeneration(true)}>Generar torneo</Button>}
-    headerAction={(cancellable || event.status === 'PUBLISHED') && <button type="button" ref={more}
-    aria-label="Acciones del evento" aria-haspopup="dialog" aria-expanded={sheet}
-    className={'size-11 shrink-0 items-center justify-center rounded-lg ' + (canEditEvent(event.status) ? 'hidden md:flex' : 'flex')} disabled={actions.busy} onClick={() => setSheet(true)}>
-    <img src={hubMenu} alt="" />
-  </button>}>
+    headerAction={<>
+      {!loadError && actionsByStatus[event.status].length > 0 && <button type="button" ref={more}
+        aria-label="Acciones del evento" aria-haspopup="dialog" aria-expanded={sheet}
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg md:hidden"
+        onClick={() => { actions.clearError(); setSheet(true) }}><img src={hubMenu} alt="" /></button>}
+      {(cancellable || event.status === 'PUBLISHED') && <button type="button" ref={desktopMore}
+        aria-label="Acciones del evento" aria-haspopup="dialog" aria-expanded={desktopSheet}
+        className="hidden size-11 shrink-0 items-center justify-center rounded-lg md:flex"
+        disabled={actions.busy} onClick={() => setDesktopSheet(true)}><img src={hubMenu} alt="" /></button>}
+    </>}>
     {loadError}
     <HubSummary event={event} schedulesPending={schedulesPending} />
+    {schedulesPending && <div role="status" className="flex items-center gap-3 rounded-lg border border-[#ffdca8] bg-[#fcf4e6] p-3 md:hidden">
+      <img src={hubScheduleNotice} alt="" className="shrink-0" />
+      <div><strong className="block text-sm leading-5">Horarios a definir</strong>
+        <p className="text-xs leading-4 text-[#605e64]">Quedan partidos sin programar. Asignalos desde la categoría que los tiene pendientes.</p></div>
+    </div>}
     {notice && <div role="status" className={'flex items-center gap-3 rounded-lg border p-3 ' +
       (notice.tone === 'warning' ? 'border-[#ffdca8] bg-[#fcf4e6]' : 'border-[#e7e7e8] bg-[#f6f6f6]')}>
       <img src={notice.tone === 'warning' ? hubCalendarNotice : hubCancelled} alt="" />
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
-    <EventRegistrationControls key={clubId + '/' + event.id} actions={actions} event={event} blocked={busy || inactive}
-      edit={() => navigate(ROOT + '/' + event.id + '/edit')}
-      requestCancel={() => { setError(false); setConfirm(true) }} />
-    <div id="event-categories"><DivisionsSection clubId={clubId} event={event} inactive={inactive || actions.busy || busy} /></div>
-    {sheet && (cancellable || event.status === 'PUBLISHED') && <EventActionSheet event={event} close={() => setSheet(false)}
-      edit={() => navigate(ROOT + '/' + event.id + '/edit')}
-      cancel={() => { setSheet(false); setError(false); setConfirm(true) }} />}
+    <div className="hidden md:contents"><EventRegistrationControls actions={actions} event={event} blocked={busy || inactive} /></div>
+    <MobileEventActions event={event} actions={actions} categoryCount={divisions.isSuccess ? active.length : undefined}
+      inactive={inactive} open={sheet && !loadError && actionsByStatus[event.status].length > 0} close={closeSheet}
+      edit={edit} cancel={requestCancel} generate={() => setGeneration(true)} />
+    <div id="event-categories" tabIndex={-1}><DivisionsSection clubId={clubId} event={event} inactive={inactive || actions.busy || busy} /></div>
+    {desktopSheet && (cancellable || event.status === 'PUBLISHED') && <EventActionSheet event={event} close={() => setDesktopSheet(false)}
+      edit={edit} cancel={() => { setDesktopSheet(false); requestCancel() }} />}
     {confirm && <CancelDialog event={event} busy={busy} error={error} close={dismissDialog} cancel={() => void cancel()} />}
     {generation && canGenerate && <TournamentGenerationDialog clubId={clubId} event={event} divisions={active}
       close={() => setGeneration(false)} />}
@@ -290,7 +310,8 @@ function CancelDialog({ event, busy, error, close, cancel }: {
     className="w-[calc(100%-24px)] max-w-[374px] rounded-2xl bg-[#fefefe] p-0 text-[#120f18] backdrop:bg-black/40">
     <header className="flex items-center justify-between border-b border-[#e7e7e8] p-4"><h2 id="cancel-event" className="font-semibold">¿Cancelar este evento?</h2><button disabled={busy} aria-label="Cerrar" onClick={close}><img src={modalClose} alt="" /></button></header>
     <div className="flex flex-col gap-4 p-4"><p className="font-semibold">{event.name}</p><p className="text-sm text-[#605e64]">El evento quedará cancelado. Se conservarán su historial y las inscripciones existentes.</p>
-      {error && <Notice error>No pudimos cancelar el evento. Podés volver a intentarlo.</Notice>}
+      {busy && <div className="md:hidden"><Banner tone="loading" title="Cancelando evento">Esperá un momento para conocer el resultado.</Banner></div>}
+      {error && <Notice error><strong>No pudimos cancelar el evento.</strong> El evento conserva su estado. Volvé a intentar.</Notice>}
       <div className="flex gap-3 pt-3"><Button variant="secondary" className={secondary + ' flex-1'} disabled={busy} onClick={close}>Volver</Button><Button variant="secondary" className={danger + ' flex-1' + (busy ? ' disabled:opacity-100' : '')} loading={busy} loadingLabel="Cancelando evento" onClick={cancel}>Cancelar evento</Button></div>
     </div>
   </dialog>

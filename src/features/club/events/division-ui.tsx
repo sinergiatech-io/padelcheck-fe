@@ -189,12 +189,18 @@ export function CatalogState({ pending, error, retry, genderType }: { pending: b
 }
 
 /** «Division Card» of the KAN-77 handoff: title, quota, type and substitutes. */
-export function DivisionCard({ title, maxPairs, type, substitutes, muted = false, footer }: {
-  title: string; maxPairs: number; type: string; substitutes: boolean; muted?: boolean; footer?: ReactNode
+export function DivisionCard({ title, maxPairs, type, substitutes, muted = false, headerActions, footer }: {
+  title: string; maxPairs: number; type: string; substitutes: boolean; muted?: boolean; headerActions?: ReactNode; footer?: ReactNode
 }) {
   return <article className={'flex flex-col rounded-lg bg-[#fefefe] shadow-[0_1px_3px_rgba(18,15,24,0.16)] ' + (muted ? 'opacity-70' : '')}>
     <div className="flex flex-col gap-3 p-4">
-      <h3 className="flex items-center gap-1 text-base font-semibold text-[#4a4850]"><img src={trophyIcon} alt="" width={24} height={24} />{title}</h3>
+      <div className="flex items-center gap-3">
+        <h3 className="flex min-w-0 flex-1 items-center gap-1 text-base font-semibold text-[#4a4850]">
+          <img src={trophyIcon} alt="" width={24} height={24} className="shrink-0" />
+          <span className="min-w-0 break-words">{title}</span>
+        </h3>
+        {headerActions}
+      </div>
       <dl className="flex flex-col text-sm text-[#4a4850]">
         <div className="flex justify-between border-b border-[#e7e7e8] pb-2"><dt>Cupo máximo</dt><dd className="font-semibold text-[#120f18]">{maxPairs}</dd></div>
         <div className="flex justify-between pt-3"><dt>Tipo</dt><dd>{type}</dd></div>

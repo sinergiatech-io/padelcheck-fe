@@ -36,6 +36,8 @@ export interface FlowState {
   selectedPlan: PlanCode
   /** Payment medium for PRO/ELITE (KAN-270). Required before continuing with a paid plan. */
   medium: ChoosableMedium | null
+  /** The «¿Cómo querés pagar …?» modal is open (PRO/ELITE after «Continuar»). */
+  mediumOpen: boolean
   transfer: TransferRequest | null
 }
 export interface FlowDeps {
@@ -52,7 +54,7 @@ export interface FlowDeps {
 export class ClubOnboardingFlow {
   state: FlowState = {
     screen: 'loading', session: null, resume: null, club: null, busy: null, notice: null, fieldErrors: {},
-    resent: false, notVerified: false, offers: null, selectedPlan: 'FREE', medium: null, transfer: null,
+    resent: false, notVerified: false, offers: null, selectedPlan: 'FREE', medium: null, mediumOpen: false, transfer: null,
   }
   private listeners = new Set<() => void>()
   private locked = false
@@ -68,7 +70,7 @@ export class ClubOnboardingFlow {
   private get sessionId() { return this.state.session?.sessionId ?? '' }
   private get email() { return this.state.session?.email ?? '' }
   private remember(session: StoredSession) { saveSession(this.deps.store, session); this.set({ session }) }
-  private forget() { clearSession(this.deps.store); this.proof = null; this.set({ session: null, resume: null, club: null, screen: 'account', fieldErrors: {}, notVerified: false, resent: false, selectedPlan: 'FREE', medium: null, transfer: null }) }
+  private forget() { clearSession(this.deps.store); this.proof = null; this.set({ session: null, resume: null, club: null, screen: 'account', fieldErrors: {}, notVerified: false, resent: false, selectedPlan: 'FREE', medium: null, mediumOpen: false, transfer: null }) }
 
   /** One locked action at a time: a second click while one is running is ignored (no double submit). */
   private async run(name: string, task: () => Promise<void>) {
@@ -229,14 +231,29 @@ export class ClubOnboardingFlow {
   selectMedium(medium: ChoosableMedium) { if (!this.locked) this.set({ medium, notice: this.state.notice === 'medium' ? null : this.state.notice }) }
 
   /**
-   * FREE goes straight to the venue. PRO/ELITE need a medium: Mercado Pago records the choice, asks for the checkout link and
-   * hands off to the provider; a transfer records the request and shows the bank details (KAN-270). A retry from a payment
-   * screen is always Mercado Pago, the only medium with a checkout.
+   * «Continuar» on the plan step. FREE goes straight to the venue. PRO/ELITE open the payment medium modal; nothing is sent
+   * until the club confirms a medium there. A retry from a payment screen is always Mercado Pago, the only medium with a checkout.
    */
   async continuePlan() {
     const code = this.state.selectedPlan
-    const medium = code === 'FREE' ? null : this.state.screen.startsWith('payment-') && this.state.screen !== 'payment-transfer' ? 'MERCADO_PAGO' : this.state.medium
-    if (code !== 'FREE' && !medium) { this.set({ notice: 'medium' }); return }
+    if (this.locked) return
+    if (code === 'FREE') return this.submitPlan(code, null)
+    if (this.state.screen.startsWith('payment-') && this.state.screen !== 'payment-transfer') return this.submitPlan(code, 'MERCADO_PAGO')
+    this.set({ mediumOpen: true, notice: null })
+  }
+  /** Modal «Cancelar»/close/Escape: back to the plans, no API call. */
+  cancelMedium() { if (!this.locked) this.set({ mediumOpen: false, notice: this.state.notice === 'medium' ? null : this.state.notice }) }
+  /** Modal action: Mercado Pago records the choice and hands off to the checkout; a transfer records the request and shows the bank details (KAN-270). */
+  async confirmMedium() {
+    const code = this.state.selectedPlan
+    const medium = this.state.medium
+    if (this.locked || code === 'FREE' || !this.state.mediumOpen) return
+    if (!medium) { this.set({ notice: 'medium' }); return }
+    await this.submitPlan(code, medium)
+    this.set({ mediumOpen: false })
+  }
+
+  private async submitPlan(code: PlanCode, medium: ChoosableMedium | null) {
     await this.run('plan', async () => {
       let saved: unknown
       try { saved = await this.deps.api.plan(this.sessionId, code, medium) } catch (error) {

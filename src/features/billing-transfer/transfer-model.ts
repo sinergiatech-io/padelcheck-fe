@@ -18,6 +18,13 @@ export const MEDIUM_OPTIONS: { value: ChoosableMedium; label: string; detail: st
   { value: 'TRANSFER', label: 'Transferencia bancaria', detail: 'Te mostramos los datos para transferir. El plan se activa cuando confirmemos el pago.' },
 ]
 
+/** Action button of the «¿Cómo querés pagar …?» modal. `mercadoPago` is the context label (checkout or quote). */
+export function mediumActionLabel(medium: ChoosableMedium | null, mercadoPago: string): string {
+  if (medium === 'TRANSFER') return 'Ver datos para transferir'
+  if (medium === 'MERCADO_PAGO') return mercadoPago
+  return 'Continuar'
+}
+
 export function mediumLabel(medium: unknown): string | null {
   if (medium === 'TRANSFER') return 'Transferencia'
   if (medium === 'MERCADO_PAGO') return 'Mercado Pago'

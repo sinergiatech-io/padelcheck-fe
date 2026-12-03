@@ -1,6 +1,7 @@
 import { useEffect, type Ref } from 'react'
 import { RegistrationBanner } from '@/features/auth/components/RegistrationShell'
-import { MEDIUM_OPTIONS } from '@/features/billing-transfer/transfer-model'
+import { MediumDialog } from '@/features/billing-transfer/MediumDialog'
+import { mediumActionLabel } from '@/features/billing-transfer/transfer-model'
 import { NOTICE_COPY, type ClubOnboardingFlow, type FlowState } from './flow'
 import { planCards, type PlanCard } from './model'
 import { PrimaryButton, StepFrame, StepHeading } from './ui'
@@ -29,28 +30,19 @@ export function PlanStep({ flow, state, titleRef }: { flow: ClubOnboardingFlow; 
   const busy = !!state.busy
   const paid = state.selectedPlan !== 'FREE'
   return <StepFrame divider footer={<>
-    {paid && <p className="text-sm font-semibold leading-5 text-[#605E64]">{state.medium === 'TRANSFER' ? 'El plan se activa cuando confirmemos la transferencia' : 'El plan se activa cuando se confirme el pago'}</p>}
-    <PrimaryButton label={state.notice === 'plan' || state.notice === 'checkout' ? 'Reintentar' : 'Continuar'} loading={state.busy === 'plan'} disabled={paid && !state.medium} onClick={() => void flow.continuePlan()} />
+    {paid && <p className="text-sm font-semibold leading-5 text-[#605E64]">El plan se activa cuando se confirme el pago</p>}
+    <PrimaryButton label={state.notice === 'plan' || state.notice === 'checkout' ? 'Reintentar' : 'Continuar'} loading={state.busy === 'plan'} onClick={() => void flow.continuePlan()} />
   </>}>
     <StepHeading step="Paso 4 de 5" title="Elegí un plan" subtitle="Elegí el plan para tus torneos" titleRef={titleRef} />
-    {state.notice && (state.notice === 'plan' || state.notice === 'checkout' || state.notice === 'medium') && <RegistrationBanner tone="error" title={NOTICE_COPY[state.notice].title} detail={NOTICE_COPY[state.notice].detail} />}
+    {state.notice && (state.notice === 'plan' || state.notice === 'checkout') && <RegistrationBanner tone="error" title={NOTICE_COPY[state.notice].title} detail={NOTICE_COPY[state.notice].detail} />}
     <div role="radiogroup" aria-label="Plan" className="flex flex-col gap-4">
       {cards.map(card => <Card key={card.code} card={card} selected={state.selectedPlan === card.code} disabled={busy} onSelect={() => flow.selectPlan(card.code)} />)}
     </div>
-    {paid && <fieldset className="flex flex-col gap-3">
-      <legend className="pb-3 text-base font-semibold leading-6">¿Cómo querés pagar {state.selectedPlan}?</legend>
-      <div role="radiogroup" aria-label="Medio de pago" className="flex flex-col gap-3">
-        {MEDIUM_OPTIONS.map(option => {
-          const selected = state.medium === option.value
-          return <button key={option.value} type="button" role="radio" aria-checked={selected} disabled={busy} onClick={() => flow.selectMedium(option.value)}
-            className={`flex min-h-[44px] w-full items-start gap-3 rounded-[12px] border px-4 py-3 text-left ${selected ? 'border-[#C9CF38] bg-[#FAFAEB]' : 'border-[#E7E7E8] bg-[#FEFEFE]'}`}>
-            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-[#120F18]' : 'border-[#605E64]'}`} aria-hidden="true">
-              {selected && <span className="h-2.5 w-2.5 rounded-full bg-[#120F18]" />}
-            </span>
-            <span className="flex flex-col"><span className="text-sm font-semibold leading-5 text-[#120F18]">{option.label}</span><span className="text-sm leading-5 text-[#605E64]">{option.detail}</span></span>
-          </button>
-        })}
-      </div>
-    </fieldset>}
+    <MediumDialog open={state.mediumOpen} planCode={state.selectedPlan} medium={state.medium} busy={state.busy === 'plan'}
+      error={state.notice === 'medium' ? NOTICE_COPY.medium.detail : null}
+      note={state.medium === 'TRANSFER' ? 'FREE sigue activo hasta que confirmemos la transferencia. Podés seguir configurando tu club.' : 'FREE sigue activo hasta que se confirme el pago.'}
+      confirmLabel={mediumActionLabel(state.medium, 'Continuar al pago')}
+      loadingLabel={state.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'}
+      onSelect={medium => flow.selectMedium(medium)} onCancel={() => flow.cancelMedium()} onConfirm={() => void flow.confirmMedium()} />
   </StepFrame>
 }

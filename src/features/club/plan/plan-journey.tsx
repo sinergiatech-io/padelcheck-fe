@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { TransferDetails } from '@/features/billing-transfer/TransferDetails'
-import { MEDIUM_OPTIONS, type ChoosableMedium, type TransferRequest } from '@/features/billing-transfer/transfer-model'
+import { MediumChoice, MediumPanel } from '@/features/billing-transfer/MediumDialog'
+import { mediumActionLabel, type ChoosableMedium, type TransferRequest } from '@/features/billing-transfer/transfer-model'
 import { failureKind, planApi } from './plan-api'
 import {
   chargeOpenVerdict,
@@ -512,22 +513,17 @@ export function JourneyDialog({
           </button>
         })}
       </div>
-      {dialog.selected && <MediumChoice medium={dialog.medium} busy={busy} onSelect={selectMedium} />}
+      {dialog.selected && <div className="flex flex-col gap-2"><p className="text-sm font-semibold">¿Cómo querés pagar {dialog.selected}?</p><MediumChoice medium={dialog.medium} busy={busy} onSelect={selectMedium} /></div>}
       <p className="text-xs leading-4 text-[#605e64]">Elegir un plan no lo activa. {dialog.medium === 'TRANSFER' ? 'Lo activamos cuando confirmemos la transferencia.' : 'El importe del cobro lo confirma el servidor al continuar.'}</p>
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
         <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.selected || !dialog.medium || busy} loading={busy && Boolean(dialog.selected)} loadingLabel={dialog.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'} loadingMobileOnly={false} onClick={continuePlans}>{dialog.medium === 'TRANSFER' ? 'Ver datos para transferir' : 'Continuar al pago'}</Button>
       </Actions>
     </Panel>}
-    {dialog.type === 'adjust-medium' && <Panel title="Mejorar a ELITE" close={close} busy={busy}>
-      {dialog.error && <p role="alert" className="text-sm text-[#aa3030]">{dialog.error}</p>}
-      <MediumChoice medium={dialog.medium} busy={busy} onSelect={selectMedium} />
-      <p className="text-xs leading-4 text-[#605e64]">{dialog.medium === 'TRANSFER' ? 'PRO sigue activo hasta que confirmemos la transferencia de ELITE.' : 'Con Mercado Pago te mostramos la cotización del ajuste antes de pagar.'}</p>
-      <Actions>
-        <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.medium || busy} loading={busy} loadingLabel="Procesando…" loadingMobileOnly={false} onClick={continueAdjustment}>{dialog.medium === 'TRANSFER' ? 'Ver datos para transferir' : 'Pedir cotización'}</Button>
-      </Actions>
-    </Panel>}
+    {dialog.type === 'adjust-medium' && <MediumPanel planCode="ELITE" medium={dialog.medium} busy={busy} error={dialog.error}
+      note={dialog.medium === 'TRANSFER' ? 'PRO sigue activo hasta que confirmemos la transferencia de ELITE.' : 'Con Mercado Pago te mostramos la cotización del ajuste antes de pagar.'}
+      confirmLabel={mediumActionLabel(dialog.medium, 'Pedir cotización')}
+      onSelect={selectMedium} onCancel={close} onConfirm={continueAdjustment} />}
     {dialog.type === 'transfer' && <Panel title="Pagar por transferencia" close={close} busy={busy}>
       <p role="status" className="rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3 text-sm leading-5">{dialog.created ? `Registramos tu pedido de ${dialog.request.planCode}.` : `Pedido de ${dialog.request.planCode} pendiente de pago.`} El plan vigente sigue activo hasta que confirmemos la transferencia.</p>
       <TransferDetails details={dialog.request.bankDetails} planName={dialog.request.planCode} />
@@ -585,22 +581,6 @@ export function JourneyDialog({
       </Actions>
     </Panel>}
   </dialog>
-}
-
-function MediumChoice({ medium, busy, onSelect }: { medium: ChoosableMedium | null; busy: boolean; onSelect: (medium: ChoosableMedium) => void }) {
-  return <fieldset className="flex flex-col gap-2">
-    <legend className="pb-2 text-sm font-semibold">¿Cómo querés pagar?</legend>
-    <div role="radiogroup" aria-label="Medio de pago" className="flex flex-col gap-2">
-      {MEDIUM_OPTIONS.map((option) => {
-        const selected = medium === option.value
-        return <button key={option.value} type="button" role="radio" aria-checked={selected} disabled={busy} onClick={() => onSelect(option.value)}
-          className={`rounded-xl border p-3 text-left ${selected ? 'border-[#c9cf38] bg-[#fafaeb]' : 'border-[#e7e7e8]'}`}>
-          <span className="block text-sm font-semibold">{option.label}</span>
-          <span className="mt-1 block text-xs leading-4 text-[#605e64]">{option.detail}</span>
-        </button>
-      })}
-    </div>
-  </fieldset>
 }
 
 function Panel({ title, close, busy, children }: { title: string; close: () => void; busy: boolean; children: ReactNode }) {

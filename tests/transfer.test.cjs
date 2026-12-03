@@ -25,6 +25,10 @@ test('medium options are Mercado Pago and transfer only; labels are Spanish', ()
   assert.equal(lib.mediumLabel('TRANSFER'), 'Transferencia')
   assert.equal(lib.mediumLabel('CASH'), null)
   assert.equal(lib.mediumText('MERCADO_PAGO'), 'Mercado Pago')
+  assert.equal(lib.mediumActionLabel('TRANSFER', 'Continuar al pago'), 'Ver datos para transferir')
+  assert.equal(lib.mediumActionLabel('MERCADO_PAGO', 'Continuar al pago'), 'Continuar al pago')
+  assert.equal(lib.mediumActionLabel('MERCADO_PAGO', 'Pedir cotización'), 'Pedir cotización')
+  assert.equal(lib.mediumActionLabel(null, 'Continuar al pago'), 'Continuar')
 })
 
 test('recipients: trimmed, case-insensitive unique, invalid entries reported', () => {

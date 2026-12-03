@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { MEDIUM_OPTIONS, type ChoosableMedium } from './transfer-model'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 /** Mercado Pago / transfer radio group (KAN-270). Lime only as border/background, text stays #120F18. */
 export function MediumChoice({ medium, busy, onSelect }: { medium: ChoosableMedium | null; busy: boolean; onSelect: (medium: ChoosableMedium) => void }) {
@@ -56,7 +57,7 @@ export function MediumDialog({ open, ...panel }: MediumPanelProps & { open: bool
   useEffect(() => {
     const node = element.current
     if (!node) return
-    if (open && !node.open) node.showModal()
+    if (open) openModalDialog(node)
     if (!open && node.open) node.close()
   }, [open])
   if (!open) return null

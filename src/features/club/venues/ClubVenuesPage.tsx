@@ -26,6 +26,7 @@ import errorIcon from '@/assets/category-policy/error.svg'
 import checkIcon from '@/assets/category-policy/check.svg'
 import warningIcon from '@/assets/venues/warning.svg'
 import closeIcon from '@/assets/venues/close.svg'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 const HOME = '/club/settings', BASE = `${HOME}/venues`
 const fieldClass = 'h-14 rounded-lg border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none'
@@ -38,7 +39,7 @@ function Field({ label, required, error, children }: { label: string; required?:
 }
 function Dialog({ title, children, cancel, confirm, confirmLabel = 'Desactivar', busy = false }: { title: string; children: ReactNode; cancel: () => void; confirm?: () => void; confirmLabel?: string; busy?: boolean }) {
   const element = useRef<HTMLDialogElement>(null)
-  useEffect(() => { element.current?.showModal() }, [])
+  useModalDialog(element)
   return <dialog ref={element} aria-labelledby="infrastructure-dialog-title" onCancel={e => { e.preventDefault(); if (!busy) cancel() }} className="w-[calc(100%-28px)] max-w-[374px] rounded-2xl bg-[#fefefe] p-0 text-[#120f18] backdrop:bg-black/40">
     <header className="flex h-14 items-center justify-between border-b border-[#e7e7e8] pl-4 pr-2"><h2 id="infrastructure-dialog-title" className="text-sm font-semibold">{title}</h2><button aria-label="Cerrar" onClick={cancel} disabled={busy} className="flex h-9 w-9 items-center justify-center"><Icon src={closeIcon} /></button></header>
     <div className="p-6 text-sm leading-5 text-[#605e64]">{children}</div><div className="mx-6 flex gap-3 border-t border-[#e7e7e8] pb-6 pt-4"><Button className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" variant="secondary" disabled={busy} onClick={cancel}>{confirm ? 'Cancelar' : 'Entendido'}</Button>{confirm && <Button className={`h-11 flex-1 rounded-lg ${busy ? 'disabled:opacity-100' : ''} ${confirmLabel.startsWith('Desactivar') ? 'bg-[#fdecec] text-[#d93e3e] hover:bg-[#fac5c5]' : ''}`} loading={busy} onClick={confirm}>{confirmLabel}</Button>}</div>
@@ -180,7 +181,7 @@ function VenueEditor({ original, club, saving, onDirty, onSave, onCancel }: { or
 }
 function MapDialog({ children, cancel }: { children: ReactNode; cancel: () => void }) {
   const element = useRef<HTMLDialogElement>(null)
-  useEffect(() => { element.current?.showModal() }, [])
+  useModalDialog(element)
   return <dialog ref={element} aria-label="Elegir ubicación en mapa" onCancel={e => { e.preventDefault(); cancel() }} className="max-h-[calc(100%-32px)] w-[calc(100%-32px)] max-w-xl overflow-y-auto rounded-2xl bg-white p-4 text-[#120f18] backdrop:bg-black/40">{children}</dialog>
 }
 function CourtEditor({ name, venue, saving, onDirty, onSave, onCancel }: { name: string; venue: Venue; saving: boolean; onDirty: (v: boolean) => void; onSave: (value: string) => Promise<void>; onCancel: () => void }) {

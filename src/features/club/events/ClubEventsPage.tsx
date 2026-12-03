@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -43,6 +43,7 @@ import { divisionsKey, useDivisions } from './use-divisions'
 import { MobileEventActions } from './MobileEventActions'
 import { actionsByStatus } from './event-hub-actions'
 import { Banner } from './division-ui'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 const ROOT = '/club/events'
 
@@ -280,7 +281,7 @@ function EventActionSheet({ event, close, edit, cancel }: {
   event: ClubEventDetail; close: () => void; edit: () => void; cancel: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useModalDialog(dialog)
   return <dialog ref={dialog} aria-labelledby="event-actions-heading"
     onCancel={event => { event.preventDefault(); close() }}
     onClick={event => { if (event.target === event.currentTarget) close() }}
@@ -317,7 +318,7 @@ function CancelDialog({ event, busy, error, close, cancel }: {
   event: ClubEventDetail; busy: boolean; error: boolean; close: () => void; cancel: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { dialog.current?.showModal() }, [])
+  useModalDialog(dialog)
   return <dialog ref={dialog} aria-labelledby="cancel-event" onCancel={event => { event.preventDefault(); if (!busy) close() }}
     className="w-[calc(100%-24px)] max-w-[374px] rounded-2xl bg-[#fefefe] p-0 text-[#120f18] backdrop:bg-black/40">
     <header className="flex items-center justify-between border-b border-[#e7e7e8] p-4"><h2 id="cancel-event" className="font-semibold">¿Cancelar este evento?</h2><button disabled={busy} aria-label="Cerrar" onClick={close}><img src={modalClose} alt="" /></button></header>

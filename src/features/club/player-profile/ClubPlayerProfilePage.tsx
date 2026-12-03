@@ -9,6 +9,7 @@ import playedIcon from '@/assets/player-profile/matches-played.svg'
 import wonIcon from '@/assets/player-profile/matches-won.svg'
 import emptyActivityIcon from '@/assets/player-profile/empty-activity.svg'
 import { activityMonth, futureNotice, profileError, useClubPlayerProfile, type ClubPlayerProfile } from './use-club-player-profile'
+import { openModalDialog } from '@/lib/modal-dialog'
 
 const button = 'h-12 rounded-lg'
 const restriction = 'No tenés permiso para consultar a este jugador.'
@@ -67,7 +68,7 @@ function Profile({ clubId, playerId, accountId }: { clubId: string; playerId: st
   useEffect(() => {
     if (blocker.state === 'blocked') {
       if (saving) blocker.reset()
-      else if (dirty) dialog.current?.showModal()
+      else if (dirty) openModalDialog(dialog.current)
       else blocker.proceed()
     }
   }, [blocker, dirty, saving])
@@ -86,7 +87,7 @@ function Profile({ clubId, playerId, accountId }: { clubId: string; playerId: st
     if (view === 'profile') return returnToList()
     if (!dirty) return open('profile')
     discard.current = () => open('profile')
-    dialog.current?.showModal()
+    openModalDialog(dialog.current)
   }
   function closeDiscard(accept: boolean) {
     dialog.current?.close()

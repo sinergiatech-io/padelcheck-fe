@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useId, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import selectedIcon from '@/assets/club-events/fixture-selected.svg'
@@ -9,6 +9,7 @@ import closedIcon from '@/assets/club-events/fixture-closed.svg'
 import { actionLabel, invalidScore, pairLabel, showsTiebreak, windowClosed, type MatchOperation, type MatchWrite, type ThirdSetMode } from './match-fixture'
 import type { ClubEventDetail } from './event-model'
 import { useMatchEditor } from './use-match-editor'
+import { useModalDialog } from '@/lib/modal-dialog'
 
 const selectClass = 'h-[42px] w-full rounded-lg border border-[#d5d5d5] bg-white px-2.5 text-[#120f18]'
 
@@ -18,7 +19,7 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
 }) {
   const element = useRef<HTMLDialogElement>(null)
   const title = useId()
-  useEffect(() => { element.current?.showModal() }, [])
+  useModalDialog(element)
   const editor = useMatchEditor({ clubId, event, operation, mode, busy, error, save })
   const { kind, match } = operation
   const scheduling = kind === 'schedule'

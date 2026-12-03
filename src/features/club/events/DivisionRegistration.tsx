@@ -4,7 +4,10 @@ import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
+import { useModalDialog } from '@/lib/modal-dialog'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
+import trashIcon from '@/assets/club/trash.svg'
+import editIcon from '@/assets/venues/edit-court.svg'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import pairPlayer from '@/assets/club-events/pair-selected-player.svg'
 import pairRejected from '@/assets/club-events/pair-rejected.svg'
@@ -13,8 +16,28 @@ import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
 import { savedTitle, type Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
-import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
-import { useModalDialog } from '@/lib/modal-dialog'
+import {
+  useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, useSetEntryPlayerPayment,
+  type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer, type PlayerPayment,
+} from './club-pair-registration'
+
+function PlayerPaymentControl({ scope, entryId, playerId, name, payment }: {
+  scope: EntryScope; entryId: string; playerId: string; name: string; payment: PlayerPayment
+}) {
+  const mutation = useSetEntryPlayerPayment(scope, entryId, playerId)
+  const status = payment.paid ? 'Pago' : 'Impago'
+  const action = payment.paid ? 'Desmarcar pago' : 'Marcar pago'
+  return <>
+    <Button type="button" variant="ghost" size="sm"
+      className={'min-h-10 w-20 rounded-xl font-semibold ' +
+        (payment.paid ? 'bg-[#eef0c1] text-[#414600] hover:bg-[#e5e8a0] active:bg-[#dce07b]'
+          : 'bg-[#f4f3f5] text-[#48474e] hover:bg-[#e7e7e8] active:bg-[#dedde0]')}
+      aria-label={status + ' de ' + name + '. ' + action}
+      disabled={mutation.isPending} aria-busy={mutation.isPending}
+      onClick={() => mutation.mutate(!payment.paid)}>{status}</Button>
+    {mutation.isError && <p role="alert" className="col-span-full text-xs text-[#b32222]">No pudimos guardar el pago. Volvé a intentar.</p>}
+  </>
+}
 
 export function ClubCategoryEntries({ clubId, event, division, inactive }: {
   clubId: string; event: ClubEventDetail; division: Division; inactive: boolean
@@ -43,6 +66,10 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
     .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0))
   const cancelled = readOnly ? entries.data?.filter(entry => entry.status === 'CANCELLED') ?? [] : []
   const full = !!entries.data && confirmed.length >= maxPairs
+  const canCountPayments = entries.data && confirmed.every(entry => entry.player1Payment && entry.player2Payment)
+  const paid = confirmed.reduce((total, entry) =>
+    total + Number(entry.player1Payment?.paid ?? false) + Number(entry.player2Payment?.paid ?? false), 0)
+  const unpaid = confirmed.length * 2 - paid
 
   function done(result: EntryChangeNotice) {
     setNotice(result)
@@ -51,22 +78,34 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
     void cache.invalidateQueries({ queryKey: divisionsKey(scope.clubId, scope.eventId) })
   }
 
-  function pairs(list: Entry[]) {
+  function pairs(list: NonNullable<typeof entries.data>) {
     return <ul className="grid gap-2">
       {list.map((entry, index) => <li key={entry.id} className="grid gap-3 rounded-2xl border border-[#dedde0] bg-white p-4 text-sm">
         <span className="font-semibold text-[#787e13]">#{entry.waitlistPosition ?? index + 1}</span>
-        <div className="flex gap-2">
-          {(entry.player1Name && entry.player2Name ? [entry.player1Name, entry.player2Name] : [entry.displayName]).map((name, slot) =>
-            <div key={slot} className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f8f8e5]"><img src={pairPlayer} alt="" /></span>
-              <strong className="min-w-0 break-words">{name}</strong>
-            </div>)}
-        </div>
-        {!readOnly && <div className="flex gap-2">
-          <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcebec] text-[#b32222]"
-            variant="secondary" onClick={() => setChange({ entry, editing: false })}>Eliminar</Button>
-          <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcf4e6] text-[#865400]"
-            variant="secondary" onClick={() => setChange({ entry, editing: true })}>Editar</Button>
+        <ul className="divide-y divide-[#e7e7e8]">
+          {[
+            { id: entry.player1Id, name: entry.player1Name || 'Jugador 1', payment: entry.player1Payment },
+            { id: entry.player2Id, name: entry.player2Name || 'Jugador 2', payment: entry.player2Payment },
+          ].map((player, slot) => <li key={player.id || slot}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-2 first:pt-0 last:pb-0">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f8f8e5]"><img src={pairPlayer} alt="" /></span>
+              <strong className="min-w-0 break-words">{player.name}</strong>
+            </div>
+            {player.payment && (entry.status === 'CANCELLED'
+              ? <span className="w-20 text-center text-xs font-semibold text-[#605e64]">{player.payment.paid ? 'Pago' : 'Impago'}</span>
+              : <PlayerPaymentControl scope={scope} entryId={entry.id} playerId={player.id} name={player.name} payment={player.payment} />)}
+          </li>)}
+        </ul>
+        {!readOnly && <div className="grid grid-cols-2 gap-3">
+          <Button type="button" className="h-10 rounded-xl bg-[#fcebec] px-2 text-[#b32222] hover:bg-[#fadbdc]"
+            variant="ghost" onClick={() => setChange({ entry, editing: false })}>
+            <img src={trashIcon} alt="" className="size-6 shrink-0" /> Eliminar
+          </Button>
+          <Button type="button" className="h-10 rounded-xl bg-[#fcf4e6] px-2 text-[#865400] hover:bg-[#f8e9cb]"
+            variant="ghost" onClick={() => setChange({ entry, editing: true })}>
+            <img src={editIcon} alt="" className="size-6 shrink-0" /> Editar
+          </Button>
         </div>}
       </li>)}
     </ul>
@@ -87,6 +126,9 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
         setShowModal(true)
       }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}
     </div>
+    {canCountPayments && <p className="text-xs font-medium text-[#605e64]" aria-live="polite">
+      Jugadores confirmados · {paid} {paid === 1 ? 'pago' : 'pagos'} · {unpaid} {unpaid === 1 ? 'impago' : 'impagos'}
+    </p>}
     {entries.isPending && <p role="status" className="text-sm">Cargando inscripciones…</p>}
     {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">
       <button type="button" className="underline" onClick={() => void entries.refetch()}>Reintentar</button>

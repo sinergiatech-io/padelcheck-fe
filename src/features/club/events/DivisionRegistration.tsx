@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
@@ -10,10 +12,11 @@ import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
 import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
 
-export function DivisionRegistration({ scope, open, admin, divisionTitle, maxPairs, substitutesAllowed }: {
-  scope: EntryScope; open: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
+export function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTitle, maxPairs, substitutesAllowed }: {
+  scope: EntryScope; open: boolean; readOnly?: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
 }) {
   const entries = useDivisionEntries(scope)
+  const cache = useQueryClient()
   const [showModal, setShowModal] = useState(false)
   const [change, setChange] = useState<{ entry: Entry; editing: boolean } | null>(null)
   const [notice, setNotice] = useState<EntryChangeNotice | null>(null)
@@ -21,12 +24,14 @@ export function DivisionRegistration({ scope, open, admin, divisionTitle, maxPai
   const confirmed = entries.data?.filter(entry => entry.status === 'CONFIRMED') ?? []
   const waiting = (entries.data?.filter(entry => entry.status === 'WAITLIST') ?? [])
     .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0))
+  const cancelled = readOnly ? entries.data?.filter(entry => entry.status === 'CANCELLED') ?? [] : []
   const full = !!entries.data && confirmed.length >= maxPairs
 
   function done(result: EntryChangeNotice) {
     setNotice(result)
     setChange(null)
     void entries.refetch()
+    void cache.invalidateQueries({ queryKey: divisionsKey(scope.clubId, scope.eventId) })
   }
 
   function pairs(list: Entry[]) {
@@ -40,19 +45,19 @@ export function DivisionRegistration({ scope, open, admin, divisionTitle, maxPai
               <strong className="min-w-0 break-words">{name}</strong>
             </div>)}
         </div>
-        <div className="flex gap-2">
+        {!readOnly && <div className="flex gap-2">
           <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcebec] text-[#b32222]"
             variant="secondary" onClick={() => setChange({ entry, editing: false })}>Eliminar</Button>
           <Button className="h-10 flex-1 rounded-xl border-0 bg-[#fcf4e6] text-[#865400]"
             variant="secondary" onClick={() => setChange({ entry, editing: true })}>Editar</Button>
-        </div>
+        </div>}
       </li>)}
     </ul>
   }
 
   return <section aria-labelledby="club-division-entries" className="flex flex-col gap-3">
-    {!open && <Banner tone="info" title="Inscripción cerrada">Podés editar o cancelar parejas hasta generar zonas.</Banner>}
-    {open && full && <Banner tone="info" title={substitutesAllowed ? 'Lista de espera' : 'Cupo completo'}>
+    {!open && !readOnly && <Banner tone="info" title="Inscripción cerrada">Podés editar o cancelar parejas hasta generar zonas y cruces.</Banner>}
+    {open && !readOnly && full && <Banner tone="info" title={substitutesAllowed ? 'Lista de espera' : 'Cupo completo'}>
       {substitutesAllowed ? 'Las nuevas altas van a lista de espera.' : 'Esta categoría no admite suplentes.'}
     </Banner>}
     {notice && <Banner tone={notice.tone} title={notice.title}>{notice.detail}</Banner>}
@@ -69,20 +74,21 @@ export function DivisionRegistration({ scope, open, admin, divisionTitle, maxPai
     {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">
       <button type="button" className="underline" onClick={() => void entries.refetch()}>Reintentar</button>
     </Banner>}
-    {entries.data && !confirmed.length && !waiting.length && <p className="text-sm text-[#605e64]">Todavía no hay parejas inscriptas.</p>}
+    {entries.data && !confirmed.length && !waiting.length && !cancelled.length && <p className="text-sm text-[#605e64]">Todavía no hay parejas inscriptas.</p>}
     {!!confirmed.length && pairs(confirmed)}
     {!!waiting.length && <><h4 className="text-sm font-semibold">Lista de espera</h4>{pairs(waiting)}</>}
-    {showModal && <RegistrationDialog scope={scope} admin={admin && open} divisionTitle={divisionTitle} close={() => {
+    {!!cancelled.length && <><h4 className="text-sm font-semibold">Inscripciones canceladas</h4>{pairs(cancelled)}</>}
+    {!readOnly && showModal && <RegistrationDialog scope={scope} admin={admin && open} divisionTitle={divisionTitle} close={() => {
       setShowModal(false)
       requestAnimationFrame(() => opener.current?.focus())
     }} done={entry => {
       setShowModal(false)
       done(entry.status === 'WAITLIST'
         ? { tone: 'info', title: 'Pareja en lista de espera', detail: 'La pareja quedó como suplente.' }
-        : { tone: 'success', title: 'Pareja confirmada', detail: 'La pareja ya está inscripta en esta división.' })
+        : { tone: 'success', title: 'Pareja confirmada', detail: 'La pareja ya está inscripta en esta categoría.' })
       requestAnimationFrame(() => opener.current?.focus())
     }} />}
-    {change && <ChangeEntryDialog scope={scope} {...change} close={() => setChange(null)} done={done} />}
+    {!readOnly && change && <ChangeEntryDialog scope={scope} {...change} close={() => setChange(null)} done={done} />}
   </section>
 }
 

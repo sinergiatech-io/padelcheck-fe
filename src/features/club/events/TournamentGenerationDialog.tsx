@@ -13,6 +13,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
   const summary = generationSummary(divisions)
+  const categoryTotal = summary.total.replace(/división|divisiones/, text => text === 'división' ? 'categoría' : 'categorías')
   const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
   const blocked = summary.insufficient || divisions.length === 0 || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
@@ -27,13 +28,13 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
     }}>
       <div className="h-1 w-10 rounded-full bg-[#dedede] sm:hidden" aria-hidden="true" />
       <header>
-        <h2 id={title} className="text-xl font-bold leading-7">Generar torneo</h2>
+        <h2 id={title} className="text-xl font-bold leading-7"><span className="md:hidden">Generar zonas y cruces</span><span className="hidden md:inline">Generar torneo</span></h2>
         {errorMessage ? <p role="alert" className="mt-1 text-sm font-medium text-[#a61414]">{errorMessage}</p>
-          : <p className="mt-1 text-sm font-medium text-[#605e64]">Se crearán zonas, partidos y cuadro eliminatorio.</p>}
+          : <p className="mt-1 text-sm font-medium text-[#605e64]"><span className="md:hidden">Se crearán las zonas y los cruces de cada categoría.</span><span className="hidden md:inline">Se crearán zonas, partidos y cuadro eliminatorio.</span></p>}
       </header>
       <div className="rounded-lg bg-[#f2f2f2] px-3 pb-3 pt-2">
         <p className="text-xs text-[#605e64]">Resumen</p>
-        <p className="mt-0.5 text-sm font-medium">{summary.total}</p>
+        <p className="mt-0.5 text-sm font-medium"><span className="md:hidden">{categoryTotal}</span><span className="hidden md:inline">{summary.total}</span></p>
         <p className="text-xs text-[#605e64]">{summary.breakdown}</p>
       </div>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-2">
@@ -42,7 +43,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
           className="flex min-h-24 cursor-pointer items-center gap-3 rounded-xl border border-[#929195] px-[15px] py-3 has-[:checked]:border-[#838815] has-[:checked]:bg-[#f8f8e9] has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-[#838815]">
           <span className="flex-1">
             <span className="block text-base font-semibold leading-6">{option.title}</span>
-            <span className="mt-0.5 block text-sm font-medium leading-5 text-[#605e64]">{option.hint}</span>
+            <span className="mt-0.5 block text-sm font-medium leading-5 text-[#605e64]"><span className="md:hidden">{option.hint.replace('zonas y cuadro', 'zonas y cruces')}</span><span className="hidden md:inline">{option.hint}</span></span>
           </span>
           <input type="radio" name="schedulingMode" className="size-5 shrink-0 accent-[#838815]"
             checked={mode === option.mode} onChange={() => select(option.mode)} />
@@ -52,12 +53,12 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
       <div className="grid grid-cols-2 gap-3.5">
         <Button type="button" variant="secondary" className="h-11 rounded-lg border-[#929195] text-[#605e64]"
           disabled={busy} onClick={close}>Cancelar</Button>
-        <Button type="submit" aria-busy={busy} disabled={blocked || busy}
+        <Button type="submit" loading={busy} loadingLabel="Generando zonas y cruces" disabled={blocked}
           className={'h-11 rounded-lg bg-[#c9cf38] disabled:opacity-100 ' + (!busy ? 'disabled:bg-[#e3e3e5] disabled:text-[#605e64]' : '')}>
-          {busy ? <><span className="relative size-4" aria-hidden="true">
+          {busy ? <><span className="relative hidden size-4 md:block" aria-hidden="true">
             <img src={spinner} alt="" className="absolute inset-0" />
             <img src={spinnerArc} alt="" className="absolute inset-0 motion-safe:animate-spin" />
-          </span><span role="status">Generando…</span></> : 'Generar'}
+          </span><span role="status" className="hidden md:inline">Generando…</span></> : 'Generar'}
         </Button>
       </div>
     </form>

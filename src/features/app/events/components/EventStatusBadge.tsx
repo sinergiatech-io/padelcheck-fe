@@ -20,10 +20,11 @@ const detailStyles: Partial<Record<EventStatus, string>> = {
   FINISHED: 'border-transparent bg-[#e0dfe0] text-dark-900',
 }
 
-export function EventStatusBadge({ status, className, detail = false }: { status: EventStatus; className?: string; detail?: boolean }) {
+export function EventStatusBadge({ status, className, detail = false, clubHub = false }: { status: EventStatus; className?: string; detail?: boolean; clubHub?: boolean }) {
   const meta = statusMeta[status]
   return (
-    <Badge variant={meta.variant} className={cn(className, (detail || status === 'PUBLISHED') && detailStyles[status])}>
+    <Badge variant={meta.variant} className={cn(className, (detail || status === 'PUBLISHED') && detailStyles[status], clubHub && status === 'DRAFT' && 'border-transparent bg-[#adadad] text-dark-900',
+      clubHub && status === 'CANCELLED' && 'border-transparent bg-[#f56868] text-dark-900')}>
       {detail && status === 'INSCRIPTION_CLOSED' ? 'Inscripciones cerradas' : meta.label}
     </Badge>
   )

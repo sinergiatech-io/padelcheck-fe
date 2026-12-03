@@ -12,7 +12,7 @@ import { EVENT_HERO_GRADIENT_CSS } from '../event-visual'
 
 type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel'> & { priceLabel?: string }
 
-export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; href?: string }) {
+export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: string }) {
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8] shadow-none">
@@ -21,7 +21,7 @@ export function EventCard({ event, detail = false, href }: { event: CardEvent; d
         style={{ backgroundImage: EVENT_HERO_GRADIENT_CSS }}
       >
         <div className="absolute right-2.5 top-3">
-          <EventStatusBadge status={event.status} detail={detail} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
+          <EventStatusBadge status={event.status} detail={detail} clubHub={clubHub} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
         </div>
       </div>
       <CardContent className="p-0">

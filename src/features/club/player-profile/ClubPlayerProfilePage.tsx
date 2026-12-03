@@ -10,19 +10,18 @@ import wonIcon from '@/assets/player-profile/matches-won.svg'
 import emptyActivityIcon from '@/assets/player-profile/empty-activity.svg'
 import { activityMonth, futureNotice, profileError, useClubPlayerProfile, type ClubPlayerProfile } from './use-club-player-profile'
 import { openModalDialog } from '@/lib/modal-dialog'
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
 
 const button = 'h-12 rounded-lg'
 const restriction = 'No tenés permiso para consultar a este jugador.'
 
-function Identity({ player }: { player: ClubPlayerProfile }) {
+function Identity({ player, viewable }: { player: ClubPlayerProfile; viewable: boolean }) {
   const name = [player.firstName, player.lastName].filter(Boolean).join(' ')
-  const initials = [player.firstName, player.lastName].map(part => part?.charAt(0)).join('')
   const branch = player.gender === 'MALE' ? 'Caballeros' : player.gender === 'FEMALE' ? 'Damas' : ''
   return <section className="space-y-3 rounded-[20px] bg-[#f8f8e9] p-4">
     <div className="flex items-start gap-3">
-      {player.profilePhotoUrl
-        ? <img className="size-16 rounded-full object-cover" src={player.profilePhotoUrl} alt="" />
-        : <span aria-hidden className="flex size-16 shrink-0 items-center justify-center rounded-full bg-primary-500 text-2xl font-bold text-white">{initials}</span>}
+      <ProfileAvatar firstName={player.firstName} lastName={player.lastName} profilePhotoUrl={player.profilePhotoUrl}
+        className="size-16" viewable={viewable} />
       <div>
         <h2 className="break-words text-[26px] font-bold leading-8">{name}</h2>
         {player.city && <p className="mt-1 text-sm text-[#605e64]">{player.city}</p>}
@@ -122,7 +121,7 @@ function Profile({ clubId, playerId, accountId }: { clubId: string; playerId: st
           <div><p className="text-sm font-semibold">{progressText}</p><p className="text-xs text-[#605e64]">Esperá la respuesta para continuar.</p></div>
         </div>}
         {player && <>
-          {view !== 'history' && <Identity player={player} />}
+          {view !== 'history' && <Identity player={player} viewable={view === 'profile'} />}
           {view === 'profile' && <>
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">

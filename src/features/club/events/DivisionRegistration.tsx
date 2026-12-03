@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/AuthContext'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import pairPlayer from '@/assets/club-events/pair-selected-player.svg'
@@ -10,9 +11,24 @@ import pairRejected from '@/assets/club-events/pair-rejected.svg'
 import pairSearch from '@/assets/club-events/pair-search.svg'
 import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
+import { savedTitle, type Division } from './division-model'
+import type { ClubEventDetail } from './event-model'
 import { useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer } from './club-pair-registration'
 
-export function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTitle, maxPairs, substitutesAllowed }: {
+export function ClubCategoryEntries({ clubId, event, division, inactive }: {
+  clubId: string; event: ClubEventDetail; division: Division; inactive: boolean
+}) {
+  const { user } = useAuth()
+  const admin = user?.accessContexts?.some(context => context.activity === 'CLUB' && context.clubId === clubId && context.role === 'CLUB_ADMIN') ?? false
+  const canChange = !inactive && division.status !== 'CANCELLED'
+  const open = canChange && event.status === 'INSCRIPTION_OPEN' && division.status === 'INSCRIPTION_OPEN'
+  const readOnly = !open && !(canChange && event.status === 'INSCRIPTION_CLOSED' && division.status === 'INSCRIPTION_CLOSED')
+  return <DivisionRegistration key={division.id} scope={{ clubId, eventId: event.id, divisionId: division.id }}
+    divisionTitle={savedTitle(division)} maxPairs={division.maxPairs} substitutesAllowed={division.substitutesAllowed}
+    readOnly={readOnly} open={open} admin={admin} />
+}
+
+function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTitle, maxPairs, substitutesAllowed }: {
   scope: EntryScope; open: boolean; readOnly?: boolean; admin: boolean; divisionTitle: string; maxPairs: number; substitutesAllowed: boolean
 }) {
   const entries = useDivisionEntries(scope)
@@ -65,7 +81,7 @@ export function DivisionRegistration({ scope, open, readOnly = false, admin, div
       <h3 id="club-division-entries" className="text-sm font-semibold">
         {entries.data ? 'Parejas confirmadas: ' + confirmed.length + ' / ' + maxPairs : 'Inscripciones'}
       </h3>
-      {open && (!full || substitutesAllowed) && <Button ref={opener} className="h-10 rounded-lg" type="button" onClick={() => {
+      {open && entries.isSuccess && (!full || substitutesAllowed) && <Button ref={opener} className="h-10 rounded-lg" type="button" onClick={() => {
         setNotice(null)
         setShowModal(true)
       }}>{full ? '+ Suplente' : 'Inscribir'}</Button>}

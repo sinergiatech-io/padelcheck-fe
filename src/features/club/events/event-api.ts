@@ -35,7 +35,7 @@ export const clubEvents = {
   preview: (clubId: string, preset: Preset, startDate: string, endDate: string, signal?: AbortSignal) =>
     apiClient.get<Calendar>(base(clubId) + '/calendar-preview?' +
       new URLSearchParams({ preset, startDate, endDate }).toString(), { signal, timeoutMs }),
-  update: (clubId: string, eventId: string, draft: EventDraft | RegistrationWindow) =>
+  update: (clubId: string, eventId: string, draft: (EventDraft & Partial<RegistrationWindow>) | RegistrationWindow) =>
     apiClient.patch<ClubEventDetail>(eventPath(clubId, eventId), draft, { timeoutMs }),
   registrationTransition: (clubId: string, eventId: string, action: 'open' | 'close') =>
     apiClient.post<ClubEventDetail>(eventPath(clubId, eventId) + '/' + action + '-inscription', undefined, { timeoutMs }),

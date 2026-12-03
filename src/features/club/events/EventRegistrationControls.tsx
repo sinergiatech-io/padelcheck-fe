@@ -69,28 +69,7 @@ export function RegistrationDialog({ event, kind, actions, close }: {
       </header>}
       <div className={unpublish ? "mx-auto flex max-w-xl flex-col gap-4 p-4" : "flex flex-col gap-4 p-4"}>
         {unpublish && <h2 id="registration-dialog-title" className="text-2xl font-semibold">¿Volver a borrador?</h2>}
-        {editing ? <>
-          <p className="text-xs text-[#605e64]">Fechas y horarios de Argentina.</p>
-          <label className="grid gap-1.5 text-xs text-[#605e64]">Inicio
-            <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required value={form.start}
-              disabled={actions.busy} onChange={e => form.setStart(e.target.value)} />
-          </label>
-          <label className="grid gap-1.5 text-xs text-[#605e64]">Cierre
-            <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required value={form.end}
-              disabled={actions.busy} onChange={e => form.setEnd(e.target.value)} />
-          </label>
-          <label className="grid gap-1.5 text-xs text-[#605e64]">Precio por pareja (ARS)
-            <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" inputMode="decimal" required value={form.fee}
-              disabled={actions.busy} onChange={e => form.setFee(e.target.value)} />
-          </label>
-          <label className="grid gap-1.5 text-xs text-[#605e64]">Modo de cierre
-            <select className="h-11 rounded-lg border border-[#b6b5b7] px-3 text-sm" value={form.mode} disabled={actions.busy}
-              onChange={e => form.setMode(e.target.value === 'AUTOMATIC' ? 'AUTOMATIC' : 'MANUAL')}>
-              <option value="MANUAL">Manual</option><option value="AUTOMATIC">Por fecha</option>
-            </select>
-          </label>
-          {form.mode === 'AUTOMATIC' && <p className="text-xs text-[#605e64]">Al llegar la fecha, la inscripción se cierra automáticamente.</p>}
-        </> : unpublish ? <Banner tone="warning" title="El torneo dejará de ser público">
+        {editing ? <RegistrationWindowFields form={form} disabled={actions.busy} /> : unpublish ? <Banner tone="warning" title="El torneo dejará de ser público">
           Saldrá de los listados y su enlace dejará de mostrarlo. Podrás publicarlo de nuevo.
         </Banner> : <p className="text-sm">Las parejas ya no podrán inscribirse. {event.registrationCloseMode === 'AUTOMATIC' && event.registrationCloseAt
           ? 'Si no la cerrás ahora, la inscripción cierra el ' + registrationDeadline(event.registrationCloseAt) + '.'
@@ -105,4 +84,31 @@ export function RegistrationDialog({ event, kind, actions, close }: {
       </div>
     </form>
   </dialog>
+}
+
+export function RegistrationWindowFields({ form, disabled = false, optional = false }: {
+  form: ReturnType<typeof useRegistrationWindow>; disabled?: boolean; optional?: boolean
+}) {
+  return <>
+    <p className="text-xs text-[#605e64]">Fechas y horarios de Argentina.</p>
+    <label className="grid gap-1.5 text-xs text-[#605e64]">Inicio
+      <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required={!optional} value={form.start}
+        disabled={disabled} onChange={e => form.setStart(e.target.value)} />
+    </label>
+    <label className="grid gap-1.5 text-xs text-[#605e64]">Cierre
+      <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required={!optional || form.mode === 'AUTOMATIC'} value={form.end}
+        disabled={disabled} onChange={e => form.setEnd(e.target.value)} />
+    </label>
+    <label className="grid gap-1.5 text-xs text-[#605e64]">Precio por pareja (ARS)
+      <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" inputMode="decimal" required={!optional} value={form.fee}
+        disabled={disabled} onChange={e => form.setFee(e.target.value)} />
+    </label>
+    <label className="grid gap-1.5 text-xs text-[#605e64]">Modo de cierre
+      <select className="h-11 rounded-lg border border-[#b6b5b7] px-3 text-sm" value={form.mode} disabled={disabled}
+        onChange={e => form.setMode(e.target.value === 'AUTOMATIC' ? 'AUTOMATIC' : 'MANUAL')}>
+        <option value="MANUAL">Manual</option><option value="AUTOMATIC">Por fecha</option>
+      </select>
+    </label>
+    {form.mode === 'AUTOMATIC' && <p className="text-xs text-[#605e64]">Al llegar la fecha, la inscripción se cierra automáticamente.</p>}
+  </>
 }

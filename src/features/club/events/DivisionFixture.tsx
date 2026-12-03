@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { CategoryPicker } from '@/features/app/events/components/CategorySelector'
+import { CategoryTabBar } from '@/features/app/events/components/CategoryTabs'
+import { CATEGORY_TAB_LABELS } from '@/features/app/events/category-routes'
+import type { CategoryTab } from '@/features/app/events/types'
 import ball from '@/assets/club-events/fixture-ball.svg'
 import ballBlack from '@/assets/club-events/fixture-ball-black.svg'
 import bracket from '@/assets/club-events/fixture-bracket.svg'
@@ -20,15 +24,22 @@ import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
   actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
-  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type FixtureTab, type MatchOperation,
+  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
 import { PairSwapDialog } from './PairSwapDialog'
 import { useClubFixture } from './use-club-fixture'
+import { ClubCategoryEntries } from './DivisionRegistration'
 
 const tabs = [
-  ['Partidos', courtOff, court], ['Inscripciones', players, players], ['Clasificatoria', table, tableOn], ['Cuadros', bracket, bracketOn],
+  ['partidos', courtOff, court], ['inscripciones', players, players], ['clasificatoria', table, tableOn], ['cuadros', bracket, bracketOn],
 ] as const
+
+const unavailable = {
+  partidos: 'Los partidos todavía no se publicaron.',
+  clasificatoria: 'Las zonas y cruces todavía no están disponibles.',
+  cuadros: 'El cuadro todavía no está disponible.',
+}
 
 type MatchCardProps = {
   match: FixtureMatch
@@ -40,26 +51,29 @@ type MatchCardProps = {
   show: (operation: MatchOperation) => void
 }
 
-export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive }: {
-  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean
+export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive, mobile }: {
+  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean; mobile: boolean
 }) {
   const navigate = useNavigate()
-  const data = useClubFixture(clubId, event, divisionId)
+  const [tab, setTab] = useState<CategoryTab>(mobile && !initiallyUnscheduled ? 'inscripciones' : 'partidos')
+  const registrations = tab === 'inscripciones'
+  const generated = event.status === 'IN_PROGRESS' || event.status === 'FINISHED'
+  const data = useClubFixture(clubId, event, divisionId, !registrations && (generated || !mobile))
   const base = '/club/events/' + event.id
-  const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item => item.status === 'IN_PROGRESS' || item.status === 'FINISHED')
+  const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item =>
+    mobile ? item.status !== 'CANCELLED' || item.id === divisionId : item.status === 'IN_PROGRESS' || item.status === 'FINISHED')
   const division = divisions.find(item => item.id === divisionId)
-  const [tab, setTab] = useState<FixtureTab>('Partidos')
   const [onlyUnscheduled, setOnlyUnscheduled] = useState(initiallyUnscheduled)
   const [swapping, setSwapping] = useState(false)
   const [swapSaved, setSwapSaved] = useState(false)
   const unscheduled = data.matches.filter(match => match.status === 'UNSCHEDULED')
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
   const rounds = roundsFor(data.matches)
-  const layout = tab === 'Cuadros' ? bracketLayout(rounds) : null
+  const layout = tab === 'cuadros' ? bracketLayout(rounds) : null
   const roundsByNumber = new Map(rounds.map(round => [round.number, round.name]))
   const zonesById = new Map(data.zones.map(zone => [zone.id, zone.name]))
   const card = {
-    canWrite: !inactive && !!division && event.status !== 'CANCELLED',
+    canWrite: !inactive && !!division && division.status !== 'CANCELLED' && event.status !== 'CANCELLED',
     open: event.status === 'IN_PROGRESS' && division?.status === 'IN_PROGRESS',
     manual: event.schedulingMode === 'MANUAL',
     show: data.show,
@@ -74,8 +88,15 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   else if (knockoutResolved) swapBlocked = 'El cuadro eliminatorio ya tiene parejas asignadas.'
   else if (availableZones.length < 2) swapBlocked = 'Se necesitan dos zonas sin partidos en curso, resultados ni walkovers.'
 
-  return <Shell title={event.name} back={() => navigate(base)} fixture>
-    <section className="mb-4 mt-2">
+  return <Shell title={event.name} back={() => navigate(base)} fixture categoryTabs={mobile && <div className="bg-surface">
+    {division && <CategoryPicker categoryId={divisionId}
+      options={divisions.map(item => ({ id: item.id, name: savedTitle(item) }))}
+      onSelect={id => {
+        if (id !== divisionId) navigate(base + '/divisions/' + id + (generated ? '/matches' : ''), { replace: true })
+      }} />}
+    <CategoryTabBar activeTab={tab} onSelect={setTab} />
+  </div>}>
+    {!mobile && <><section className="mb-4 mt-2">
       <h2 className="text-xl font-bold leading-7">{division ? savedTitle(division) : 'Fixture'}</h2>
       <p className="my-2 text-sm font-medium text-[#687284]">{event.name}</p>
       {division && <label className="relative mt-3 flex min-h-[46px] w-full max-w-[262px] items-center rounded-2xl border border-[#e0e0e0]">
@@ -87,23 +108,37 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
         <img className="pointer-events-none absolute right-3" src={chevron} alt="" />
       </label>}
     </section>
-    <nav aria-label="Fixture de la división" className="-mx-4 flex overflow-x-auto border-b border-[#dedde0] [scrollbar-width:none]">
-      {tabs.map(([label, icon, activeIcon]) => {
+    <nav aria-label="Pestañas de la categoría" className="-mx-4 flex overflow-x-auto border-b border-[#dedde0] [scrollbar-width:none]">
+      {tabs.map(([id, icon, activeIcon]) => {
+        const label = CATEGORY_TAB_LABELS[id]
         const css = 'flex min-h-14 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-2 text-sm font-medium '
-          + (tab === label ? 'border-[#c9cf38] bg-[#f8f8e9] text-[#787d10]' : 'border-transparent text-[#605e64]')
-        return label === 'Inscripciones'
-          ? <Link key={label} className={css} to={base + '/divisions/' + divisionId}><img src={icon} alt="" />{label}</Link>
-          : <button key={label} type="button" className={css} aria-pressed={tab === label} onClick={() => setTab(label)}>
-            <img src={tab === label ? activeIcon : icon} alt="" />{label}
+          + (tab === id ? 'border-[#c9cf38] bg-[#f8f8e9] text-[#787d10]' : 'border-transparent text-[#605e64]')
+        return id === 'inscripciones'
+          ? <Link key={id} className={css} to={base + '/divisions/' + divisionId}><img src={icon} alt="" />{label}</Link>
+          : <button key={id} type="button" className={css} aria-pressed={tab === id} onClick={() => setTab(id)}>
+            <img src={tab === id ? activeIcon : icon} alt="" />{label}
           </button>
       })}
-    </nav>
-    {denied ? <p role="alert">No tenés permiso para consultar el fixture.</p> : <>
-      {data.fixture.isPending && <p role="status">Cargando partidos…</p>}
+    </nav></>}
+    {mobile && data.divisions.isPending && <p role="status">Cargando categoría…</p>}
+    {mobile && data.divisions.isError && !denied &&
+      <Retry retry={() => void data.divisions.refetch()}>No pudimos cargar la categoría.</Retry>}
+    {mobile && data.divisions.isSuccess && !division && !denied && <p role="alert">No encontramos la categoría.</p>}
+    {denied ? <p role="alert">No tenés permiso para consultar {tab === 'clasificatoria' ? 'las zonas y cruces' : 'esta categoría'}.</p>
+      : registrations ? division && <>
+        <dl className="grid gap-2 rounded-2xl border border-divider bg-surface p-4 text-sm sm:grid-cols-2">
+          <div><dt className="text-[#605e64]">Máximo de parejas</dt><dd className="font-semibold">{division.maxPairs}</dd></div>
+          <div><dt className="text-[#605e64]">Suplentes</dt><dd className="font-semibold">{division.substitutesAllowed ? 'Admite suplentes' : 'Sin suplentes'}</dd></div>
+        </dl>
+        <ClubCategoryEntries clubId={clubId} event={event} division={division} inactive={inactive} />
+      </> : mobile && !generated ? division &&
+        <p className="rounded-2xl border border-divider bg-surface p-4 text-sm text-[#605e64]">{unavailable[tab]}</p>
+      : <>
+      {data.fixture.isPending && <p role="status">Cargando {CATEGORY_TAB_LABELS[tab].toLowerCase()}…</p>}
       {(data.fixture.isError || data.divisions.isError) &&
-        <Retry retry={() => void data.refresh()}>No pudimos actualizar el fixture.</Retry>}
-      {data.fixture.isSuccess && data.matches.length === 0 && <p className="text-sm text-[#605e64]">Todavía no hay partidos.</p>}
-      {tab === 'Partidos' && data.matches.length > 0 && <section className="space-y-2">
+        <Retry retry={() => void data.refresh()}>No pudimos cargar {tab === 'clasificatoria' ? 'las zonas y cruces' : 'el fixture'}.</Retry>}
+      {tab === 'partidos' && data.fixture.isSuccess && data.matches.length === 0 && <p className="text-sm text-[#605e64]">Todavía no hay partidos.</p>}
+      {tab === 'partidos' && data.matches.length > 0 && <section className="space-y-2">
         <h3 className="font-semibold">Partidos</h3>
         {unscheduled.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Filtrar partidos">
           {([false, true] as const).map(filter => <Button key={String(filter)} aria-pressed={onlyUnscheduled === filter}
@@ -121,10 +156,10 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
           <Button asChild variant="secondary"><Link to={base}>Volver al evento</Link></Button>
         </div>}
       </section>}
-      {tab === 'Clasificatoria' && <>
-        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando clasificación…</p>}
-        {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar la clasificación.</Retry>}
-        {data.fixture.isSuccess && data.matches.length > 0 && data.zones.length === 0 && <p>Todavía no hay zonas.</p>}
+      {tab === 'clasificatoria' && <>
+        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando zonas y cruces…</p>}
+        {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar las zonas y cruces.</Retry>}
+        {data.fixture.isSuccess && data.zones.length === 0 && <p>{unavailable.clasificatoria}</p>}
         {division && data.fixture.isSuccess && data.zones.length > 0 && <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="secondary" className="min-h-10 rounded-lg" disabled={!!swapBlocked || data.busy}
             aria-describedby={swapBlocked ? 'pair-swap-blocked' : undefined}
@@ -147,8 +182,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
           {zone.matches.map(match => <MatchCard key={match.id} match={match} {...card} />)}
         </section>)}
       </>}
-      {tab === 'Cuadros' && <>
-        {data.fixture.isSuccess && data.matches.length > 0 && rounds.length === 0 && <p>Todavía no hay cruces eliminatorios.</p>}
+      {tab === 'cuadros' && <>
+        {data.fixture.isSuccess && rounds.length === 0 && <p>{unavailable.cuadros}</p>}
         {layout && layout.rounds.length > 0 && <div className="overflow-x-auto bg-[#f8f8e9]" role="region" tabIndex={0} aria-label="Rondas del cuadro">
           <div className="flex w-max gap-10 px-6 pb-6 pt-7">
             {layout.rounds.map(round => <section key={round.number} className="w-72 shrink-0">

@@ -9,7 +9,8 @@ import { useAuth } from '@/context/AuthContext'
 import { ApiError, apiClient } from '@/lib/api-client'
 import { useRegistrationLocation } from '@/features/auth/use-registration-location'
 import { currentSessionGeneration } from '@/features/auth/session-generation'
-import { ProfileAvatar, ProfileError, ProfileHeader, ProfileSkeleton } from './ProfilePage'
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
+import { ProfileError, ProfileHeader, ProfileSkeleton } from './ProfilePage'
 import { hideProfileOn, profileKey, profileRequest, usePlayerProfile } from './profile-api'
 import type { OwnProfile } from './profile-api'
 
@@ -111,7 +112,8 @@ function Editor({ profile }: { profile: OwnProfile }) {
   }
   return <form className={formClass} onSubmit={submit}>
     <div className="mb-2 flex items-center gap-4">
-      <ProfileAvatar profile={profile} preview={preview} className="h-[72px] w-[72px]" />
+      <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} profilePhotoUrl={profile.profilePhotoUrl}
+        preview={preview} className="h-[72px] w-[72px]" />
       <div className="text-sm">
         <p className="text-xs text-[#605e64]">Foto de perfil</p>
         <label className="my-1 block w-fit cursor-pointer font-semibold focus-within:underline">

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
@@ -9,7 +8,7 @@ import { CalendarTodayIcon } from '@/components/icons/TournamentCardIcons'
 import cancelIcon from '@/assets/category-matches/cancel.svg'
 import matchesPlayedIcon from '@/assets/player-profile/matches-played.svg'
 import matchesWonIcon from '@/assets/player-profile/matches-won.svg'
-import { API_BASE } from '@/lib/constants'
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
 import { ChevronDown, Mail, MoreVertical, Pencil, Phone } from 'lucide-react'
 import { hideProfileOn, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, SportingProfile } from './profile-api'
@@ -41,36 +40,6 @@ export function ProfileSkeleton() {
   return <div role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
     {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider motion-safe:animate-pulse" />)}
   </div>
-}
-
-export function ProfileAvatar({ profile, preview, className = 'h-16 w-16' }: {
-  profile: SportingProfile; preview?: string; className?: string
-}) {
-  const { token } = useAuth()
-  const [image, setImage] = useState<{ source: string; url: string }>()
-  const [failedUrl, setFailedUrl] = useState<string>()
-  const source = profile.profilePhotoUrl ?? ''
-  useEffect(() => {
-    if (!token || !/^\/players\/[0-9a-f-]{36}\/avatar\/[0-9a-f-]{36}$/i.test(source)) return
-    const controller = new AbortController()
-    let objectUrl: string | undefined
-    void fetch(API_BASE + source, {
-      headers: { Authorization: 'Bearer ' + token }, redirect: 'error', signal: controller.signal,
-    }).then(async response => {
-      if (!response.ok) return
-      const photo = await response.blob()
-      if (controller.signal.aborted) return
-      objectUrl = URL.createObjectURL(photo)
-      setImage({ source, url: objectUrl })
-    }).catch(() => {})
-    return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl) }
-  }, [source, token])
-  const url = preview ?? (image?.source === source ? image.url : source.startsWith('https://') ? source : undefined)
-  const initials = [profile.firstName, profile.lastName].map(name => name.trim().slice(0, 1)).join('').toUpperCase()
-  return <span className={className + ' relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary-500 text-2xl font-bold text-white'} aria-hidden="true">
-    {initials}
-    {url && failedUrl !== url && <img src={url} alt="" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" onError={() => setFailedUrl(url)} />}
-  </span>
 }
 
 function category(profile: SportingProfile) {
@@ -113,7 +82,7 @@ export function PlayerProfilePage() {
       {data && <>
         <section className="relative rounded-[20px] bg-[#f8f9e9] p-4">
           <div className={'flex items-center gap-3 ' + (own ? 'pr-11' : '')}>
-            <ProfileAvatar profile={data} />
+            <ProfileAvatar firstName={data.firstName} lastName={data.lastName} profilePhotoUrl={data.profilePhotoUrl} viewable />
             <div className="min-w-0">
               <h2 className="break-words text-2xl font-semibold leading-8">{data.firstName} {data.lastName}</h2>
               {data.city && <p className="mt-1 break-words text-[13px] text-[#605e64]">{data.city}</p>}

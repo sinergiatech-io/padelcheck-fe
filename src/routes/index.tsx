@@ -10,6 +10,8 @@ import { ClubInfoPage } from '@/features/club/profile/ClubInfoPage'
 import { DirectClubPlayerPage } from '@/features/club/direct-players/DirectClubPlayerPage'
 import { ClubSportSettingsPage } from '@/features/club/profile/ClubSportSettingsPage'
 import { ClubPublicProfilePage } from '@/features/club/profile/ClubPublicProfilePage'
+import { RankingPage } from '@/features/ranking/RankingPage'
+import { RankingSettingsPage } from '@/features/ranking/RankingSettingsPage'
 import { useAuth } from '@/context/AuthContext'
 import { ROUTES } from '@/lib/constants'
 import { PublicEventsPage, PublicTournamentPage } from '@/features/public-tournaments/PublicTournamentsPage'
@@ -122,6 +124,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/club/settings/info" element={<ProtectedRoute><StartupReady><ClubInfoPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/info/preview" element={<ProtectedRoute><StartupReady><ClubPublicProfilePage preview /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/tournaments" element={<ProtectedRoute><StartupReady><ClubSportSettingsPage /></StartupReady></ProtectedRoute>} />
+        <Route path="/club/settings/ranking" element={<ProtectedRoute><StartupReady><RankingSettingsPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/venues/*" element={<ProtectedRoute><StartupReady><ClubVenuesPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/categories" element={<ProtectedRoute><StartupReady><CategoryPolicyPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/players/:playerId" element={<ProtectedRoute><StartupReady><ClubPlayerProfilePage /></StartupReady></ProtectedRoute>} />
@@ -129,6 +132,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/tournaments/:eventId/divisions/:divisionId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
         <Route path="/tournaments/:eventId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
         <Route path="/clubs/:clubId/public" element={<StartupReady><ClubPublicProfilePage /></StartupReady>} />
+        <Route path="/clubs/:clubId/ranking" element={<StartupReady><RankingPage /></StartupReady>} />
         <Route path="/club/players" element={<ProtectedRoute><StartupReady><ClubPlayersPage /></StartupReady></ProtectedRoute>} />
         <Route
           path={ROUTES.login}

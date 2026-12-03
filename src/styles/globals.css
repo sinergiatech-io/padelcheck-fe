@@ -35,4 +35,11 @@
   body {
     @apply bg-background text-dark-900 antialiased font-sans;
   }
+
+  /* Club screens end in the dark bottom nav: keep the area outside the layout box (Safari iOS floating toolbar,
+     overscroll) dark too. The class is toggled by useClubBackdrop; light content sits inside the screens. */
+  html.club-backdrop,
+  html.club-backdrop body {
+    background-color: rgb(var(--color-dark-900));
+  }
 }

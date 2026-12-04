@@ -32,7 +32,7 @@ const HOME = '/club/settings', BASE = `${HOME}/venues`
 const fieldClass = 'h-14 rounded-lg border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none'
 const Icon = ({ src }: { src: string }) => <img src={src} alt="" className="shrink-0" />
 export function Notice({ children, error = false, success = false }: { children: ReactNode; error?: boolean; success?: boolean }) {
-  return <div role={error ? 'alert' : 'status'} className={`flex gap-3 rounded-lg border p-3 text-sm ${error ? 'border-[#fac5c5] bg-[#fdecec]' : success ? 'border-[#baedcd] bg-[#e9f9ef]' : 'border-[#c2d8fc] bg-[#ebf3fe]'}`}><Icon src={error ? errorIcon : success ? checkIcon : infoIcon} /><span>{children}</span></div>
+  return <div role={error ? 'alert' : 'status'} className={`flex items-center gap-3 rounded-lg border p-3 text-sm ${error ? 'border-[#fac5c5] bg-[#fdecec]' : success ? 'border-[#baedcd] bg-[#e9f9ef]' : 'border-[#c2d8fc] bg-[#ebf3fe]'}`}><Icon src={error ? errorIcon : success ? checkIcon : infoIcon} /><span>{children}</span></div>
 }
 function Field({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: ReactNode }) {
   return <div className="flex flex-col gap-2"><label className="text-sm font-medium">{label}{required && <span aria-hidden className="ml-0.5 text-[#ef4444]">*</span>}{children}</label>{error && <p role="alert" className="text-sm text-[#aa3030]">{error}</p>}</div>

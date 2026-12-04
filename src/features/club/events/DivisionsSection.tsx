@@ -10,6 +10,7 @@ import pairIcon from '@/assets/club-events/generation-pairs.svg'
 import fixtureArrow from '@/assets/club-events/generation-arrow.svg'
 import editIcon from '@/assets/club-events/menu-edit.svg'
 import removeIcon from '@/assets/club-events/division-remove.svg'
+import addIcon from '@/assets/club-events/division-add.svg'
 import { Shell, danger, primary, secondary } from './EventShell'
 import { divisionApi } from './division-api'
 import { ClubCategoryEntries } from './DivisionRegistration'
@@ -166,8 +167,11 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
         type={criterionLabel(division)} substitutes={division.substitutesAllowed}
         footer={<p className="border-t border-[#e7e7e8] px-4 py-3 text-xs leading-4 text-[#605e64]"><strong className="block text-sm text-[#b51e15]">Categoría cancelada</strong>Historial conservado. Las demás categorías no cambian.</p>} />)}
     </div>}
-    {editable && divisions.isSuccess && <Button variant="secondary" className={secondary + ' disabled:bg-[#eef0c1] disabled:text-[#605e64] disabled:opacity-100'}
-      disabled={atLimit} onClick={() => navigate(base + '/new')}>Agregar categoría</Button>}
+    {editable && divisions.isSuccess && <Button variant="secondary" className={secondary + ' group disabled:bg-[#eef0c1] disabled:text-[#605e64] disabled:opacity-100'}
+      disabled={atLimit} onClick={() => navigate(base + '/new')}>
+      <img src={addIcon} alt="" width={24} height={24} className="group-disabled:grayscale" />
+      Agregar categoría
+    </Button>}
     {atLimit && limit.data && <LimitBanner admin={admin} reason={limitReason(limit.data.limit ?? 0, limit.data.planCode, 'hub')} />}
     {cancelling && <CancelDivisionDialog clubId={clubId} eventId={event.id} division={cancelling}
       close={() => { setCancelling(null); opener.current?.focus() }}

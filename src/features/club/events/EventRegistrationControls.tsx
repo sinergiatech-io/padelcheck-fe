@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { EventDateField } from './EventDateField'
 import modalClose from '@/assets/club-events/modal-close.svg'
 import { primary, secondary } from './EventShell'
 import { Banner } from './division-ui'
@@ -92,14 +93,12 @@ export function RegistrationWindowFields({ form, disabled = false, optional = fa
 }) {
   return <>
     <p className="text-xs text-[#605e64]">Fechas y horarios de Argentina.</p>
-    <label className="grid gap-1.5 text-xs text-[#605e64]">Inicio
-      <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required={!optional} value={form.start}
-        disabled={disabled} onChange={e => form.setStart(e.target.value)} />
-    </label>
-    <label className="grid gap-1.5 text-xs text-[#605e64]">Cierre
-      <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" type="datetime-local" required={!optional || form.mode === 'AUTOMATIC'} value={form.end}
-        disabled={disabled} onChange={e => form.setEnd(e.target.value)} />
-    </label>
+    <EventDateField className="mt-1.5 h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none"
+      labelClassName="text-xs text-[#605e64]" label="Inicio" type="datetime-local" required={!optional}
+      value={form.start} disabled={disabled} onValueChange={form.setStart} />
+    <EventDateField className="mt-1.5 h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none"
+      labelClassName="text-xs text-[#605e64]" label="Cierre" type="datetime-local" required={!optional || form.mode === 'AUTOMATIC'}
+      value={form.end} disabled={disabled} onValueChange={form.setEnd} />
     <label className="grid gap-1.5 text-xs text-[#605e64]">Precio por pareja (ARS)
       <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" inputMode="decimal" required={!optional} value={form.fee}
         disabled={disabled} onChange={e => form.setFee(e.target.value)} />

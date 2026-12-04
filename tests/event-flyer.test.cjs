@@ -28,20 +28,22 @@ const flyer = 'https://cdn.test/f.jpg'
 const saved = { name: 'Copa', startDate: '2026-12-10', endDate: '2026-12-12', playCalendarPreset: 'WEEKEND', venues: [{ id: 'v1' }], courtIds: ['c1'] }
 
 test('the wizard starts from the saved flyer and sends nothing about it when it did not change', () => {
-  const draft = model.eventDraft({ ...saved, flyerUrl: '/api/media/clubs/1/event_flyer-a.jpg' })
+  const draft = model.eventDraft({ ...saved, flyerUrl: '/api/media/clubs/1/event_flyer-a.jpg', flyerPositionY: 25 })
   assert.equal(draft.flyerUrl, '/api/media/clubs/1/event_flyer-a.jpg')
   assert.equal(draft.flyerMediaKey, null)
+  assert.equal(draft.flyerPositionY, 25)
   assert.equal(draft.clearFlyer, false)
   const write = model.eventWrite({ ...draft, name: '  Copa  ' })
   assert.equal(write.name, 'Copa')
-  assert.equal('flyerMediaKey' in write || 'clearFlyer' in write || 'flyerUrl' in write, false)
+  assert.equal('flyerMediaKey' in write || 'clearFlyer' in write || 'flyerUrl' in write || 'flyerPositionY' in write, false)
   assert.equal(model.eventDraft().flyerUrl, null)
 })
 
-test('a new upload travels as its key and replaces the saved flyer', () => {
-  const draft = model.withUploadedFlyer(model.eventDraft({ ...saved, flyerUrl: flyer }), { mediaKey: 'clubs/1/event_flyer-b.webp', url: '/api/media/clubs/1/event_flyer-b.webp' })
+test('a new upload travels as its key and framing position and replaces the saved flyer', () => {
+  const draft = model.withUploadedFlyer(model.eventDraft({ ...saved, flyerUrl: flyer }), { mediaKey: 'clubs/1/event_flyer-b.webp', url: '/api/media/clubs/1/event_flyer-b.webp' }, 0)
   assert.equal(draft.flyerUrl, '/api/media/clubs/1/event_flyer-b.webp')
   assert.deepEqual({ key: model.eventWrite(draft).flyerMediaKey, clear: model.eventWrite(draft).clearFlyer }, { key: 'clubs/1/event_flyer-b.webp', clear: undefined })
+  assert.equal(model.eventWrite(draft).flyerPositionY, 0)
 })
 
 test('removing a saved flyer clears it; removing one that was never saved sends nothing', () => {
@@ -90,7 +92,7 @@ test('every card keeps its franja height and uses the flyer cover', () => {
 
 test('the flyer button never lives inside the card link', () => {
   assert.doesNotMatch(sharedCard, /<Link[^>]*>\{card\}<\/Link>/)
-  assert.match(sharedCard, /\{card\}\n\s*<Link to=\{href \?\? `\/app\/events\/\$\{event\.id\}`\} aria-label=\{'Ver detalles de ' \+ event\.title\}/)
+  assert.match(sharedCard, /\{card\}\r?\n\s*<Link to=\{href \?\? `\/app\/events\/\$\{event\.id\}`\} aria-label=\{'Ver detalles de ' \+ event\.title\}/)
 })
 
 test('club list titles always start on the left, draft or not', () => {

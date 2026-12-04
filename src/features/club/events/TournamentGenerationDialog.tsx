@@ -16,7 +16,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
   const summary = generationSummary(divisions)
   const categoryTotal = summary.total.replace(/división|divisiones/, text => text === 'división' ? 'categoría' : 'categorías')
   const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
-  const blocked = summary.insufficient || divisions.length === 0 || autoBlocked
+  const blocked = summary.insufficient || divisions.length === 0 || mode === null || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
   useModalDialog(dialog)
 

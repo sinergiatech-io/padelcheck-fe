@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
 import { useAuth } from '@/context/AuthContext'
 import { Notice } from '../venues/ClubVenuesPage'
+import { EventDateField } from './EventDateField'
 import editIcon from '@/assets/venues/edit.svg'
 import listPin from '@/assets/club-events/list-pin.svg'
 import listDate from '@/assets/club-events/list-date.svg'
@@ -14,7 +15,6 @@ import hubPin from '@/assets/club-events/hub-pin.svg'
 import hubDate from '@/assets/club-events/hub-date.svg'
 import hubPrice from '@/assets/club-events/hub-price.svg'
 import hubMenu from '@/assets/club-events/hub-menu.svg'
-import hubCalendarNotice from '@/assets/club-events/hub-calendar-notice.svg'
 import hubScheduleNotice from '@/assets/club-events/hub-schedule-notice.svg'
 import hubCancelled from '@/assets/club-events/hub-cancelled.svg'
 import menuPublish from '@/assets/club-events/menu-publish.svg'
@@ -97,7 +97,7 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
 function EventCard({ event }: { event: ClubEvent }) {
   const location = venueLocation(event.venues)
   return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
-    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[110px]"
+    <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[110px]" flyerPositionY={event.flyerPositionY}
       gradientClassName="bg-gradient-to-br from-[#e5e8a0] to-[#eef0c1]" overlayClassName="flex items-start justify-end p-3">
       <span className={'rounded-lg px-2 py-1 text-xs leading-4 ' + (event.status === 'INSCRIPTION_OPEN' ? 'bg-[#c9cf38]' : 'bg-[#dedde0]')}>{statusLabels[event.status]}</span>
     </EventFlyerCover>
@@ -155,11 +155,11 @@ function HubSummary({ event, schedulesPending }: { event: ClubEventDetail; sched
   const tournamentCard = <TournamentCard detail clubHub event={{
     id: event.id, status: event.status, title: event.name, club: '',
     locationName: venue, dateLabel: eventDates(event.startDate, event.endDate),
-    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl,
+    priceLabel: event.entryFee == null ? undefined : eventPrice(event.entryFee), flyerUrl: event.flyerUrl, flyerPositionY: event.flyerPositionY,
   }} />
   if (event.status === 'INSCRIPTION_CLOSED' || event.status === 'IN_PROGRESS') {
     return <><div className="md:hidden">{tournamentCard}</div><article className="hidden overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe] md:block">
-      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[100px] rounded-2xl"
+      <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[100px] rounded-2xl" flyerPositionY={event.flyerPositionY}
         gradientClassName="bg-gradient-to-r from-[#e6e9a3] to-[#eef0c1]" overlayClassName="flex flex-wrap content-start justify-end gap-2 p-3">
         {schedulesPending && <span className="rounded-lg border border-[#ffdca8] bg-[#fff5e7] px-2 py-0.5 text-xs text-[#755400]">Horarios a definir</span>}
         <span className="rounded-lg bg-[#c9cf38] px-2.5 py-1 text-xs leading-4">{statusLabels[event.status]}</span>
@@ -263,9 +263,8 @@ function EventHub({ clubId, event, loadError, inactive }: {
       <div><strong className="block text-sm leading-5">Horarios a definir</strong>
         <p className="text-xs leading-4 text-[#605e64]">Quedan partidos sin programar. Asignalos desde la categoría que los tiene pendientes.</p></div>
     </div>}
-    {notice && <div role="status" className={'flex items-center gap-3 rounded-lg border p-3 ' +
-      (notice.tone === 'warning' ? 'border-[#ffdca8] bg-[#fcf4e6]' : 'border-[#e7e7e8] bg-[#f6f6f6]')}>
-      <img src={notice.tone === 'warning' ? hubCalendarNotice : hubCancelled} alt="" />
+    {notice && <div role="status" className="flex items-center gap-3 rounded-lg border border-[#e7e7e8] bg-[#f6f6f6] p-3">
+      <img src={hubCancelled} alt="" />
       <div><strong className="block text-sm leading-5">{notice.title}</strong><p className="text-xs leading-4 text-[#605e64]">{notice.detail}</p></div>
     </div>}
     <div className="hidden md:contents"><EventRegistrationControls actions={actions} event={event} blocked={busy || inactive} /></div>
@@ -404,18 +403,18 @@ function Wizard({ clubId, event }: { clubId: string; event?: ClubEventDetail }) 
       <h2 className="text-base font-semibold">Datos del evento</h2>
       <label className="text-sm font-medium">Nombre del evento <span className="text-red-600">*</span>
         <Input className={field} required maxLength={255} value={draft.name} onChange={event => set({ name: event.target.value })} /></label>
-      <label className="text-sm font-medium">Fecha de inicio <span className="text-red-600">*</span>
-        <Input className={field} required type="date" value={draft.startDate} onChange={event => set({ startDate: event.target.value })} /></label>
-      <label className="text-sm font-medium">Fecha de finalización <span className="text-red-600">*</span>
-        <Input className={field} required type="date" min={draft.startDate || undefined} value={draft.endDate} onChange={event => set({ endDate: event.target.value })} /></label>
+      <EventDateField className={field} labelClassName="text-sm font-medium" label="Fecha de inicio"
+        required showRequired value={draft.startDate} onValueChange={startDate => set({ startDate })} />
+      <EventDateField className={field} labelClassName="text-sm font-medium" label="Fecha de finalización"
+        required showRequired min={draft.startDate || undefined} value={draft.endDate} onValueChange={endDate => set({ endDate })} />
       {invalid && !validEventDates(draft) && <Notice error>Completá el nombre y las fechas. La fecha de finalización debe ser igual o posterior al inicio.</Notice>}
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-3 text-base font-semibold">Ventana de inscripción (opcional)</legend>
         <RegistrationWindowFields form={registration} optional />
         {invalid && registration.draftError && <Notice error>{registration.draftError}</Notice>}
       </fieldset>
-      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} onUploadingChange={setFlyerUploading}
-        onUploaded={media => setDraft(value => withUploadedFlyer(value, media))}
+      <EventFlyerField clubId={clubId} flyerUrl={draft.flyerUrl} position={draft.flyerPositionY ?? 50} onUploadingChange={setFlyerUploading}
+        onUploaded={(media, position) => setDraft(value => withUploadedFlyer(value, media, position))}
         onRemove={() => setDraft(value => withoutFlyer(value, event))} />
     </>}
     {step === 2 && <fieldset className="flex flex-col gap-3"><legend className="mb-3 text-base font-semibold">Calendario de juego</legend>

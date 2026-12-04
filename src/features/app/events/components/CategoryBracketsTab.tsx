@@ -16,7 +16,7 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
 }) {
   const error = published ? query.error ?? detailError : detailError
   const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
-  const { rounds, height } = computeBracketLayout(published && !denied ? query.data ?? [] : [])
+  const { rounds, height } = computeBracketLayout(published && !error && !denied ? query.data ?? [] : [])
   const loading = published && query.isPending && !error
   const message = accessError(error) ?? (denied ? 'No podés consultar los cruces.'
     : error ? 'No pudimos actualizar los cruces.'

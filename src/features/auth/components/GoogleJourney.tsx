@@ -1,3 +1,4 @@
+import { PlayerPrivacyFields, TermsCheckbox, TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -250,8 +251,8 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
         <dt className="text-sm font-medium text-[#605E64]">Nombre y apellido</dt>
         <dd className="mt-1 break-words text-base font-medium">{playerName}</dd>
       </dl>}
-      <GooglePlayerFields key={profile.token} progress={profile.progress} busy={busy} onBack={() => setShowPlayerFields(false)} submit={(gender, category) =>
-        run(signal => resolveGoogleContinuation(profile.token, { action: 'COMPLETE_PLAYER_PROFILE', gender, baseCategoryId: category }, signal))} />
+      <GooglePlayerFields key={profile.token} progress={profile.progress} busy={busy} onBack={() => setShowPlayerFields(false)} submit={(gender, category, declarations) =>
+        run(signal => resolveGoogleContinuation(profile.token, { action: 'COMPLETE_PLAYER_PROFILE', gender, baseCategoryId: category, ...declarations }, signal))} />
     </div>}
     {!validating && (!profile || reviewProfile) && <div className="mt-auto flex flex-col gap-2 pt-8">
       {primary && <Button type="button" disabled={busy} className="h-12" onClick={primary.action}>
@@ -271,8 +272,8 @@ export function AddPlayerActivity({ onClose }: { onClose: () => void }) {
     <h1 className="text-2xl font-semibold">Creá tu perfil de jugador</h1>
     <p className="mt-4 text-[#605E64]">Completá tus datos deportivos para usar tu cuenta como jugador.</p>
     {journey.state.error && <p role="alert" className="mt-4 text-[#AA3030]">{journey.state.error}</p>}
-    <GooglePlayerFields progress={{}} busy={journey.state.busy} submit={(gender, baseCategoryId) =>
-      journey.run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId }, signal))} />
+    <GooglePlayerFields progress={{}} busy={journey.state.busy} submit={(gender, baseCategoryId, declarations) =>
+      journey.run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId, ...declarations }, signal))} />
     <Button type="button" variant="secondary" className="mt-3 h-12" onClick={onClose}>Cancelar</Button>
   </AuthScreen>
 }
@@ -284,9 +285,12 @@ export function useAddClubActivity() {
 
 function GooglePlayerFields({ progress, busy, submit, onBack }: {
   progress: Pick<GoogleContinuation['progress'], 'gender' | 'baseCategoryId'>; busy: boolean
-  submit: (gender: Gender, category: string) => void
+  submit: (gender: Gender, category: string, declarations: { ageDeclaration: Exclude<AgeDeclaration, ''>; publicationRequested: boolean; termsVersion: string }) => void
   onBack?: () => void
 }) {
+  const [ageDeclaration, setAgeDeclaration] = useState<AgeDeclaration>('')
+  const [publicationRequested, setPublicationRequested] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const [gender, setGender] = useState<'' | 'MALE' | 'FEMALE'>(progress.gender ?? '')
   const [category, setCategory] = useState(progress.baseCategoryId ?? '')
   const [categories, setCategories] = useState<Category[]>([])
@@ -305,7 +309,7 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
 
   return <form className="mt-6 flex flex-1 flex-col gap-4" onSubmit={event => {
     event.preventDefault()
-    if (gender && category) submit(gender, category)
+    if (gender && category && ageDeclaration && termsAccepted) submit(gender, category, { ageDeclaration, publicationRequested, termsVersion: TERMS_VERSION })
   }}>
     {!progress.gender && <label className="grid gap-2 text-sm font-medium">
       <span>Sexo <span aria-hidden="true" className="text-[#EF4444]">*</span></span>
@@ -327,7 +331,9 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
       setAttempt(value => value + 1)
     }}>Reintentar la carga de categorías</button>}
     <div className="mt-auto flex flex-col gap-2">
-      <Button type="submit" className="h-12" disabled={busy || !gender || !category}>
+      <PlayerPrivacyFields age={ageDeclaration} setAge={setAgeDeclaration} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
+      <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} disabled={busy} />
+      <Button type="submit" className="h-12" disabled={busy || !gender || !category || !ageDeclaration || !termsAccepted}>
         <ButtonLoadingContent loading={busy}>Continuar</ButtonLoadingContent>
       </Button>
       {onBack && <Button type="button" variant="secondary" disabled={busy} className="h-12" onClick={onBack}>Volver</Button>}

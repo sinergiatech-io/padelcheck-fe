@@ -1,3 +1,4 @@
+import { publicIdentityQuery } from '@/lib/public-identity-query'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { apiClient, publicApiClient } from '@/lib/api-client'
@@ -55,6 +56,7 @@ export function useRankingClub(clubId: string) {
 
 export function useLeaderboard(clubId: string, year: number, gender: RankingGender, category: string) {
   return useInfiniteQuery({
+    ...publicIdentityQuery,
     queryKey: ['leaderboard', clubId, year, gender, category],
     enabled: Boolean(clubId && category),
     retry: false,
@@ -72,6 +74,7 @@ export function useLeaderboard(clubId: string, year: number, gender: RankingGend
 export function usePlayerRankings(playerId: string) {
   const years = rankingYears()
   return useQuery({
+    ...publicIdentityQuery,
     queryKey: ['player-rankings', playerId, years[0]],
     retry: false,
     queryFn: async ({ signal }) => {

@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { createApiClient, ApiError } from '@/lib/http-client'
 import { API_BASE } from '@/lib/constants'
 import { parseCatalog, type Category } from '@/features/club/category-policy/category-policy'
+import { TERMS_VERSION, type AgeDeclaration } from './components/PrivacyFields'
 import type { LocationRequest } from './registration-location'
 
 // Registration never sends an existing account bearer or stores credentials.
 const api = createApiClient({ baseUrl: API_BASE, getToken: () => null })
 const options = { timeoutMs: 20000 }
-export type Draft = { firstName: string; lastName: string; email: string; password: string; gender: string; baseCategoryId: string }
+export type Draft = { firstName: string; lastName: string; email: string; password: string; gender: string; baseCategoryId: string; ageDeclaration: AgeDeclaration; publicationRequested: boolean; termsAccepted: boolean }
 export type Proof = { sessionId: string; email: string; token: string }
 type Stage = 'form' | 'pending' | 'verifying' | 'verified' | 'invalid' | 'expired' | 'verifyError' | 'active' | 'activationError'
-export const emptyDraft: Draft = { firstName: '', lastName: '', email: '', password: '', gender: '', baseCategoryId: '' }
+export const emptyDraft: Draft = { firstName: '', lastName: '', email: '', password: '', gender: '', baseCategoryId: '', ageDeclaration: '', publicationRequested: false, termsAccepted: false }
 export function validateDraft(draft: Draft) {
   const errors: Partial<Record<keyof Draft, string>> = {}
   if (!draft.firstName.trim()) errors.firstName = 'Ingresá tu nombre.'
@@ -19,6 +20,8 @@ export function validateDraft(draft: Draft) {
   if (draft.password.length < 8) errors.password = 'La contraseña debe tener al menos 8 caracteres.'
   if (!['MALE', 'FEMALE'].includes(draft.gender)) errors.gender = 'Seleccioná tu sexo.'
   if (!draft.baseCategoryId) errors.baseCategoryId = 'Seleccioná tu categoría.'
+  if (!draft.ageDeclaration) errors.ageDeclaration = 'Seleccioná una opción.'
+  if (!draft.termsAccepted) errors.termsAccepted = 'Aceptá las Condiciones del Servicio para continuar.'
   return errors
 }
 export function usePlayerRegistration(platform: 'WEB' | 'ANDROID' | 'IOS', initialProof?: Proof) {
@@ -62,7 +65,8 @@ export function usePlayerRegistration(platform: 'WEB' | 'ANDROID' | 'IOS', initi
     lock.current = true; setBusy(true); setBusyAction(kind); setNotice(null); setResent(false)
     try {
       if (kind === 'start') {
-        const result = await api.post<{ sessionId: string; managementToken: string }>('/onboarding/players/start', { ...draft, location, email: draft.email.trim(), platform }, options)
+        const { termsAccepted, ...registration } = draft
+        const result = await api.post<{ sessionId: string; managementToken: string }>('/onboarding/players/start', { ...registration, termsVersion: termsAccepted ? TERMS_VERSION : undefined, location, email: draft.email.trim(), platform }, options)
         setProof({ sessionId: result.sessionId, email: draft.email.trim(), token: result.managementToken })
         setDraft(current => ({ ...current, password: '' })); setStage('pending')
       } else if (kind === 'resend' && proof) {
@@ -84,9 +88,9 @@ export function usePlayerRegistration(platform: 'WEB' | 'ANDROID' | 'IOS', initi
       else setNotice(kind === 'start' ? 'No pudimos enviar la verificación' : kind === 'resend' ? 'No pudimos reenviar el email' : 'No pudimos verificar tu email')
     } finally { lock.current = false; setBusy(false); setBusyAction(null) }
   }
-  function updateField(key: keyof Draft, value: string) {
+  function updateField<K extends keyof Draft>(key: K, value: Draft[K]) {
     const next = { ...draft, [key]: value }
-    setDraft(next)
+    setDraft(current => ({ ...current, [key]: value }))
     setErrors(current => current[key] ? { ...current, [key]: validateDraft(next)[key] } : current)
   }
   function reset() { setStage('form'); setProof(undefined); setNotice(null); setErrors({}) }

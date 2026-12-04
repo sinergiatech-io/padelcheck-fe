@@ -1,3 +1,4 @@
+import { publicIdentityQuery } from '@/lib/public-identity-query'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ApiError, publicApiClient } from '@/lib/api-client'
 import type { ResolvedLocation } from '@/features/auth/registration-location'
@@ -71,6 +72,7 @@ export function usePublicDiscovery(zone: ResolvedLocation | undefined, search: s
 export function usePublicTournament(id: string) {
   const valid = uuid.test(id)
   const query = useQuery({
+    ...publicIdentityQuery,
     queryKey: [...publicTournamentKey, 'detail', id],
     enabled: valid,
     retry: (attempt, error) => !unavailable(error) && attempt < 1,

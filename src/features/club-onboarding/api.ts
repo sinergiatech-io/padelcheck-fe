@@ -40,7 +40,7 @@ export function createOnboardingApi(pub: Transport, authed: Transport) {
     verify: (sessionId: string, email: string, token: string) => pub.post('/onboarding/clubs/verify-email', { sessionId, email, token }, options),
     resumeBySession: (sessionId: string) => resume(sessions(sessionId), pub),
     resumeByBearer: () => resume('/onboarding/clubs/resume', authed),
-    tenant: (sessionId: string, name: string, location: LocationBody) => pub.post('/onboarding/clubs/tenant', { sessionId, club: { name: name.trim(), location } }, options),
+    tenant: (sessionId: string, name: string, location: LocationBody, termsVersion?: string) => pub.post('/onboarding/clubs/tenant', { sessionId, club: { name: name.trim(), location }, ...(termsVersion ? { termsVersion } : {}) }, options),
     /** `paymentMedium` only for PRO/ELITE (KAN-270). The response carries `transferInstructions` for a transfer. */
     plan: (sessionId: string, planCode: PlanCode, paymentMedium?: ChoosableMedium | null) =>
       pub.post<unknown>('/onboarding/clubs/plan', { sessionId, planCode, ...(planCode !== 'FREE' && paymentMedium ? { paymentMedium } : {}) }, options),

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
 import { ClubBottomNav } from '../category-policy/ClubBottomNav'
 import { useCatalog } from '../events/use-divisions'
+import { PlayerPrivacyFields } from '@/features/auth/components/PrivacyFields'
 import { candidateCategory, fullName, useDirectClubPlayer } from './use-direct-club-player'
 
 const field = 'h-14 w-full rounded-[8px] border border-[#929195] bg-[#fefefe] px-4 text-sm placeholder:text-[#605e64] focus-visible:outline-primary-500'
@@ -109,6 +110,9 @@ function DirectPlayer({ clubId, accountId, origin }: { clubId: string; accountId
                   {catalog.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
               </Field>
+              <PlayerPrivacyFields age={flow.draft.ageDeclaration} setAge={value => flow.update('ageDeclaration', value)}
+                requested={flow.draft.publicationRequested} setRequested={value => flow.update('publicationRequested', value)}
+                disabled={flow.saving} error={flow.errors.ageDeclaration} />
               {catalog.isError && <Button type="button" variant="secondary" onClick={() => void catalog.refetch()}>Reintentar carga de categorías</Button>}
               <Notice icon={draftNotice} title="Acceso pendiente de activación">El jugador quedará disponible para el club. Recibirá una invitación para activar su acceso.</Notice>
             </>}

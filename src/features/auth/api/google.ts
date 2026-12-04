@@ -1,3 +1,4 @@
+import type { AgeDeclaration } from '../components/PrivacyFields'
 import { apiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
 import { createApiClient } from '@/lib/http-client'
@@ -8,8 +9,8 @@ type Gender = 'MALE' | 'FEMALE'
 
 type ContinuationRequest =
   | { action: 'SEND_EMAIL_OWNERSHIP' | 'LINK_GOOGLE_ACCOUNT' }
-  | { action: 'SELECT_ACTIVITY'; activity: AccessActivity; gender?: Gender; baseCategoryId?: string }
-  | { action: 'COMPLETE_PLAYER_PROFILE'; gender?: Gender; baseCategoryId?: string }
+  | { action: 'SELECT_ACTIVITY'; activity: AccessActivity; gender?: Gender; baseCategoryId?: string; ageDeclaration?: Exclude<AgeDeclaration, "">; publicationRequested?: boolean; termsVersion?: string }
+  | { action: 'COMPLETE_PLAYER_PROFILE'; gender?: Gender; baseCategoryId?: string; ageDeclaration?: Exclude<AgeDeclaration, "">; publicationRequested?: boolean; termsVersion?: string }
 
 type ContinuationPurpose =
   | 'SELECT_ACTIVITY'
@@ -74,7 +75,7 @@ export function confirmGoogleEmail(token: string, signal?: AbortSignal) {
 
 type AddActivityRequest =
   | { activity: 'CLUB' }
-  | { activity: 'PLAYER'; gender: Gender; baseCategoryId: string }
+  | { activity: 'PLAYER'; gender: Gender; baseCategoryId: string; ageDeclaration?: Exclude<AgeDeclaration, "">; publicationRequested?: boolean; termsVersion?: string }
 
 export function addAccountActivity(request: AddActivityRequest, signal?: AbortSignal) {
   return apiClient.post<GoogleAuthResponse>('/auth/activities', request, { signal })

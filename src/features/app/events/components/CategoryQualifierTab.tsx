@@ -35,7 +35,7 @@ export function CategoryQualifierTab({ query, published, detailError, onRetry, g
 }) {
   const error = matchAccessDenied(detailError) ? detailError : (published ? query.error : null) ?? detailError
   const denied = matchAccessDenied(error)
-  const zones = published && !denied ? query.data ?? [] : []
+  const zones = published && !error ? query.data ?? [] : []
   const loading = published && query.isPending && !error
   const message = accessError(error) ?? (denied ? 'No podés consultar las zonas.'
     : error ? 'No pudimos actualizar las zonas.'

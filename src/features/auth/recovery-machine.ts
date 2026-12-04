@@ -1,3 +1,5 @@
+import type { AgeDeclaration } from './components/PrivacyFields'
+
 export type RecoveryPlatform = 'WEB' | 'ANDROID' | 'IOS'
 export type RecoveryPurpose = 'recovery' | 'invitation'
 export type PasswordAction = 'CREATE_PASSWORD' | 'RESET_PASSWORD'
@@ -5,7 +7,7 @@ export type RecoveryStage = 'request' | 'sent' | 'inspect' | 'inspectError' | 'p
 export type RecoveryFields = { email: string; password: string; confirmPassword: string }
 export type RecoveryState = {
   stage: RecoveryStage; busy: boolean; fields: RecoveryFields; errors: Partial<RecoveryFields>
-  notice: string | null; passwordAction?: PasswordAction; retryAt: number
+  notice: string | null; passwordAction?: PasswordAction; ageDeclaration?: AgeDeclaration; retryAt: number
 }
 export interface RecoveryTransport {
   post<T>(path: string, body: unknown, options?: { signal?: AbortSignal; timeoutMs?: number; cache?: RequestCache }): Promise<T>
@@ -44,7 +46,7 @@ export class RecoveryMachine {
     this.generation++; this.controller?.abort(); this.proof = ''
     this.update({ busy: false, fields: { email: '', password: '', confirmPassword: '' } })
   }
-  async run() {
+  async run(declarations?: { termsVersion: string; ageDeclaration?: AgeDeclaration; publicationRequested?: boolean }) {
     const { stage, fields, retryAt, busy } = this.state
     if (busy || this.now() < retryAt || !['request', 'inspect', 'inspectError', 'password', 'cleanup'].includes(stage)) return
     if (stage === 'request' || stage === 'password') {
@@ -66,13 +68,14 @@ export class RecoveryMachine {
         await this.transport.post(route + '/request', request, options)
         if (attempt === this.generation) this.update({ stage: 'sent', fields: { email: '', password: '', confirmPassword: '' } })
       } else if (stage === 'inspect' || stage === 'inspectError') {
-        const result = await this.transport.post<{ passwordAction?: PasswordAction }>(route + '/inspect', { token: this.proof }, options)
+        const result = await this.transport.post<{ passwordAction?: PasswordAction; ageDeclaration?: AgeDeclaration }>(route + '/inspect', { token: this.proof }, options)
         if (attempt !== this.generation) return
         if (result?.passwordAction !== 'CREATE_PASSWORD' && result?.passwordAction !== 'RESET_PASSWORD') throw new Error('Invalid capability')
-        this.update({ stage: 'password', passwordAction: result.passwordAction })
+        this.update({ stage: 'password', passwordAction: result.passwordAction, ageDeclaration: result.ageDeclaration })
       } else {
         if (stage === 'password') {
-          await this.transport.post(route + '/confirm', { token: this.proof, password: fields.password, confirmPassword: fields.confirmPassword }, options)
+          await this.transport.post(route + '/confirm', { token: this.proof, password: fields.password, confirmPassword: fields.confirmPassword,
+            ...(this.purpose === 'invitation' ? declarations : {}) }, options)
           if (attempt !== this.generation) return
           this.proof = ''
           this.update({ stage: 'cleanup', fields: { email: '', password: '', confirmPassword: '' } })

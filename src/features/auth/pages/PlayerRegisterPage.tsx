@@ -14,6 +14,7 @@ import eyeOn from '@/assets/auth/eye-on.svg?url'
 import chevron from '@/assets/auth/register-chevron.svg?url'
 import { RegistrationBanner as Banner, RegistrationShell as Shell } from '@/features/auth/components/RegistrationShell'
 
+import { PlayerPrivacyFields, TermsCheckbox } from '@/features/auth/components/PrivacyFields'
 const fieldClass = 'h-14 w-full rounded-[8px] border border-[#929195] bg-[#FEFEFE] px-4 text-sm font-medium leading-5 text-[#120F18] shadow-none placeholder:text-[#605E64] focus-visible:ring-2 focus-visible:ring-[#C9CF38]'
 
 export function PlayerRegisterPage() {
@@ -64,7 +65,7 @@ export function PlayerRegisterPage() {
       ;(invalid.find(field => !field.hasAttribute('disabled')) ?? invalid[0])?.focus()
     }))
   }}>
-    {heading('Creá tu cuenta de jugador', 'Completá tus datos y elegí tu categoría para empezar.')}
+    {heading('Creá tu cuenta de jugador', 'Completá los datos del jugador y elegí su categoría. Si iniciás el alta como persona adulta responsable, usá el correo de la cuenta que se va a verificar.')}
     <GoogleEntry intent="PLAYER" returnPath={returnUrl} disabled={busy} />
     {notice && <Banner title={notice} detail="Intentá de nuevo." />}
     <div className="flex flex-col gap-3">
@@ -86,8 +87,12 @@ export function PlayerRegisterPage() {
           {key === 'baseCategoryId' && catalogState === 'error' && <div role="status"><p className="text-sm text-[#AA3030]">No pudimos cargar las categorías.</p><button type="button" onClick={retryCatalog} className="min-h-11 text-sm underline">Reintentar</button></div>}
         </div>
       })}
+      <PlayerPrivacyFields age={draft.ageDeclaration} setAge={value => setField('ageDeclaration', value)}
+        requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
       <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
     </div>
+    <TermsCheckbox checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
+    {errors.termsAccepted && <p role="alert" className="text-sm text-[#AA3030]">{errors.termsAccepted}</p>}
     <p className="text-base leading-6 text-[#605E64]">Vas a necesitar verificar tu email para activar tu cuenta.</p>
     <div className="flex flex-col gap-2">{button(notice ? 'Reintentar' : 'Crear cuenta', () => {}, 'submit')}
       <div className="flex min-h-11 items-center justify-center gap-2 text-sm font-medium"><span className="text-[#605E64]">¿Ya tenés cuenta?</span><Link aria-disabled={busy} onClick={event => { if (busy) event.preventDefault() }} className={`flex min-h-11 items-center px-3 ${busy ? 'text-[#929195]' : ''}`} to={loginPath}>Iniciar sesión</Link></div>

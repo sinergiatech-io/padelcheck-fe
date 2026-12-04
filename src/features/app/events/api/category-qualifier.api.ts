@@ -1,3 +1,4 @@
+import { publicIdentityQuery } from '@/lib/public-identity-query'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import type { FixtureMatch, FixturePair, Standing } from '@/features/club/events/match-fixture'
@@ -17,11 +18,12 @@ export const categoryQualifierKey = (eventId: string, categoryId: string) =>
 export function useCategoryQualifier(eventId: string, categoryId: string, enabled: boolean, guest = false) {
   const { user } = useAuth()
   return useQuery({
+    ...publicIdentityQuery,
     queryKey: [...categoryQualifierKey(eventId, categoryId), guest ? 'public' : user?.userId],
     queryFn: enabled && (guest || user) && eventId && categoryId
       ? ({ signal }) => (guest ? publicApiClient : apiClient).get<QualifierZone[]>(
         '/public/events/' + encodeURIComponent(eventId) + '/divisions/' + encodeURIComponent(categoryId) + '/qualifier',
-        { signal, timeoutMs: 15000 },
+        { signal, timeoutMs: 15000, cache: 'no-store' },
       )
       : skipToken,
     retry: false,

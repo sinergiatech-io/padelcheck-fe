@@ -11,6 +11,11 @@ const links = [
   { to: ROUTES.login, label: 'Iniciar sesión' },
 ]
 
+const legalLinks = [
+  { to: '/condiciones-del-servicio', label: 'Condiciones del Servicio' },
+  { to: '/privacidad', label: 'Política de Privacidad' },
+]
+
 const focus = 'rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500'
 const gutters = 'px-4 md:px-8'
 
@@ -85,7 +90,7 @@ export function ResponsivePublicFooter() {
       </a>
       <nav aria-label="Enlaces del pie" className="mt-8">
         <ul className="space-y-1">
-          {links.map(({ to, label }) => (
+          {[...links, ...legalLinks].map(({ to, label }) => (
             <li key={to}>
               <a href={to} className={`flex min-h-6 items-center justify-between gap-4 text-sm font-medium hover:underline ${focus}`}>
                 {label}

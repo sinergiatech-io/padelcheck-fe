@@ -6,6 +6,7 @@ import inviteInfo from '@/assets/club-events/invite-info.svg'
 import pairPlayer from '@/assets/club-events/pair-selected-player.svg'
 import { Banner } from './division-ui'
 import type { EntryScope, PairPlayer } from './club-pair-registration'
+import { PlayerPrivacyFields } from '@/features/auth/components/PrivacyFields'
 import { ineligibilityDetail, invitationGenders, invitationLabels, useClubPlayerInvitation } from './club-player-invitation'
 
 const fields = ['firstName', 'lastName', 'email'] as const
@@ -89,6 +90,9 @@ export function CreatePlayerForm({ scope, divisionTitle, slot, teammateId, pendi
           </div>
           {errors[key] && <p role="alert" id={'club-invite-error-' + key} className="text-xs text-red-700">{errors[key]}</p>}
         </div>)}
+        <PlayerPrivacyFields age={draft.ageDeclaration} setAge={value => invite.setField('ageDeclaration', value)}
+          requested={draft.publicationRequested} setRequested={value => invite.setField('publicationRequested', value)}
+          disabled={busy} error={errors.ageDeclaration} />
         {catalog.isError && <Banner tone="error" title="No pudimos cargar las categorías">
           <button type="button" className="underline" onClick={() => void catalog.refetch()}>Reintentar</button>
         </Banner>}

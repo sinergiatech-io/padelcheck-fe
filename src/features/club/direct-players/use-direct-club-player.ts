@@ -1,3 +1,4 @@
+import type { AgeDeclaration } from '@/features/auth/components/PrivacyFields'
 import { useEffect, useRef, useState } from 'react'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, apiClient } from '@/lib/api-client'
@@ -13,13 +14,13 @@ interface Candidate {
   baseCategoryName: string | null
 }
 interface CandidatesPage { items: Candidate[]; page: number; totalPages: number }
-interface PlayerDraft { firstName: string; lastName: string; email: string; gender: Gender | ''; categoryId: string }
+interface PlayerDraft { firstName: string; lastName: string; email: string; gender: Gender | ''; categoryId: string; ageDeclaration: AgeDeclaration; publicationRequested: boolean }
 interface Result {
   outcome: 'CREATED' | 'EXISTING_PLAYER' | 'ACCOUNT_WITHOUT_PLAYER' | 'BLOCKED' | 'INELIGIBLE' | 'LINKED' | 'ALREADY_LINKED'
   player: Candidate | null
 }
 
-const draftInitial: PlayerDraft = { firstName: '', lastName: '', email: '', gender: '', categoryId: '' }
+const draftInitial: PlayerDraft = { firstName: '', lastName: '', email: '', gender: '', categoryId: '', ageDeclaration: '', publicationRequested: false }
 const options = { timeoutMs: 15000 }
 
 export function fullName(player: Candidate) {
@@ -73,6 +74,7 @@ export function useDirectClubPlayer(accountId: string, clubId: string, origin: s
   if (!draft.lastName.trim()) fields.lastName = 'Ingresá el apellido.'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) fields.email = 'Ingresá un email válido.'
   if (!draft.gender) fields.gender = 'Seleccioná una rama.'
+  if (!draft.ageDeclaration) fields.ageDeclaration = 'Seleccioná una opción.'
   if (!draft.categoryId) fields.categoryId = 'Seleccioná la categoría inicial.'
 
   function update<K extends keyof PlayerDraft>(field: K, value: PlayerDraft[K]) {

@@ -59,7 +59,7 @@ export function CategoryMatchesTab({ query, published, detailError, onRetry, gue
 }) {
   const error = published ? query.error : detailError
   const denied = matchAccessDenied(error)
-  const matches = published && !denied ? query.data : undefined
+  const matches = published && !error ? query.data : undefined
   const cards = matches ? categoryMatchCards(matches) : []
   if (published && query.isPending && !error) {
     return (

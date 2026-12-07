@@ -48,6 +48,9 @@ import {
   LegacyEventTabRedirect,
 } from '@/features/app/events/pages/EventCategoryTabPage'
 import { EventCategoryEnrollPage } from '@/features/app/events/pages/EventCategoryEnrollPage'
+import { PlayerPublicationPage } from '@/features/auth/PlayerPublicationPage'
+import { OwnerPlayerPublicationPage } from '@/features/owner/OwnerPlayerPublicationPage'
+import { PilotLegalPage } from '@/features/public/PilotLegalPage'
 import { OwnerBillingPage } from '@/features/owner/OwnerBillingPage'
 import { OwnerCatalogPage } from '@/features/owner/OwnerCatalogPage'
 import { OwnerGate } from '@/features/owner/OwnerGate'
@@ -201,6 +204,10 @@ const router = createBrowserRouter(createRoutesFromElements(
           <Route path="my-tournaments" element={<StartupReady><MyTournamentsPage /></StartupReady>} />
         </Route>
 
+        <Route path="/privacidad" element={<StartupReady><PilotLegalPage document="privacy" /></StartupReady>} />
+        <Route path="/condiciones-del-servicio" element={<StartupReady><PilotLegalPage document="terms" /></StartupReady>} />
+        <Route path="/autorizacion-publicacion" element={<StartupReady><PlayerPublicationPage /></StartupReady>} />
+        <Route path="/owner/player-publication" element={<OwnerGate><OwnerPlayerPublicationPage /></OwnerGate>} />
         <Route path="/owner" element={<OwnerGate><OwnerBillingPage /></OwnerGate>} />
         <Route path="/owner/catalog" element={<OwnerGate><OwnerCatalogPage /></OwnerGate>} />
         <Route path="/owner/notices" element={<OwnerGate><OwnerNoticesPage /></OwnerGate>} />

@@ -205,10 +205,10 @@ export class ClubOnboardingFlow {
     })
   }
 
-  async saveClub(name: string, location: SavedLocation) {
+  async saveClub(name: string, location: SavedLocation, termsVersion?: string) {
     await this.run('club', async () => {
       try {
-        await this.deps.api.tenant(this.sessionId, name, { countryCode: 'AR', provinceId: location.provinceId, localityId: location.localityId })
+        await this.deps.api.tenant(this.sessionId, name, { countryCode: 'AR', provinceId: location.provinceId, localityId: location.localityId }, termsVersion)
         this.set({
           club: { name: name.trim(), provinceId: location.provinceId, provinceName: location.provinceName, localityId: location.localityId, localityName: location.localityName },
           screen: 'plan',

@@ -1,3 +1,4 @@
+import { publicIdentityQuery } from '@/lib/public-identity-query'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/context/AuthContext'
 import type { FixtureMatch } from '@/features/club/events/match-fixture'
@@ -14,14 +15,15 @@ export function matchAccessDenied(error: unknown) {
 
 export function useCategoryMatches(eventId: string, categoryId: string, enabled: boolean, stageType?: FixtureMatch['stageType'], guest = false) {
   const { user } = useAuth()
-  const live = enabled && stageType === 'ELIMINATION'
+  const live = enabled
   return useQuery({
+    ...publicIdentityQuery,
     queryKey: ['player-category-matches', guest ? 'public' : user?.userId, eventId, categoryId, ...(stageType ? [stageType] : [])],
     queryFn: enabled && (guest || user) && eventId && categoryId
       ? ({ signal }) => (guest ? publicApiClient : apiClient).get<FixtureMatch[]>(
         '/public/events/' + encodeURIComponent(eventId) + '/divisions/' + encodeURIComponent(categoryId) + '/matches'
           + (stageType ? '?stageType=' + stageType : ''),
-        { signal, timeoutMs: 15000 },
+        { signal, timeoutMs: 15000, cache: 'no-store' },
       )
       : skipToken,
     retry: false,

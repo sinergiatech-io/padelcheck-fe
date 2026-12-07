@@ -1,12 +1,13 @@
+import type { AgeDeclaration } from '@/features/auth/components/PrivacyFields'
 import { useState } from 'react'
 import { apiClient, ApiError } from '@/lib/api-client'
 import type { EntryScope, PairPlayer } from './club-pair-registration'
 import { useCatalog } from './use-divisions'
 
-export type InvitationDraft = { firstName: string; lastName: string; email: string; gender: string; categoryId: string }
+export type InvitationDraft = { firstName: string; lastName: string; email: string; gender: string; categoryId: string; ageDeclaration: AgeDeclaration; publicationRequested: boolean }
 type Outcome = 'CREATED' | 'EXISTING_PLAYER' | 'ACCOUNT_WITHOUT_PLAYER' | 'BLOCKED' | 'INELIGIBLE'
 type Result = { outcome: Outcome; player: PairPlayer | null; reason: string | null }
-const empty: InvitationDraft = { firstName: '', lastName: '', email: '', gender: '', categoryId: '' }
+const empty: InvitationDraft = { firstName: '', lastName: '', email: '', gender: '', categoryId: '', ageDeclaration: '', publicationRequested: false }
 
 export const invitationLabels = {
   firstName: 'Nombre', lastName: 'Apellido', email: 'Email', gender: 'Sexo / rama', categoryId: 'Categoría base inicial',
@@ -26,12 +27,12 @@ export function useClubPlayerInvitation(scope: EntryScope, teammateId: string | 
   pending: { current: boolean }, done: (player: PairPlayer, created: boolean) => void) {
   const catalog = useCatalog()
   const [draft, setDraft] = useState(empty)
-  const [errors, setErrors] = useState<Partial<InvitationDraft>>({})
+  const [errors, setErrors] = useState<Partial<Record<keyof InvitationDraft, string>>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<Result | null>(null)
 
-  function setField(key: keyof InvitationDraft, value: string) {
+  function setField<K extends keyof InvitationDraft>(key: K, value: InvitationDraft[K]) {
     if (pending.current) return
     setDraft(previous => ({ ...previous, [key]: value }))
     setErrors(previous => ({ ...previous, [key]: undefined }))
@@ -42,11 +43,12 @@ export function useClubPlayerInvitation(scope: EntryScope, teammateId: string | 
   async function submit() {
     if (pending.current || !catalog.data) return
     const input = { ...draft, firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), email: draft.email.trim() }
-    const invalid: Partial<InvitationDraft> = {}
+    const invalid: Partial<Record<keyof InvitationDraft, string>> = {}
     for (const key of Object.keys(invitationLabels) as (keyof InvitationDraft)[]) {
       if (!input[key]) invalid[key] = 'Campo obligatorio.'
     }
     if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) invalid.email = 'Ingresá un email válido.'
+    if (!input.ageDeclaration) invalid.ageDeclaration = 'Seleccioná una opción.'
     setErrors(invalid)
     if (Object.keys(invalid).length) return
 

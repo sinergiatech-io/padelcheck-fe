@@ -3,6 +3,8 @@ import { ROUTES } from '@/lib/constants'
 import { APP_NAME } from '@/lib/constants'
 
 const footerLinks = [
+  { to: '/condiciones-del-servicio', label: 'Condiciones del Servicio' },
+  { to: '/privacidad', label: 'Política de Privacidad' },
   { to: ROUTES.home, label: 'Inicio' },
   { to: ROUTES.pricing, label: 'Planes' },
   { to: ROUTES.faq, label: 'FAQ' },

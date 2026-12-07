@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -31,14 +31,18 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
   age: AgeDeclaration; setAge: (value: AgeDeclaration) => void; self?: boolean
   requested: boolean; setRequested: (value: boolean) => void; disabled?: boolean; error?: string
 }) {
-  return <div className="grid gap-2">
+  const [portalContainer, setPortalContainer] = useState<HTMLDialogElement | null>(null)
+  const setContainer = useCallback((node: HTMLDivElement | null) => {
+    setPortalContainer(node?.closest('dialog') ?? null)
+  }, [])
+  return <div ref={setContainer} className="grid gap-2">
     <span className="text-sm font-medium">¿El jugador tiene menos de 18 años?</span>
     <Select value={age} onValueChange={value => { setAge(value as AgeDeclaration); setRequested(false) }} disabled={disabled}>
       <SelectTrigger aria-label="¿El jugador tiene menos de 18 años?" aria-invalid={!!error} aria-required="true"
         className="h-14 rounded-lg border-[#929195] bg-white px-4">
         <SelectValue placeholder="Seleccioná una opción" />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent portalContainer={portalContainer}>
         <SelectItem value="MINOR">Sí</SelectItem><SelectItem value="ADULT">No</SelectItem><SelectItem value="UNKNOWN">No sé</SelectItem>
       </SelectContent>
     </Select>

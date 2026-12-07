@@ -6,7 +6,7 @@ import { OwnerNotice, OwnerShell } from './OwnerShell'
 
 const endpoint = '/owner/player-publication'
 type PlayerReview = {
-  playerId: string; firstName: string; lastName: string; ageDeclaration: 'MINOR' | 'UNKNOWN' | null;
+  playerId: string; firstName: string; lastName: string; ageDeclaration: 'ADULT' | 'MINOR' | 'UNKNOWN' | null;
   alias: string | null; pending: boolean; published: boolean
 }
 
@@ -64,7 +64,7 @@ function Review({ item }: { item: PlayerReview }) {
   }
   return <section className="grid gap-4 rounded-lg border bg-white p-4">
     <h2 className="font-semibold">{item.firstName} {item.lastName}</h2>
-    <p className="text-sm">{published ? 'Autorización vigente' : item.ageDeclaration !== 'MINOR' ? 'Edad pendiente de confirmar' : item.pending ? 'Autorización pendiente' : 'Sin autorización vigente'}</p>
+    <p className="text-sm">{published ? 'Autorización vigente' : item.pending ? 'Autorización pendiente' : 'Sin autorización vigente'}</p>
     <form className="grid gap-2" onSubmit={event => {
       event.preventDefault()
       void perform(async () => { await apiClient.put(url + '/alias', { value: alias }) }, 'Alias guardado.')

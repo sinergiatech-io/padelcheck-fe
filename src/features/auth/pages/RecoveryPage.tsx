@@ -1,7 +1,7 @@
 import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PlayerPrivacyFields, TermsCheckbox, TERMS_VERSION, type AgeDeclaration } from '../components/PrivacyFields'
+import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, TERMS_VERSION, type AgeDeclaration } from '../components/PrivacyFields'
 import { useRecovery } from '../use-recovery'
 import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
@@ -29,7 +29,8 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   const [age, setAge] = useState<AgeDeclaration>('')
   const [requested, setRequested] = useState(false)
   const [ageError, setAgeError] = useState(false)
-  const askAge = invitation && state.stage === 'password' && (!state.ageDeclaration || state.ageDeclaration === 'UNKNOWN')
+  const activatesInvitation = invitation && state.stage === 'password'
+  const askAge = activatesInvitation && state.ageDeclaration !== 'MINOR'
   const [accepted, setAccepted] = useState(false)
   const [termsError, setTermsError] = useState(false)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
@@ -53,7 +54,9 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
     if (askAge && !age) setAgeError(true)
     if (invitation && state.stage === 'password' && !accepted) setTermsError(true)
     if ((askAge && !age) || (invitation && state.stage === 'password' && !accepted)) return
-    await machine.run(accepted ? { termsVersion: TERMS_VERSION, ageDeclaration: age || undefined, publicationRequested: requested } : undefined)
+    await machine.run(activatesInvitation ? {
+      termsVersion: TERMS_VERSION, ageDeclaration: askAge ? age : 'MINOR', publicationRequested: requested,
+    } : undefined)
     document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
@@ -78,8 +81,9 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
               {state.errors[key] && <p role="alert" className="recovery-error" id={`${key}-error`}>{state.errors[key]}</p>}
             </div>
           })}
-          {askAge && <PlayerPrivacyFields age={age} setAge={setAge} requested={requested} setRequested={setRequested}
+          {askAge && <PlayerPrivacyFields self age={age} setAge={setAge} requested={requested} setRequested={setRequested}
             disabled={state.busy} error={ageError && !age ? 'Seleccioná una opción.' : undefined} />}
+          {activatesInvitation && !askAge && <PlayerPublicationChoice age="MINOR" requested={requested} setRequested={setRequested} disabled={state.busy} />}
           {invitation && state.stage === 'password' && <TermsCheckbox checked={accepted} onChange={setAccepted} disabled={state.busy} />}
           {invitation && state.stage === 'password' && termsError && !accepted && <p role="alert">Aceptá las Condiciones del Servicio para continuar.</p>}
           {copy.help && <p id="password-help">{copy.help}</p>}

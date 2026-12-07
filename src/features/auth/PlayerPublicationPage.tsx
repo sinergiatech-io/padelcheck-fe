@@ -61,7 +61,9 @@ export function PlayerPublicationPage() {
     {decision && !finished && <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void submit() }}>
       {decision.authorized
         ? <p role="status">La autorización está vigente. Podés volver a este enlace para retirarla.</p>
-        : <ConsentCheckbox checked={accepted} onChange={setAccepted} disabled={busy}>{decision.text}</ConsentCheckbox>}
+        : <ConsentCheckbox checked={accepted} onChange={setAccepted} disabled={busy}>
+            <span className="whitespace-pre-line">{decision.text}</span>
+          </ConsentCheckbox>}
       <Button type="submit" disabled={busy || (!decision.authorized && !accepted)}>
         {decision.authorized ? 'Retirar autorización' : 'Confirmar autorización'}
       </Button>

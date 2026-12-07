@@ -115,7 +115,11 @@ export class ClubOnboardingFlow {
         ? { sessionId: this.googleSessionId, email: "" } : persisted
       if (!stored) { this.set({ screen: 'account' }); return }
       this.set({ session: stored })
-      try { this.apply(await this.deps.api.resumeBySession(stored.sessionId)) }
+      try {
+        const resume = await this.deps.api.resumeBySession(stored.sessionId)
+        if (resume.step === 'DONE') this.forget()
+        else this.apply(resume)
+      }
       catch (error) {
         if (failureOf(error) === 'not-found') this.forget()
         else this.set({ screen: 'resume-error' })
@@ -310,6 +314,7 @@ export class ClubOnboardingFlow {
           resume = await this.deps.api.resumeBySession(this.sessionId)
           completedPlan = activatedPlan(resume)
         } catch { /* Use the plan returned at completion. */ }
+        clearSession(this.deps.store)
         this.set({
           resume, screen: 'done', completedClubId: completion?.clubId,
           completedPlan,

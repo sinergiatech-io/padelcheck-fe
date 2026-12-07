@@ -86,6 +86,7 @@ test('FREE flow: account, email, club, plan, venue and done, without checkout an
   assert.deepEqual(t.opened, [])
   await t.flow.completeVenue({ name: ' Sede Norte ', location: { countryCode: 'AR', provinceId: '82', localityId: '82084270' } }, [' Cancha 1 ', 'Cancha 2'])
   assert.equal(t.screen(), 'done')
+  assert.equal(t.store.data[SESSION_KEY], undefined, 'completion clears the persisted session before leaving the summary')
   assert.deepEqual(t.calls('/onboarding/clubs/complete')[0].body, {
     sessionId: SID, venues: [{ name: 'Sede Norte', location: { countryCode: 'AR', provinceId: '82', localityId: '82084270' } }],
     courts: [{ name: 'Cancha 1', venueIndex: 0 }, { name: 'Cancha 2', venueIndex: 0 }],
@@ -110,7 +111,6 @@ test('resume decides the screen for every step and never needs a password', asyn
     [resumeBody({ step: 'PLAN', selectedPlanCode: 'PRO', paymentStatus: 'APPLIED', subscriptionPlanCode: 'PRO', subscriptionStatus: 'ACTIVE' }), 'payment-active'],
     [resumeBody({ step: 'PLAN', selectedPlanCode: 'ELITE', subscriptionPlanCode: 'ELITE', subscriptionStatus: 'ACTIVE' }), 'payment-active'],
     [resumeBody({ step: 'VENUE', club: savedClub, selectedPlanCode: 'FREE', subscriptionPlanCode: 'FREE', subscriptionStatus: 'ACTIVE' }), 'venue'],
-    [resumeBody({ step: 'DONE' }), 'done'],
   ]
   for (const [body, expected] of cases) {
     const server = fakeServer(); server.resume = body
@@ -122,6 +122,18 @@ test('resume decides the screen for every step and never needs a password', asyn
   // FREE selected with an ACTIVE FREE subscription is not a paid-plan activation.
   assert.equal(paymentScreen(parseResume(resumeBody({ step: 'PLAN', selectedPlanCode: 'FREE', subscriptionPlanCode: 'FREE', subscriptionStatus: 'ACTIVE' }))), null)
   assert.equal(screenFromResume(parseResume(resumeBody({ step: 'CLUB', club: savedClub, emailVerified: true }))), 'club')
+})
+
+test('a previously completed stored registration starts a new registration', async () => {
+  const server = fakeServer(); server.resume = resumeBody({ step: 'DONE', selectedPlanCode: 'PRO', subscriptionPlanCode: 'PRO', subscriptionStatus: 'ACTIVE' })
+  const store = memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: SID, email: 'x@y.com' }) })
+  const t = setup({ server, store })
+  await t.flow.init({ bearer: false })
+  assert.equal(t.screen(), 'account')
+  assert.equal(store.data[SESSION_KEY], undefined)
+  assert.equal(t.flow.state.resume, null)
+  await t.flow.start(account)
+  assert.equal(t.screen(), 'verify-pending')
 })
 
 test('saved club comes from the resume with names for the preloaded selectors', () => {

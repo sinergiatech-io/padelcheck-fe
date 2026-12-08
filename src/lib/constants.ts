@@ -7,6 +7,7 @@ export const ROUTES = {
   designSystem: '/design-system',
   pricing: '/pricing',
   faq: '/faq',
+  publicTournaments: '/tournaments',
   login: '/login',
   authContinue: '/auth/continue',
   register: '/register',

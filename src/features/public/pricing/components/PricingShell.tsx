@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import logo from '@/assets/auth/logo.png'
 import { ROUTES } from '@/lib/constants'
+import { PublicHeader } from '@/features/public/shared/components/PublicHeader'
+import { PublicFooter } from '@/features/public/shared/components/PublicFooter'
 import { CloseIcon, MenuIcon } from './PricingIcons'
 import { focusRing } from './styles'
 
@@ -140,9 +142,11 @@ export function PricingFooter() {
 export function PricingShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#120F18] font-sans text-[#FAFAEB]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <PricingHeader />
+      <div className="lg:hidden"><PricingHeader /></div>
+      <div className="hidden lg:block"><PublicHeader /></div>
       <main className="flex-1">{children}</main>
-      <PricingFooter />
+      <div className="lg:hidden"><PricingFooter /></div>
+      <div className="hidden lg:block"><PublicFooter /></div>
     </div>
   )
 }

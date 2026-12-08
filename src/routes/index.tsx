@@ -133,7 +133,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/club/settings/venues/*" element={<ProtectedRoute><StartupReady><ClubVenuesPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings/categories" element={<ProtectedRoute><StartupReady><CategoryPolicyPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/players/:playerId" element={<ProtectedRoute><StartupReady><ClubPlayerProfilePage /></StartupReady></ProtectedRoute>} />
-        <Route path="/tournaments" element={<StartupReady><PublicEventsPage /></StartupReady>} />
+        <Route path={ROUTES.publicTournaments} element={<StartupReady><PublicEventsPage /></StartupReady>} />
         <Route path="/tournaments/:eventId/divisions/:divisionId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
         <Route path="/tournaments/:eventId" element={<StartupReady><PublicTournamentPage /></StartupReady>} />
         <Route path="/clubs/:clubId/public" element={<StartupReady><ClubPublicProfilePage /></StartupReady>} />

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { divisionsKey } from './use-divisions'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { SectionLoading } from '@/components/ui/loading-spinner'
 import { useAuth } from '@/context/AuthContext'
 import { useModalDialog } from '@/lib/modal-dialog'
 import { PlayerPersonIcon } from '@/components/icons/PlayerPersonIcon'
@@ -129,7 +130,7 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
     {canCountPayments && <p className="text-xs font-medium text-[#605e64]" aria-live="polite">
       Jugadores confirmados · {paid} {paid === 1 ? 'pago' : 'pagos'} · {unpaid} {unpaid === 1 ? 'impago' : 'impagos'}
     </p>}
-    {entries.isPending && <p role="status" className="text-sm">Cargando inscripciones…</p>}
+    {entries.isPending && <SectionLoading label="Cargando inscripciones…" />}
     {entries.isError && <Banner tone="error" title="No pudimos cargar las inscripciones">
       <button type="button" className="underline" onClick={() => void entries.refetch()}>Reintentar</button>
     </Banner>}

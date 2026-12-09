@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { SectionLoading } from '@/components/ui/loading-spinner'
 import { CategoryPicker } from '@/features/app/events/components/CategorySelector'
 import { CategoryTabBar } from '@/features/app/events/components/CategoryTabs'
 import { CATEGORY_TAB_LABELS } from '@/features/app/events/category-routes'
@@ -84,6 +85,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
     show: data.show,
   }
   const denied = data.denied || fixtureReadDenied(data.standings.error)
+  const categoryLoading = mobile && data.divisions.isPending
   const playedZones = data.zones.filter(zone => zone.matches.some(zoneHasStarted))
   const availableZones = data.zones.filter(zone => zone.pairs.size > 0 && !playedZones.includes(zone))
   const knockoutResolved = data.matches.some(match => match.stageType === 'ELIMINATION' && (match.homePair || match.awayPair))
@@ -125,7 +127,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
           </button>
       })}
     </nav></>}
-    {mobile && data.divisions.isPending && <p role="status">Cargando categoría…</p>}
+    {categoryLoading && !denied && <SectionLoading label="Cargando categoría…" />}
     {mobile && data.divisions.isError && !denied &&
       <Retry retry={() => void data.divisions.refetch()}>No pudimos cargar la categoría.</Retry>}
     {mobile && data.divisions.isSuccess && !division && !denied && <p role="alert">No encontramos la categoría.</p>}
@@ -134,7 +136,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
       : mobile && !generated ? division &&
         <p className="rounded-2xl border border-divider bg-surface p-4 text-sm text-[#605e64]">{unavailable[tab]}</p>
       : <>
-      {data.fixture.isPending && <p role="status">Cargando {CATEGORY_TAB_LABELS[tab].toLowerCase()}…</p>}
+      {!categoryLoading && data.fixture.isPending && <SectionLoading label={`Cargando ${CATEGORY_TAB_LABELS[tab].toLowerCase()}…`} />}
       {(data.fixture.isError || data.divisions.isError) &&
         <Retry retry={() => void data.refresh()}>No pudimos cargar {tab === 'clasificatoria' ? 'las zonas' : tab === 'cuadros' ? 'los cruces' : 'el fixture'}.</Retry>}
       {tab === 'partidos' && data.fixture.isSuccess && data.matches.length === 0 && <p className="text-sm text-[#605e64]">Todavía no hay partidos.</p>}
@@ -157,7 +159,8 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
         </div>}
       </section>}
       {tab === 'clasificatoria' && <>
-        {data.zones.length > 0 && data.standings.isPending && <p role="status">Cargando zonas…</p>}
+        {!categoryLoading && !data.fixture.isPending && data.zones.length > 0 && data.standings.isPending &&
+          <SectionLoading label="Cargando zonas…" />}
         {data.standings.isError && <Retry retry={() => void data.refresh()}>No pudimos actualizar las zonas.</Retry>}
         {data.fixture.isSuccess && data.zones.length === 0 && <p>{unavailable.clasificatoria}</p>}
         {division && data.fixture.isSuccess && data.zones.length > 0 && <div className="flex flex-wrap items-center gap-2">

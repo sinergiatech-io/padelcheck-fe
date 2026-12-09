@@ -23,7 +23,7 @@ import { Retry, Shell } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
-  actionLabel, actionsFor, bracketLayout, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
+  actionLabel, actionsFor, bracketLayout, bracketPairNames, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
   standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
@@ -217,7 +217,7 @@ function MatchCard({ match, phase, compact, open, canWrite, manual, show }: Matc
     {phase && <p className="mb-2 text-xs font-medium text-[#687284]">{phase}</p>}
     {compact ? participants.map((pair, index) => <div key={index} className="flex min-h-14 border-b border-[#929195]">
       <span className={'flex min-w-0 flex-1 flex-col justify-center p-2 font-medium ' + (result && result.winnerPairId === pair?.id ? 'text-[#787d10]' : '')}>
-        {pairNames(pair).map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
+        {bracketPairNames(match, index === 0 ? 'home' : 'away').map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
       </span>
       {[0, 1, 2].map(setIndex => {
         const set = result?.sets[setIndex]

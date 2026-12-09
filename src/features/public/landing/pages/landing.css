@@ -28,11 +28,13 @@
 }
 
 .landing-hero-photo {
+  --landing-hero-image: url('@/assets/landing/hero.jpg');
+
   position: absolute;
   z-index: -1;
   inset: 0;
   background: linear-gradient(180deg, #120f18 27%, rgb(18 15 24 / 86%) 40%, transparent 51%),
-    url('@/assets/landing/hero-mobile.webp') center bottom / min(100%, 480px) auto no-repeat;
+    var(--landing-hero-image) center bottom / min(100%, 480px) auto no-repeat;
 }
 
 .landing-hero-content {
@@ -201,7 +203,7 @@
   .landing-hero { min-height: 590px; display: grid; align-items: center; }
   .landing-hero-photo {
     background: linear-gradient(90deg, #120f18 26%, rgb(18 15 24 / 72%) 47%, transparent 75%),
-      url('@/assets/landing/hero-mobile.webp') right center / auto 100% no-repeat;
+      var(--landing-hero-image) right center / auto 100% no-repeat;
   }
   .landing-hero-content > div { width: 53%; }
   .landing-club-cta { width: auto; }
@@ -219,7 +221,7 @@
     width: clamp(632px, calc(59.13vw + 26.46px), 878px);
     background: linear-gradient(180deg, rgb(18 15 24 / 72%), rgb(18 15 24 / 30%) 7%, transparent 24%),
       linear-gradient(90deg, #120f18, rgb(18 15 24 / 98%) 13%, rgb(18 15 24 / 74%) 29%, rgb(18 15 24 / 27%) 45%, transparent 57%),
-      url('@/assets/landing/hero.jpg') center calc(50% - clamp(46px, calc(9.98vw - 56.2px), 87.5px)) / 100% auto no-repeat;
+      var(--landing-hero-image) center calc(50% - clamp(46px, calc(9.98vw - 56.2px), 87.5px)) / 100% auto no-repeat;
   }
   .landing-hero-content > div { max-width: clamp(480px, calc(53.37vw - 66.5px), 702px); }
   .landing-hero h1 {

@@ -23,6 +23,7 @@ import { CategoryQualifierTab } from '@/features/app/events/components/CategoryQ
 import { CategoryBracketsTab } from '@/features/app/events/components/CategoryBracketsTab'
 import { useCategoryMatches } from '@/features/app/events/api/category-matches.api'
 import { useCategoryQualifier } from '@/features/app/events/api/category-qualifier.api'
+import { hasPendingQualifierLabels } from '@/features/club/events/match-fixture'
 import { clubPublicPath, playerName, tournamentPath, usePublicDiscovery, usePublicTournament, type PublicDivision, type PublicTournament } from './api'
 import { registrationWindowLabel, tournamentCard, profileTournamentGroups, venueName, zoneKey, competitionTabs, type CompetitionTab } from './display'
 
@@ -137,8 +138,9 @@ export function PublicEventsPage() {
 function Division({ eventId, division, competition }: { eventId: string; division: PublicDivision; competition: boolean }) {
   const [tab, setTab] = useState<CompetitionTab>(competition ? 'partidos' : 'inscripciones')
   const matches = useCategoryMatches(eventId, division.id, competition && tab === 'partidos', undefined, true)
-  const qualifier = useCategoryQualifier(eventId, division.id, competition && tab === 'clasificatoria', true)
   const bracket = useCategoryMatches(eventId, division.id, competition && tab === 'cuadros', 'ELIMINATION', true)
+  const qualifier = useCategoryQualifier(eventId, division.id, competition
+    && (tab === 'clasificatoria' || (tab === 'cuadros' && hasPendingQualifierLabels(bracket.data))), true)
   return <div className="grid gap-3">
     <div className="-mx-4 -mt-4 flex overflow-x-auto border-b border-[#b6b5b7] bg-white" aria-label="Consultar categoría">
       {(competition ? competitionTabs : ['inscripciones'] as const).map(key => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}
@@ -161,7 +163,8 @@ function Division({ eventId, division, competition }: { eventId: string; divisio
     </>}
     {tab === 'partidos' && <CategoryMatchesTab query={matches} published guest detailError={null} onRetry={() => void matches.refetch()} />}
     {tab === 'clasificatoria' && <CategoryQualifierTab query={qualifier} published guest detailError={null} onRetry={() => void qualifier.refetch()} />}
-    {tab === 'cuadros' && <CategoryBracketsTab query={bracket} published guest detailError={null} onRetry={() => void bracket.refetch()} />}
+    {tab === 'cuadros' && <CategoryBracketsTab query={bracket} published guest detailError={null}
+      qualifierZones={qualifier.isSuccess ? qualifier.data : undefined} onRetry={() => void bracket.refetch()} />}
   </div>
 }
 

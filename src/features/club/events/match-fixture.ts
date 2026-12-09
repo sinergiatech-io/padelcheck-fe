@@ -31,6 +31,7 @@ export type FixtureMatch = {
 export type Standing = {
   pairId: string; rankPosition: number; played: number; won: number; lost: number
   setsFor: number; setsAgainst: number; gamesFor: number; gamesAgainst: number
+  qualified?: boolean
 }
 
 export type ZonePairSelection = { zoneId: string; pairId: string }
@@ -67,11 +68,65 @@ export function pairNames(pair: FixturePair | null) {
   return pair ? [pair.player1, pair.player2].map(player => [player.firstName, player.lastName].filter(Boolean).join(' ')) : ['A confirmar']
 }
 
-export function bracketPairNames(match: FixtureMatch, side: 'home' | 'away') {
+export type QualifierPairs = ReadonlyMap<string, FixturePair>
+
+function pendingQualifierLabel(match: FixtureMatch, side: 'home' | 'away') {
+  if (match.stageType !== 'ELIMINATION' || match.roundNumber !== 1) return null
+  return side === 'home'
+    ? match.homePair ? null : match.homeQualifierLabel
+    : match.awayPair ? null : match.awayQualifierLabel
+}
+
+export function hasPendingQualifierLabels(matches: FixtureMatch[] = []) {
+  return matches.some(match => pendingQualifierLabel(match, 'home') || pendingQualifierLabel(match, 'away'))
+}
+
+export function bracketPairNames(match: FixtureMatch, side: 'home' | 'away', qualifiers?: QualifierPairs) {
   const pair = side === 'home' ? match.homePair : match.awayPair
-  const qualifier = side === 'home' ? match.homeQualifierLabel : match.awayQualifierLabel
-  return !pair && qualifier && match.stageType === 'ELIMINATION' && match.roundNumber === 1
-    ? [qualifier] : pairNames(pair)
+  const label = pendingQualifierLabel(match, side)
+  if (!label) return pairNames(pair)
+  const qualifiedPair = qualifiers?.get(label)
+  return qualifiedPair ? pairNames(qualifiedPair) : [label]
+}
+
+type ZoneResults = { number: number; matches: FixtureMatch[]; standings?: Standing[] }
+
+function zoneLetters(number: number) {
+  let letters = ''
+  for (let n = number; n > 0; n = Math.floor((n - 1) / 26)) {
+    letters = String.fromCharCode(65 + (n - 1) % 26) + letters
+  }
+  return letters
+}
+
+/** Preview names only. Never put these pairs in the official match or enable match actions. */
+export function completedZoneQualifiers(zones: ZoneResults[]): QualifierPairs {
+  const qualifiers = new Map<string, FixturePair>()
+  for (const { number, matches, standings } of zones) {
+    const count = matches.length
+    if (!Number.isSafeInteger(number) || number < 1 || (count !== 3 && count !== 4)
+        || standings?.length !== count || !standings.every(row => row.played === 2)) continue
+    const pairs = new Map<string, FixturePair>()
+    const complete = matches.every(match => {
+      if (match.stageType !== 'GROUP_STAGE' || (match.status !== 'FINISHED' && match.status !== 'WALKOVER')
+          || (match.result?.status !== 'RESULT_RECORDED' && match.result?.status !== 'RESULT_CORRECTED')
+          || !match.homePair || !match.awayPair) return false
+      pairs.set(match.homePair.id, match.homePair)
+      pairs.set(match.awayPair.id, match.awayPair)
+      return true
+    })
+    const qualified = standings.filter(row => row.qualified === true).sort((a, b) => a.rankPosition - b.rankPosition)
+    if (!complete || pairs.size !== count || qualified.length !== count - 1
+        || standings.some(row => !pairs.has(row.pairId))
+        || qualified.some((row, index) => row.rankPosition !== index + 1)) continue
+
+    const letters = zoneLetters(number)
+    for (const row of qualified) {
+      const pair = pairs.get(row.pairId)
+      if (pair) qualifiers.set(row.rankPosition + letters, pair)
+    }
+  }
+  return qualifiers
 }
 
 export function pairLabel(pair: FixturePair | null) {

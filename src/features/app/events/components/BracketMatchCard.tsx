@@ -1,12 +1,12 @@
 import calendar from '@/assets/category-matches/calendar.svg'
 import clock from '@/assets/category-matches/clock.svg'
 import pin from '@/assets/category-matches/pin.svg'
-import type { FixtureMatch } from '@/features/club/events/match-fixture'
+import type { FixtureMatch, QualifierPairs } from '@/features/club/events/match-fixture'
 import { bracketMatchCard } from '../category-bracket'
 import { BRACKET_CARD_HEIGHT, BRACKET_CARD_WIDTH, BRACKET_SCORE_ROW_HEIGHT } from './bracket-layout.constants'
 
-export function BracketMatchCard({ match, guest }: { match: FixtureMatch; guest?: boolean }) {
-  const { rows, schedule, location, status } = bracketMatchCard(match)
+export function BracketMatchCard({ match, guest, qualifiers }: { match: FixtureMatch; guest?: boolean; qualifiers?: QualifierPairs }) {
+  const { rows, schedule, location, status } = bracketMatchCard(match, qualifiers)
   return (
     <article className="overflow-hidden rounded-2xl border border-[#676767] bg-surface" style={{ width: BRACKET_CARD_WIDTH, height: BRACKET_CARD_HEIGHT }}>
       {rows.map(row => (

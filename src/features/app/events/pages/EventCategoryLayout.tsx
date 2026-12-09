@@ -1,5 +1,6 @@
 import { Link, Outlet, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { hasPendingQualifierLabels } from '@/features/club/events/match-fixture'
 import { StartupReady } from '@/features/startup/StartupReady'
 import { hasPublishedMatches, useCategoryMatches } from '../api/category-matches.api'
 import { useCategoryQualifier } from '../api/category-qualifier.api'
@@ -35,8 +36,9 @@ export function EventCategoryLayout() {
   const permission = accessError(query.error)
   const unavailable = isEventUnavailable(query.error)
   const publishedResults = publishedMatches && !permission && !unavailable
-  const qualifier = useCategoryQualifier(eventId, categoryId, qualifierTab && !!category && publishedResults)
   const bracket = useCategoryMatches(eventId, categoryId, bracketsTab && !!category && publishedResults, 'ELIMINATION')
+  const qualifier = useCategoryQualifier(eventId, categoryId, !!category && publishedResults
+    && (qualifierTab || (bracketsTab && hasPendingQualifierLabels(bracket.data))))
 
   if (!event && (query.isPending || query.isFetching)) return <StartupReady><EventDetailSkeleton /></StartupReady>
   if (!event) return (
@@ -100,6 +102,7 @@ export function EventCategoryLayout() {
             <StartupReady>
               <CategoryBracketsTab
                 query={bracket}
+                qualifierZones={qualifier.isSuccess ? qualifier.data : undefined}
                 published={publishedResults}
                 detailError={query.error}
                 onRetry={() => {

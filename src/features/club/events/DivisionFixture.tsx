@@ -23,8 +23,8 @@ import { Retry, Shell } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
-  actionLabel, actionsFor, bracketLayout, bracketPairNames, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
-  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation,
+  actionLabel, actionsFor, bracketLayout, bracketPairNames, completedZoneQualifiers, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
+  standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation, type QualifierPairs,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
 import { PairSwapDialog } from './PairSwapDialog'
@@ -45,6 +45,7 @@ type MatchCardProps = {
   match: FixtureMatch
   phase?: string
   compact?: boolean
+  qualifiers?: QualifierPairs
   open: boolean
   canWrite: boolean
   manual: boolean
@@ -70,6 +71,10 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   const visible = onlyUnscheduled && (initiallyUnscheduled || unscheduled.length) ? unscheduled : data.matches
   const rounds = roundsFor(data.matches)
   const layout = tab === 'cuadros' ? bracketLayout(rounds) : null
+  const standingsByZone = data.standings.isSuccess ? data.standings.data : undefined
+  const qualifiers = layout && standingsByZone ? completedZoneQualifiers(data.zones.map(zone => ({
+    number: zone.number, matches: zone.matches, standings: standingsByZone[zone.id],
+  }))) : undefined
   const roundsByNumber = new Map(rounds.map(round => [round.number, round.name]))
   const zonesById = new Map(data.zones.map(zone => [zone.id, zone.name]))
   const card = {
@@ -185,7 +190,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
               <h3 className="mb-6 text-center font-semibold text-[#787d10]">{round.name}</h3>
               <div className="relative" style={{ height: layout.height }}>
                 {round.matches.map(({ match, top }) => <div key={match.id} className="absolute inset-x-0" style={{ top }}>
-                  <MatchCard match={match} {...card} compact />
+                  <MatchCard match={match} {...card} compact qualifiers={qualifiers} />
                 </div>)}
                 {round.connectors.length > 0 && <svg aria-hidden width={40} height={layout.height} className="pointer-events-none absolute left-full top-0" fill="none">
                   {round.connectors.map(path => <path key={path} d={path} stroke="#676767" />)}
@@ -203,7 +208,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   </Shell>
 }
 
-function MatchCard({ match, phase, compact, open, canWrite, manual, show }: MatchCardProps) {
+function MatchCard({ match, phase, compact, qualifiers, open, canWrite, manual, show }: MatchCardProps) {
   const actions = actionsFor(match, canWrite, open, manual)
   const [primary, ...secondary] = actions
   const when = match.scheduledStartAt ? scheduleLabel(match.scheduledStartAt) : null
@@ -217,7 +222,7 @@ function MatchCard({ match, phase, compact, open, canWrite, manual, show }: Matc
     {phase && <p className="mb-2 text-xs font-medium text-[#687284]">{phase}</p>}
     {compact ? participants.map((pair, index) => <div key={index} className="flex min-h-14 border-b border-[#929195]">
       <span className={'flex min-w-0 flex-1 flex-col justify-center p-2 font-medium ' + (result && result.winnerPairId === pair?.id ? 'text-[#787d10]' : '')}>
-        {bracketPairNames(match, index === 0 ? 'home' : 'away').map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
+        {bracketPairNames(match, index === 0 ? 'home' : 'away', qualifiers).map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
       </span>
       {[0, 1, 2].map(setIndex => {
         const set = result?.sets[setIndex]

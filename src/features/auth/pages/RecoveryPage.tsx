@@ -83,8 +83,8 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
           })}
           {askAge && <PlayerPrivacyFields self age={age} setAge={value => { setAge(value); setAccepted(false) }} requested={requested} setRequested={setRequested}
             disabled={state.busy} error={ageError && !age ? 'Seleccioná una opción.' : undefined} />}
-          {activatesInvitation && !askAge && <PlayerPublicationChoice age="MINOR" requested={requested} setRequested={setRequested} disabled={state.busy} />}
           {invitation && state.stage === 'password' && <TermsCheckbox adultNotice={askAge && age === 'ADULT'} checked={accepted} onChange={setAccepted} disabled={state.busy} />}
+          {activatesInvitation && <PlayerPublicationChoice age={askAge ? age : 'MINOR'} requested={requested} setRequested={setRequested} disabled={state.busy} />}
           {invitation && state.stage === 'password' && termsError && !accepted && <p role="alert">Aceptá las Condiciones del Servicio para continuar.</p>}
           {copy.help && <p id="password-help">{copy.help}</p>}
           <span className="sr-only" role="status">{state.busy ? busyLabel : ''}</span>

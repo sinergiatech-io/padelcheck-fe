@@ -1,4 +1,4 @@
-import { PlayerPrivacyFields, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
+import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -333,6 +333,7 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
     <div className="mt-auto flex flex-col gap-2">
       <PlayerPrivacyFields self age={ageDeclaration} setAge={value => { setAgeDeclaration(value); setTermsAccepted(false) }} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
       <TermsCheckbox adultNotice={ageDeclaration === 'ADULT'} checked={termsAccepted} onChange={setTermsAccepted} disabled={busy} />
+      <PlayerPublicationChoice age={ageDeclaration} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
       <Button type="submit" className="h-12" disabled={busy || !gender || !category || !ageDeclaration || !termsAccepted}>
         <ButtonLoadingContent loading={busy}>Continuar</ButtonLoadingContent>
       </Button>

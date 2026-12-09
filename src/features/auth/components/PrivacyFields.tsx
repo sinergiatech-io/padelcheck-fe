@@ -49,7 +49,7 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
       </SelectContent>
     </Select>
     {error && <p role="alert" className="text-sm text-[#AA3030]">{error}</p>}
-    <PlayerPublicationChoice age={age} requested={requested} setRequested={setRequested} self={self} disabled={disabled} />
+    {!self && <PlayerPublicationChoice age={age} requested={requested} setRequested={setRequested} disabled={disabled} />}
   </div>
 }
 
@@ -58,7 +58,7 @@ export function PlayerPublicationChoice({ age, requested, setRequested, disabled
 }) {
   if (age !== 'MINOR') return null
   return <ConsentCheckbox checked={requested} onChange={setRequested} disabled={disabled}>
-      Solicitar la autorización para publicar el nombre y apellido del jugador junto con sus resultados, puntos y posición en torneos y rankings públicos.
-      PadelCheck verifica quién puede autorizar. Esa persona confirma su decisión por un enlace individual.
+      Solicito que PadelCheck gestione la autorización para publicar el nombre y apellido del jugador junto con su participación, resultados, puntos y posición en torneos y rankings públicos.
+      PadelCheck verificará quién puede autorizar y le enviará un enlace para confirmar su decisión.
   </ConsentCheckbox>
 }

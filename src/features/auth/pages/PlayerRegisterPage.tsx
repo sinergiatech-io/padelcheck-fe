@@ -14,7 +14,7 @@ import eyeOn from '@/assets/auth/eye-on.svg?url'
 import chevron from '@/assets/auth/register-chevron.svg?url'
 import { RegistrationBanner as Banner, RegistrationShell as Shell } from '@/features/auth/components/RegistrationShell'
 
-import { PlayerPrivacyFields, TermsCheckbox } from '@/features/auth/components/PrivacyFields'
+import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox } from '@/features/auth/components/PrivacyFields'
 const fieldClass = 'h-14 w-full rounded-[8px] border border-[#929195] bg-[#FEFEFE] px-4 text-sm font-medium leading-5 text-[#120F18] shadow-none placeholder:text-[#605E64] focus-visible:ring-2 focus-visible:ring-[#C9CF38]'
 
 export function PlayerRegisterPage() {
@@ -93,6 +93,7 @@ export function PlayerRegisterPage() {
         <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
       </div>
       <TermsCheckbox adultNotice={draft.ageDeclaration === 'ADULT'} checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
+      <PlayerPublicationChoice age={draft.ageDeclaration} requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} />
       {errors.termsAccepted && <p role="alert" className="text-sm text-[#AA3030]">{errors.termsAccepted}</p>}
       <p className="text-base leading-6 text-[#605E64]">Vas a necesitar verificar tu email para activar tu cuenta.</p>
       <div className="flex flex-col gap-2">{button(notice ? 'Reintentar' : 'Crear cuenta', () => {}, 'submit')}

@@ -49,7 +49,7 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
       </SelectContent>
     </Select>
     {error && <p role="alert" className="text-sm text-[#AA3030]">{error}</p>}
-    <PlayerPublicationChoice age={age} requested={requested} setRequested={setRequested} self={self} disabled={disabled} />
+    {!self && <PlayerPublicationChoice age={age} requested={requested} setRequested={setRequested} disabled={disabled} />}
   </div>
 }
 

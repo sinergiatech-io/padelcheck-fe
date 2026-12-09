@@ -21,11 +21,38 @@ async function main() {
     await page.getByRole('option', { name: 'Sí', exact: true }).click()
     assert.equal(await terms.isChecked(), false, 'changing from adult clears acceptance')
     assert.equal(await page.getByText('Solicitar la autorización', { exact: false }).count(), 1)
+    const minor = page.locator('label').filter({ hasText: 'Solicitar la autorización' }).locator('input[type=checkbox]')
+    assert.equal(await minor.isChecked(), false, 'minor request starts unchecked')
+    assert.equal(await terms.evaluate((element, other) => !!(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING), await minor.elementHandle()), true, 'terms precede the minor request')
+    if (process.env.MINOR_SCREENSHOT_PATH) await minor.scrollIntoViewIfNeeded().then(() => page.screenshot({ path: process.env.MINOR_SCREENSHOT_PATH }))
+    await minor.check()
+    assert.equal(await terms.isChecked(), false, 'minor request is independent of terms')
+    await terms.check()
+    assert.equal(await minor.isChecked(), true, 'accepting terms preserves the optional choice')
     assert.equal(await page.getByText('Acepto que PadelCheck muestre mi nombre y apellido', { exact: false }).count(), 0)
     await age.click()
     await page.getByRole('option', { name: 'No sé', exact: true }).click()
     assert.equal(await page.getByRole('checkbox').count(), 1, 'unknown age has no publication decision')
     assert.equal(await page.getByText('Acepto que PadelCheck muestre mi nombre y apellido', { exact: false }).count(), 0)
+    let invitedAge = 'MINOR'
+    await page.route('**/auth/player-invitation/inspect', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ passwordAction: 'CREATE_PASSWORD', ageDeclaration: invitedAge }) }))
+    for (const initialAge of ['MINOR', 'UNKNOWN']) {
+      invitedAge = initialAge
+      await page.goto('http://127.0.0.1:5173/activate-player?token=synthetic')
+      if (initialAge === 'UNKNOWN') {
+        const invitationAge = page.getByRole('combobox', { name: '¿El jugador tiene menos de 18 años?' })
+        await invitationAge.click()
+        await page.getByRole('option', { name: 'Sí', exact: true }).click()
+      }
+      const invitationTerms = page.locator('label').filter({ hasText: 'Acepto las Condiciones del Servicio' }).locator('input[type=checkbox]')
+      const invitationMinor = page.locator('label').filter({ hasText: 'Solicitar la autorización' }).locator('input[type=checkbox]')
+      await invitationMinor.waitFor()
+      assert.equal(await invitationTerms.isChecked(), false)
+      assert.equal(await invitationMinor.isChecked(), false)
+      assert.equal(await invitationTerms.evaluate((element, other) => !!(element.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING), await invitationMinor.elementHandle()), true, `invitation ${initialAge}: terms precede optional request`)
+      await invitationMinor.check()
+      assert.equal(await invitationTerms.isChecked(), false)
+    }
     console.log('Adult, minor and unknown-age registration checks passed.')
   } finally { await browser.close() }
 }

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const {
-  actionsFor, bracketLayout, correctionExpired, initialScores, resultScores, roundsFor, scheduleFields, scheduleInstant,
+  actionsFor, bracketLayout, bracketPairNames, correctionExpired, initialScores, resultScores, roundsFor, scheduleFields, scheduleInstant,
 } = require(process.env.MATCH_FIXTURE_TEST_MODULE)
 
 const homePair = { id: 'home' }
@@ -40,6 +40,18 @@ test('schedule uses the event timezone and rejects invalid calendar dates', () =
   assert.equal(scheduleInstant('2026-12-02', '22:15'), '2026-12-03T01:15:00.000Z')
   assert.deepEqual(scheduleFields('2026-12-03T01:15:00Z'), { date: '2026-12-02', time: '22:15' })
   assert.equal(scheduleInstant('2026-02-31', '10:00'), null)
+})
+
+test('first-round bracket uses the persisted qualifier for each pending side', () => {
+  const match = { stageType: 'ELIMINATION', roundNumber: 1, homePair: null, awayPair: null,
+    homeQualifierLabel: '1A', awayQualifierLabel: '2B' }
+  assert.deepEqual(bracketPairNames(match, 'home'), ['1A'])
+  assert.deepEqual(bracketPairNames(match, 'away'), ['2B'])
+  const pair = { player1: { firstName: 'Nombre reservado', lastName: '' },
+    player2: { firstName: 'Mati', lastName: '' } }
+  assert.deepEqual(bracketPairNames({ ...match, homePair: pair }, 'home'), ['Nombre reservado', 'Mati'])
+  assert.deepEqual(bracketPairNames({ ...match, roundNumber: 2 }, 'away'), ['A confirmar'])
+  assert.deepEqual(bracketPairNames({ ...match, awayQualifierLabel: undefined }, 'away'), ['A confirmar'])
 })
 
 test('omitted BYEs do not shift a visible match to the wrong branch', () => {

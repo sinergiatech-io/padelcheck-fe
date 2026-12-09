@@ -23,6 +23,8 @@ export type FixtureMatch = {
   venue: Location | null
   homePair: FixturePair | null
   awayPair: FixturePair | null
+  homeQualifierLabel?: string | null
+  awayQualifierLabel?: string | null
   result: { winnerPairId: string; status: 'RESULT_RECORDED' | 'RESULT_CORRECTED'; type: 'NORMAL' | 'WALKOVER'; sets: MatchScore[] } | null
 }
 
@@ -63,6 +65,13 @@ export const standingValues = (row: Standing) =>
 
 export function pairNames(pair: FixturePair | null) {
   return pair ? [pair.player1, pair.player2].map(player => [player.firstName, player.lastName].filter(Boolean).join(' ')) : ['A confirmar']
+}
+
+export function bracketPairNames(match: FixtureMatch, side: 'home' | 'away') {
+  const pair = side === 'home' ? match.homePair : match.awayPair
+  const qualifier = side === 'home' ? match.homeQualifierLabel : match.awayQualifierLabel
+  return !pair && qualifier && match.stageType === 'ELIMINATION' && match.roundNumber === 1
+    ? [qualifier] : pairNames(pair)
 }
 
 export function pairLabel(pair: FixturePair | null) {

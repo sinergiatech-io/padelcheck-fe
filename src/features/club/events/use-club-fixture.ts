@@ -61,7 +61,12 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
         cache.cancelQueries({ queryKey: qualifierKey }),
         cache.cancelQueries({ queryKey: divisionsKey(clubId, event.id) }),
       ])
-      cache.setQueryData<typeof matches>(key, current => current?.map(match => match.id === saved.id ? saved : match))
+      cache.setQueryData<typeof matches>(key, current => current?.map(match => match.id === saved.id ? {
+        ...saved,
+        // Mutations don't include the read-only qualifier labels. Keep them while refreshing the fixture.
+        homeQualifierLabel: match.homeQualifierLabel,
+        awayQualifierLabel: match.awayQualifierLabel,
+      } : match))
       // Recalculation may change other match participants and standings in the same write.
       await Promise.all([
         cache.invalidateQueries({ queryKey: key }),

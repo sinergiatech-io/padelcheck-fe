@@ -1,4 +1,4 @@
-import { PlayerPrivacyFields, TermsCheckbox, TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
+import { PlayerPrivacyFields, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -309,7 +309,7 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
 
   return <form className="mt-6 flex flex-1 flex-col gap-4" onSubmit={event => {
     event.preventDefault()
-    if (gender && category && ageDeclaration && termsAccepted) submit(gender, category, { ageDeclaration, publicationRequested, termsVersion: TERMS_VERSION })
+    if (gender && category && ageDeclaration && termsAccepted) submit(gender, category, { ageDeclaration, publicationRequested, termsVersion: PLAYER_TERMS_VERSION })
   }}>
     {!progress.gender && <label className="grid gap-2 text-sm font-medium">
       <span>Sexo <span aria-hidden="true" className="text-[#EF4444]">*</span></span>
@@ -331,8 +331,8 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
       setAttempt(value => value + 1)
     }}>Reintentar la carga de categorías</button>}
     <div className="mt-auto flex flex-col gap-2">
-      <PlayerPrivacyFields self age={ageDeclaration} setAge={setAgeDeclaration} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
-      <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} disabled={busy} />
+      <PlayerPrivacyFields self age={ageDeclaration} setAge={value => { setAgeDeclaration(value); setTermsAccepted(false) }} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
+      <TermsCheckbox adultNotice={ageDeclaration === 'ADULT'} checked={termsAccepted} onChange={setTermsAccepted} disabled={busy} />
       <Button type="submit" className="h-12" disabled={busy || !gender || !category || !ageDeclaration || !termsAccepted}>
         <ButtonLoadingContent loading={busy}>Continuar</ButtonLoadingContent>
       </Button>

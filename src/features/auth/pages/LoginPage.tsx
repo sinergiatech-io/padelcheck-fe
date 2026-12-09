@@ -11,6 +11,7 @@ import personIcon from '@/assets/auth/person.svg?url'
 import { login as loginRequest } from '@/features/auth/api/login'
 import { AUTH_COPY, loginErrorMessage, type LoginNotice } from '@/features/auth/auth-copy'
 import { AuthScreen } from '@/features/auth/components/AuthScreen'
+import './auth-inputs.css'
 import { GoogleEntry } from '@/features/auth/components/GoogleJourney'
 import { LoginBanner } from '@/features/auth/components/LoginBanner'
 import { useAuth } from '@/context/AuthContext'
@@ -29,7 +30,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>
 
 const fieldClass =
-  'h-14 rounded-md border-[#929195] bg-[#FEFEFE] px-4 text-sm font-medium leading-5 text-[#120F18] placeholder:text-[#605E64] shadow-none focus-visible:ring-0'
+  'auth-touch-field h-14 rounded-md border-[#929195] bg-[#FEFEFE] px-4 text-sm font-medium leading-5 text-[#120F18] placeholder:text-[#605E64] shadow-none focus-visible:ring-0'
 const fieldErrorClass = 'border-[#EF4444]'
 const messageClass = 'text-right text-sm font-medium leading-5 text-[#AA3030]'
 

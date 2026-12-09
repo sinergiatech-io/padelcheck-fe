@@ -2,7 +2,8 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-export const TERMS_VERSION = 'terms-pilot-1'
+export const TERMS_VERSION = 'terms-club-pilot-2'
+export const PLAYER_TERMS_VERSION = 'terms-player-publication-pilot-2'
 export type AgeDeclaration = '' | 'ADULT' | 'MINOR' | 'UNKNOWN'
 export const SELF_PUBLICATION_TEXT = 'Autorizo a PadelCheck a mostrar mi nombre y apellido junto con mi participación, '
   + 'resultados, puntos y posición en torneos y rankings públicos, incluidos los torneos que queden como histórico. '
@@ -18,12 +19,13 @@ export function ConsentCheckbox({ checked, onChange, disabled, children }: {
   </label>
 }
 
-export function TermsCheckbox({ checked, onChange, disabled }: {
-  checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean
+export function TermsCheckbox({ checked, onChange, disabled, adultNotice = false }: {
+  checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; adultNotice?: boolean
 }) {
   return <ConsentCheckbox checked={checked} onChange={onChange} disabled={disabled}>
-    Acepto las <Link className="underline" target="_blank" rel="noopener" to="/condiciones-del-servicio">Condiciones del Servicio</Link>.
-    Consultá la <Link className="underline" target="_blank" rel="noopener" to="/privacidad">Política de Privacidad</Link>.
+    Acepto las <Link className="underline" target="_blank" rel="noopener" to="/condiciones-del-servicio/v2">Condiciones del Servicio</Link>.
+    Consultá la <Link className="underline" target="_blank" rel="noopener" to="/privacidad/v2">Política de Privacidad</Link>.
+    {adultNotice && <strong className="mt-2 block">Acepto que PadelCheck muestre mi nombre y apellido junto con mi participación, resultados, puntos y posición en torneos y rankings públicos, incluso en torneos históricos. Puedo solicitar que se oculte escribiendo a soporte@padelcheck.com.ar.</strong>}
   </ConsentCheckbox>
 }
 
@@ -51,12 +53,9 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
   </div>
 }
 
-export function PlayerPublicationChoice({ age, requested, setRequested, self, disabled }: {
+export function PlayerPublicationChoice({ age, requested, setRequested, disabled }: {
   age: AgeDeclaration; requested: boolean; setRequested: (checked: boolean) => void; self?: boolean; disabled?: boolean
 }) {
-  if (age === 'ADULT' && self) {
-    return <ConsentCheckbox checked={requested} onChange={setRequested} disabled={disabled}>{SELF_PUBLICATION_TEXT}</ConsentCheckbox>
-  }
   if (age !== 'MINOR') return null
   return <ConsentCheckbox checked={requested} onChange={setRequested} disabled={disabled}>
       Solicitar la autorización para publicar el nombre y apellido del jugador junto con sus resultados, puntos y posición en torneos y rankings públicos.

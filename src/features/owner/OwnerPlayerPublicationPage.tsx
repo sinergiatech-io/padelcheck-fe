@@ -64,7 +64,7 @@ function Review({ item }: { item: PlayerReview }) {
   }
   return <section className="grid gap-4 rounded-lg border bg-white p-4">
     <h2 className="font-semibold">{item.firstName} {item.lastName}</h2>
-    <p className="text-sm">{published ? 'Autorización vigente' : item.pending ? 'Autorización pendiente' : 'Sin autorización vigente'}</p>
+    <p className="text-sm">{published ? 'Nombre público' : item.pending ? 'Autorización pendiente' : 'Nombre reservado'}</p>
     <form className="grid gap-2" onSubmit={event => {
       event.preventDefault()
       void perform(async () => { await apiClient.put(url + '/alias', { value: alias }) }, 'Alias guardado.')
@@ -96,10 +96,10 @@ function Review({ item }: { item: PlayerReview }) {
       {path && <label className="grid gap-2 text-sm">Enlace para compartir<Input readOnly value={path} onFocus={event => event.target.select()} /></label>}
     </form>}
     {published && <Button variant="secondary" disabled={busy} onClick={() => {
-      if (window.confirm('¿Retirar la autorización para publicar el nombre completo?')) {
-        void perform(async () => { await apiClient.post(url + '/withdraw'); setPublished(false) }, 'Autorización retirada.')
+      if (window.confirm('¿Ocultar el nombre completo en las consultas públicas?')) {
+        void perform(async () => { await apiClient.post(url + '/withdraw'); setPublished(false) }, 'Nombre ocultado.')
       }
-    }}>Retirar autorización</Button>}
+    }}>Ocultar nombre</Button>}
     {status && <OwnerNotice error={status.error} message={status.message} />}
   </section>
 }

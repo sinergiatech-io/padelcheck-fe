@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createApiClient, ApiError } from '@/lib/http-client'
 import { API_BASE } from '@/lib/constants'
 import { parseCatalog, type Category } from '@/features/club/category-policy/category-policy'
-import { TERMS_VERSION, type AgeDeclaration } from './components/PrivacyFields'
+import { PLAYER_TERMS_VERSION, type AgeDeclaration } from './components/PrivacyFields'
 import type { LocationRequest } from './registration-location'
 
 // Registration never sends an existing account bearer or stores credentials.
@@ -66,7 +66,7 @@ export function usePlayerRegistration(platform: 'WEB' | 'ANDROID' | 'IOS', initi
     try {
       if (kind === 'start') {
         const { termsAccepted, ...registration } = draft
-        const result = await api.post<{ sessionId: string; managementToken: string }>('/onboarding/players/start', { ...registration, termsVersion: termsAccepted ? TERMS_VERSION : undefined, location, email: draft.email.trim(), platform }, options)
+        const result = await api.post<{ sessionId: string; managementToken: string }>('/onboarding/players/start', { ...registration, termsVersion: termsAccepted ? PLAYER_TERMS_VERSION : undefined, location, email: draft.email.trim(), platform }, options)
         setProof({ sessionId: result.sessionId, email: draft.email.trim(), token: result.managementToken })
         setDraft(current => ({ ...current, password: '' })); setStage('pending')
       } else if (kind === 'resend' && proof) {

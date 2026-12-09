@@ -88,11 +88,11 @@ export function PlayerRegisterPage() {
             {key === 'baseCategoryId' && catalogState === 'error' && <div role="status"><p className="text-sm text-[#AA3030]">No pudimos cargar las categorías.</p><button type="button" onClick={retryCatalog} className="min-h-11 text-sm underline">Reintentar</button></div>}
           </div>
         })}
-        <PlayerPrivacyFields self age={draft.ageDeclaration} setAge={value => setField('ageDeclaration', value)}
+        <PlayerPrivacyFields self age={draft.ageDeclaration} setAge={value => { setField('ageDeclaration', value); setField('termsAccepted', false) }}
           requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
         <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
       </div>
-      <TermsCheckbox checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
+      <TermsCheckbox adultNotice={draft.ageDeclaration === 'ADULT'} checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
       {errors.termsAccepted && <p role="alert" className="text-sm text-[#AA3030]">{errors.termsAccepted}</p>}
       <p className="text-base leading-6 text-[#605E64]">Vas a necesitar verificar tu email para activar tu cuenta.</p>
       <div className="flex flex-col gap-2">{button(notice ? 'Reintentar' : 'Crear cuenta', () => {}, 'submit')}

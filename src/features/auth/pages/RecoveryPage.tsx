@@ -1,7 +1,7 @@
 import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, TERMS_VERSION, type AgeDeclaration } from '../components/PrivacyFields'
+import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from '../components/PrivacyFields'
 import { useRecovery } from '../use-recovery'
 import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
@@ -55,7 +55,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
     if (invitation && state.stage === 'password' && !accepted) setTermsError(true)
     if ((askAge && !age) || (invitation && state.stage === 'password' && !accepted)) return
     await machine.run(activatesInvitation ? {
-      termsVersion: TERMS_VERSION, ageDeclaration: askAge ? age : 'MINOR', publicationRequested: requested,
+      termsVersion: PLAYER_TERMS_VERSION, ageDeclaration: askAge ? age : 'MINOR', publicationRequested: requested,
     } : undefined)
     document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }
@@ -81,10 +81,10 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
               {state.errors[key] && <p role="alert" className="recovery-error" id={`${key}-error`}>{state.errors[key]}</p>}
             </div>
           })}
-          {askAge && <PlayerPrivacyFields self age={age} setAge={setAge} requested={requested} setRequested={setRequested}
+          {askAge && <PlayerPrivacyFields self age={age} setAge={value => { setAge(value); setAccepted(false) }} requested={requested} setRequested={setRequested}
             disabled={state.busy} error={ageError && !age ? 'Seleccioná una opción.' : undefined} />}
           {activatesInvitation && !askAge && <PlayerPublicationChoice age="MINOR" requested={requested} setRequested={setRequested} disabled={state.busy} />}
-          {invitation && state.stage === 'password' && <TermsCheckbox checked={accepted} onChange={setAccepted} disabled={state.busy} />}
+          {invitation && state.stage === 'password' && <TermsCheckbox adultNotice={askAge && age === 'ADULT'} checked={accepted} onChange={setAccepted} disabled={state.busy} />}
           {invitation && state.stage === 'password' && termsError && !accepted && <p role="alert">Aceptá las Condiciones del Servicio para continuar.</p>}
           {copy.help && <p id="password-help">{copy.help}</p>}
           <span className="sr-only" role="status">{state.busy ? busyLabel : ''}</span>

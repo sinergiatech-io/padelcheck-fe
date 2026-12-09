@@ -11,6 +11,8 @@ import type { ClubEventDetail } from './event-model'
 import { useMatchEditor } from './use-match-editor'
 import { useModalDialog } from '@/lib/modal-dialog'
 
+const gameDigit = /^[0-9]$/
+
 const selectClass = 'h-[42px] w-full rounded-lg border border-[#d5d5d5] bg-white px-2.5 text-[#120f18]'
 
 export function MatchDialog({ clubId, event, operation, mode, busy, error, save, close }: {
@@ -18,6 +20,7 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
   busy: boolean; error: string | null; save: (write: MatchWrite) => Promise<void>; close: () => void
 }) {
   const element = useRef<HTMLDialogElement>(null)
+  const scoreInputs = useRef<Array<HTMLInputElement | null>>([])
   const title = useId()
   useModalDialog(element)
   const editor = useMatchEditor({ clubId, event, operation, mode, busy, error, save })
@@ -67,20 +70,37 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
           : <fieldset disabled={busy || editor.readOnly} className="space-y-4 py-1">
             <legend className="sr-only">Marcador</legend>
             {editor.scores.map((score, index) => {
-              const label = index === 2 && mode === 'SUPER_TIEBREAK' ? 'Super tie-break' : 'Set ' + (index + 1)
+              const superTiebreak = index === 2 && mode === 'SUPER_TIEBREAK'
+              const label = superTiebreak ? 'Super tie-break' : 'Set ' + (index + 1)
               return <div key={index} className="flex min-h-12 items-start gap-2 text-sm">
                 <div className="w-[66px] shrink-0 self-center font-semibold">{label}
                   {index === 2 && <span className="block text-xs font-normal text-[#687284]">(si aplica)</span>}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  {(['home', 'away'] as const).map((side, position) => <div key={side} className="flex items-center gap-1.5">
-                    {position > 0 && <span aria-hidden>–</span>}
-                    <Input aria-label={label + ', pareja ' + (position + 1)} inputMode="numeric" pattern="[0-9]*"
-                      className="h-[42px] w-9 rounded-xl border-[#e0e0e0] p-0 text-center shadow-none"
-                      value={score[side]} onChange={e => editor.editScore(index, side, e.target.value)} />
-                  </div>)}
+                  {(['home', 'away'] as const).map((side, position) => {
+                    const field = index * 2 + position
+                    return <div key={side} className="flex items-center gap-1.5">
+                      {position > 0 && <span aria-hidden>–</span>}
+                      <Input aria-label={label + ', pareja ' + (position + 1)} inputMode="numeric"
+                        pattern={superTiebreak ? '[0-9]*' : '[0-9]'} maxLength={superTiebreak ? undefined : 1}
+                        ref={input => { scoreInputs.current[field] = input }}
+                        className="h-[42px] w-9 rounded-xl border-[#e0e0e0] p-0 text-center shadow-none"
+                        value={score[side]}
+                        onFocus={event => { if (!superTiebreak) event.currentTarget.select() }}
+                        onPaste={event => {
+                          if (!superTiebreak && !gameDigit.test(event.clipboardData.getData('text'))) event.preventDefault()
+                        }}
+                        onChange={event => {
+                          const { value } = event.currentTarget
+                          if (!superTiebreak && value !== '' && !gameDigit.test(value)) return
+                          editor.editScore(index, side, value)
+                          // Keep the focus change in the input event for mobile keyboards.
+                          if (!superTiebreak && value !== '') scoreInputs.current[field + 1]?.focus()
+                        }} />
+                    </div>
+                  })}
                 </div>
-                {!(index === 2 && mode === 'SUPER_TIEBREAK') && showsTiebreak(score) && <div className="ml-auto">
+                {!superTiebreak && showsTiebreak(score) && <div className="ml-auto">
                   <div className="flex items-center gap-1.5">
                     {(['homeTiebreak', 'awayTiebreak'] as const).map((side, position) => <div key={side} className="flex items-center gap-1.5">
                       {position > 0 && <span aria-hidden>–</span>}

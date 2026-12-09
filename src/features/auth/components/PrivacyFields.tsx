@@ -2,8 +2,8 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-export const TERMS_VERSION = 'terms-club-pilot-2'
-export const PLAYER_TERMS_VERSION = 'terms-player-publication-pilot-2'
+export const TERMS_VERSION = 'terms-club-pilot-3'
+export const PLAYER_TERMS_VERSION = 'terms-player-pilot-3'
 export type AgeDeclaration = '' | 'ADULT' | 'MINOR' | 'UNKNOWN'
 export const SELF_PUBLICATION_TEXT = 'Autorizo a PadelCheck a mostrar mi nombre y apellido junto con mi participación, '
   + 'resultados, puntos y posición en torneos y rankings públicos, incluidos los torneos que queden como histórico. '
@@ -23,15 +23,15 @@ export function TermsCheckbox({ checked, onChange, disabled, adultNotice = false
   checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean; adultNotice?: boolean
 }) {
   return <ConsentCheckbox checked={checked} onChange={onChange} disabled={disabled}>
-    Acepto las <Link className="underline" target="_blank" rel="noopener" to="/condiciones-del-servicio/v2">Condiciones del Servicio</Link>.
-    Consultá la <Link className="underline" target="_blank" rel="noopener" to="/privacidad/v2">Política de Privacidad</Link>.
+    Acepto las <Link className="underline" target="_blank" rel="noopener" to="/condiciones-del-servicio/v3">Condiciones del Servicio</Link>.
+    Consultá la <Link className="underline" target="_blank" rel="noopener" to="/privacidad/v3">Política de Privacidad</Link>.
     {adultNotice && <strong className="mt-2 block">Acepto que PadelCheck muestre mi nombre y apellido junto con mi participación, resultados, puntos y posición en torneos y rankings públicos, incluso en torneos históricos. Puedo solicitar que se oculte escribiendo a soporte@padelcheck.com.ar.</strong>}
   </ConsentCheckbox>
 }
 
-export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self, disabled, error }: {
-  age: AgeDeclaration; setAge: (value: AgeDeclaration) => void; self?: boolean
-  requested: boolean; setRequested: (value: boolean) => void; disabled?: boolean; error?: string
+export function PlayerPrivacyFields({ age, setAge, setRequested, disabled, error }: {
+  age: AgeDeclaration; setAge: (value: AgeDeclaration) => void
+  setRequested?: (value: boolean) => void; disabled?: boolean; error?: string
 }) {
   const [portalContainer, setPortalContainer] = useState<HTMLDialogElement | null>(null)
   const setContainer = useCallback((node: HTMLDivElement | null) => {
@@ -39,7 +39,7 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
   }, [])
   return <div ref={setContainer} className="grid gap-2">
     <span className="text-sm font-medium">¿El jugador tiene menos de 18 años?</span>
-    <Select value={age} onValueChange={value => { setAge(value as AgeDeclaration); setRequested(false) }} disabled={disabled}>
+    <Select value={age} onValueChange={value => { setAge(value as AgeDeclaration); setRequested?.(false) }} disabled={disabled}>
       <SelectTrigger aria-label="¿El jugador tiene menos de 18 años?" aria-invalid={!!error} aria-required="true"
         className="h-14 rounded-lg border-[#929195] bg-white px-4">
         <SelectValue placeholder="Seleccioná una opción" />
@@ -49,16 +49,14 @@ export function PlayerPrivacyFields({ age, setAge, requested, setRequested, self
       </SelectContent>
     </Select>
     {error && <p role="alert" className="text-sm text-[#AA3030]">{error}</p>}
-    {!self && <PlayerPublicationChoice age={age} requested={requested} setRequested={setRequested} disabled={disabled} />}
   </div>
 }
 
 export function PlayerPublicationChoice({ age, requested, setRequested, disabled }: {
-  age: AgeDeclaration; requested: boolean; setRequested: (checked: boolean) => void; self?: boolean; disabled?: boolean
+  age: AgeDeclaration; requested: boolean; setRequested: (checked: boolean) => void; disabled?: boolean
 }) {
   if (age !== 'MINOR') return null
   return <ConsentCheckbox checked={requested} onChange={setRequested} disabled={disabled}>
-      Solicito que PadelCheck gestione la autorización para publicar el nombre y apellido del jugador junto con su participación, resultados, puntos y posición en torneos y rankings públicos.
-      PadelCheck verificará quién puede autorizar y le enviará un enlace para confirmar su decisión.
+      Autorizo la publicación de mi nombre y apellido junto con mis partidos, horarios, resultados y clasificaciones en los torneos públicos de Padel Check.
   </ConsentCheckbox>
 }

@@ -331,7 +331,7 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
       setAttempt(value => value + 1)
     }}>Reintentar la carga de categorías</button>}
     <div className="mt-auto flex flex-col gap-2">
-      <PlayerPrivacyFields self age={ageDeclaration} setAge={value => { setAgeDeclaration(value); setTermsAccepted(false) }} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
+      <PlayerPrivacyFields age={ageDeclaration} setAge={value => { setAgeDeclaration(value); setTermsAccepted(false) }} setRequested={setPublicationRequested} disabled={busy} />
       <TermsCheckbox adultNotice={ageDeclaration === 'ADULT'} checked={termsAccepted} onChange={setTermsAccepted} disabled={busy} />
       <PlayerPublicationChoice age={ageDeclaration} requested={publicationRequested} setRequested={setPublicationRequested} disabled={busy} />
       <Button type="submit" className="h-12" disabled={busy || !gender || !category || !ageDeclaration || !termsAccepted}>

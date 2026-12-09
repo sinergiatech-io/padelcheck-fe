@@ -91,7 +91,6 @@ export function CreatePlayerForm({ scope, divisionTitle, slot, teammateId, pendi
           {errors[key] && <p role="alert" id={'club-invite-error-' + key} className="text-xs text-red-700">{errors[key]}</p>}
         </div>)}
         <PlayerPrivacyFields age={draft.ageDeclaration} setAge={value => invite.setField('ageDeclaration', value)}
-          requested={draft.publicationRequested} setRequested={value => invite.setField('publicationRequested', value)}
           disabled={busy} error={errors.ageDeclaration} />
         {catalog.isError && <Banner tone="error" title="No pudimos cargar las categorías">
           <button type="button" className="underline" onClick={() => void catalog.refetch()}>Reintentar</button>

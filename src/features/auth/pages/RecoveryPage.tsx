@@ -14,6 +14,7 @@ import eye from '@/assets/auth/eye.svg?url'
 import eyeOn from '@/assets/auth/eye-on.svg?url'
 import success from '@/assets/auth/register-success.svg?url'
 import './recovery.css'
+import './auth-inputs.css'
 
 export function RecoveryPage({ reset = false, purpose = 'recovery' }: { reset?: boolean; purpose?: RecoveryPurpose }) {
   // The wrapper is keyed by route; switching to email cannot retain an old proof.
@@ -76,7 +77,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
               autoComplete={key === 'email' ? 'email' : 'new-password'} type={key === 'email' ? 'email' : visible[key] ? 'text' : 'password'}
               maxLength={key === 'email' ? 254 : undefined} placeholder={key === 'email' ? 'nombre@correo.com' : ''}
               aria-required="true" aria-invalid={!!state.errors[key]} aria-describedby={state.errors[key] ? `${key}-error` : key === 'password' ? 'password-help' : undefined}
-              className={`recovery-input ${state.errors[key] ? 'recovery-input-error' : ''} ${key !== 'email' ? 'pr-14' : ''}`} onChange={event => machine.setField(key, event.target.value)} />
+              className={`recovery-input text-sm ${invitation ? '' : 'auth-touch-field'} ${state.errors[key] ? 'recovery-input-error' : ''} ${key !== 'email' ? 'pr-14' : ''}`} onChange={event => machine.setField(key, event.target.value)} />
               {key !== 'email' && <button type="button" className="recovery-eye" aria-label={`${visible[key] ? 'Ocultar' : 'Mostrar'} ${label.toLowerCase()}`} onClick={() => setVisible(v => ({ ...v, [key]: !v[key] }))}><img src={visible[key] ? eyeOn : eye} alt="" /></button>}</div>
               {state.errors[key] && <p role="alert" className="recovery-error" id={`${key}-error`}>{state.errors[key]}</p>}
             </div>

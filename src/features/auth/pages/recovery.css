@@ -12,7 +12,7 @@
 .recovery-content h1{font-size:24px;font-weight:600;line-height:32px;outline:none}
 .recovery-content p{font-size:16px;line-height:24px;color:#605e64}
 .recovery-field{display:flex;flex-direction:column;gap:8px}.recovery-field label{font-size:14px;font-weight:500;line-height:20px}
-.password-recovery .recovery-input{height:56px;border:1px solid #929195;border-radius:8px;background:#fefefe;padding-left:16px;font-size:14px;font-weight:500;line-height:20px;box-shadow:none}
+.password-recovery .recovery-input{height:56px;border:1px solid #929195;border-radius:8px;background:#fefefe;padding-left:16px;font-weight:500;line-height:20px;box-shadow:none}
 .password-recovery .recovery-input::placeholder{color:#605e64}.password-recovery .recovery-input-error{border-color:#ef4444}.recovery-content .recovery-error{font-size:14px;line-height:20px;color:#aa3030;text-align:right;font-weight:500}
 .recovery-eye{position:absolute;right:4px;top:4px;width:48px;height:48px;display:flex;align-items:center;justify-content:center}
 .recovery-actions{display:flex;flex-direction:column;gap:8px;flex-shrink:0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}

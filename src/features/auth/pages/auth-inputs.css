@@ -1,0 +1,6 @@
+/* WebKit may zoom on focus when editable text is smaller than 16px. */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  input.auth-touch-field {
+    font-size: 16px;
+  }
+}

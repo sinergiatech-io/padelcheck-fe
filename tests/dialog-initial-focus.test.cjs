@@ -8,6 +8,26 @@ const ts = require('typescript')
 const root = path.join(__dirname, '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
+test('player signup mounts the Google dialog outside the email signup form', () => {
+  const file = 'src/features/auth/pages/PlayerRegisterPage.tsx'
+  const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
+  let googleEntry
+  function visit(node) {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(source) === 'GoogleEntry') {
+      googleEntry = node
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+
+  assert.ok(googleEntry, 'Google signup is present')
+  for (let parent = googleEntry.parent; parent; parent = parent.parent) {
+    if (ts.isJsxElement(parent)) {
+      assert.notEqual(parent.openingElement.tagName.getText(source), 'form')
+    }
+  }
+})
+
 function loadModalDialog() {
   const source = read('src/lib/modal-dialog.ts')
   const { outputText } = ts.transpileModule(source, {

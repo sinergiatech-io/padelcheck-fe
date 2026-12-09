@@ -15,6 +15,9 @@ const gameDigit = /^[0-9]$/
 
 const selectClass = 'h-[42px] w-full rounded-lg border border-[#d5d5d5] bg-white px-2.5 text-[#120f18]'
 
+// iPhone Safari calculates focus zoom from the input font size.
+const scoreInputClass = 'h-[42px] w-9 rounded-xl border-[#e0e0e0] p-0 text-center shadow-none text-[16px]'
+
 export function MatchDialog({ clubId, event, operation, mode, busy, error, save, close }: {
   clubId: string; event: ClubEventDetail; operation: MatchOperation; mode: ThirdSetMode
   busy: boolean; error: string | null; save: (write: MatchWrite) => Promise<void>; close: () => void
@@ -84,7 +87,7 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
                       <Input aria-label={label + ', pareja ' + (position + 1)} inputMode="numeric"
                         pattern={superTiebreak ? '[0-9]*' : '[0-9]'} maxLength={superTiebreak ? undefined : 1}
                         ref={input => { scoreInputs.current[field] = input }}
-                        className="h-[42px] w-9 rounded-xl border-[#e0e0e0] p-0 text-center shadow-none"
+                        className={scoreInputClass}
                         value={score[side]}
                         onFocus={event => { if (!superTiebreak) event.currentTarget.select() }}
                         onPaste={event => {
@@ -105,7 +108,7 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
                     {(['homeTiebreak', 'awayTiebreak'] as const).map((side, position) => <div key={side} className="flex items-center gap-1.5">
                       {position > 0 && <span aria-hidden>–</span>}
                       <Input aria-label={label + ', tie-break pareja ' + (position + 1)} inputMode="numeric" pattern="[0-9]*"
-                        className="h-[42px] w-9 rounded-xl border-[#e0e0e0] p-0 text-center shadow-none"
+                        className={scoreInputClass}
                         value={score[side]} onChange={e => editor.editScore(index, side, e.target.value)} />
                     </div>)}
                   </div>

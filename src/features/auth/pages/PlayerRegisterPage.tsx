@@ -88,8 +88,8 @@ export function PlayerRegisterPage() {
             {key === 'baseCategoryId' && catalogState === 'error' && <div role="status"><p className="text-sm text-[#AA3030]">No pudimos cargar las categorías.</p><button type="button" onClick={retryCatalog} className="min-h-11 text-sm underline">Reintentar</button></div>}
           </div>
         })}
-        <PlayerPrivacyFields self age={draft.ageDeclaration} setAge={value => { setField('ageDeclaration', value); setField('termsAccepted', false) }}
-          requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
+        <PlayerPrivacyFields age={draft.ageDeclaration} setAge={value => { setField('ageDeclaration', value); setField('termsAccepted', false) }}
+          setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
         <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
       </div>
       <TermsCheckbox adultNotice={draft.ageDeclaration === 'ADULT'} checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />

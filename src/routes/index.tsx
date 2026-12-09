@@ -205,11 +205,13 @@ const router = createBrowserRouter(createRoutesFromElements(
         </Route>
 
         <Route path="/privacidad" element={<StartupReady><PilotLegalPage document="privacy" /></StartupReady>} />
-        <Route path="/privacidad/v2" element={<StartupReady><PilotLegalPage document="privacy" /></StartupReady>} />
-        <Route path="/privacidad/v1" element={<StartupReady><PilotLegalPage document="privacy" previous /></StartupReady>} />
+        <Route path="/privacidad/v3" element={<StartupReady><PilotLegalPage document="privacy" /></StartupReady>} />
+        <Route path="/privacidad/v2" element={<StartupReady><PilotLegalPage document="privacy" version={2} /></StartupReady>} />
+        <Route path="/privacidad/v1" element={<StartupReady><PilotLegalPage document="privacy" version={1} /></StartupReady>} />
         <Route path="/condiciones-del-servicio" element={<StartupReady><PilotLegalPage document="terms" /></StartupReady>} />
-        <Route path="/condiciones-del-servicio/v2" element={<StartupReady><PilotLegalPage document="terms" /></StartupReady>} />
-        <Route path="/condiciones-del-servicio/v1" element={<StartupReady><PilotLegalPage document="terms" previous /></StartupReady>} />
+        <Route path="/condiciones-del-servicio/v3" element={<StartupReady><PilotLegalPage document="terms" /></StartupReady>} />
+        <Route path="/condiciones-del-servicio/v2" element={<StartupReady><PilotLegalPage document="terms" version={2} /></StartupReady>} />
+        <Route path="/condiciones-del-servicio/v1" element={<StartupReady><PilotLegalPage document="terms" version={1} /></StartupReady>} />
         <Route path="/autorizacion-publicacion" element={<StartupReady><PlayerPublicationPage /></StartupReady>} />
         <Route path="/owner/player-publication" element={<OwnerGate><OwnerPlayerPublicationPage /></OwnerGate>} />
         <Route path="/owner" element={<OwnerGate><OwnerBillingPage /></OwnerGate>} />

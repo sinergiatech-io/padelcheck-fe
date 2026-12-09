@@ -111,7 +111,6 @@ function DirectPlayer({ clubId, accountId, origin }: { clubId: string; accountId
                 </select>
               </Field>
               <PlayerPrivacyFields age={flow.draft.ageDeclaration} setAge={value => flow.update('ageDeclaration', value)}
-                requested={flow.draft.publicationRequested} setRequested={value => flow.update('publicationRequested', value)}
                 disabled={flow.saving} error={flow.errors.ageDeclaration} />
               {catalog.isError && <Button type="button" variant="secondary" onClick={() => void catalog.refetch()}>Reintentar carga de categorías</Button>}
               <Notice icon={draftNotice} title="Acceso pendiente de activación">El jugador quedará disponible para el club. Recibirá una invitación para activar su acceso.</Notice>

@@ -81,7 +81,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
               {state.errors[key] && <p role="alert" className="recovery-error" id={`${key}-error`}>{state.errors[key]}</p>}
             </div>
           })}
-          {askAge && <PlayerPrivacyFields self age={age} setAge={value => { setAge(value); setAccepted(false) }} requested={requested} setRequested={setRequested}
+          {askAge && <PlayerPrivacyFields age={age} setAge={value => { setAge(value); setAccepted(false) }} setRequested={setRequested}
             disabled={state.busy} error={ageError && !age ? 'Seleccioná una opción.' : undefined} />}
           {invitation && state.stage === 'password' && <TermsCheckbox adultNotice={askAge && age === 'ADULT'} checked={accepted} onChange={setAccepted} disabled={state.busy} />}
           {activatesInvitation && <PlayerPublicationChoice age={askAge ? age : 'MINOR'} requested={requested} setRequested={setRequested} disabled={state.busy} />}

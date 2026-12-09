@@ -59,43 +59,45 @@ export function PlayerRegisterPage() {
       </div>
     </div></Shell>
   }
-  return <Shell><form noValidate className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 pb-8 pt-6" onSubmit={event => {
-    event.preventDefault(); geography.model.validate(); void action('start', geography.model.request()).then(() => requestAnimationFrame(() => {
-      const invalid = [...document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')]
-      ;(invalid.find(field => !field.hasAttribute('disabled')) ?? invalid[0])?.focus()
-    }))
-  }}>
+  return <Shell><div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 pb-8 pt-6">
     {heading('Creá tu cuenta de jugador', 'Completá los datos del jugador y elegí su categoría. Si iniciás el alta como persona adulta responsable, usá el correo de la cuenta que se va a verificar.')}
     <GoogleEntry intent="PLAYER" returnPath={returnUrl} disabled={busy} />
-    {notice && <Banner title={notice} detail="Intentá de nuevo." />}
-    <div className="flex flex-col gap-3">
-      {(['firstName', 'lastName', 'email', 'password', 'gender', 'baseCategoryId'] as const).map(key => {
-        const label = { firstName: 'Nombre', lastName: 'Apellido', email: 'Email', password: 'Contraseña', gender: 'Sexo', baseCategoryId: 'Categoría' }[key]
-        return <div key={key} className="flex flex-col gap-2"><label htmlFor={key} className="text-sm font-medium leading-5">{label}<span className="ml-0.5 text-[#EF4444]" aria-hidden="true">*</span></label>
-          {key === 'gender' || key === 'baseCategoryId' ? <Select value={draft[key]} onValueChange={value => setField(key, value)} disabled={busy || key === 'baseCategoryId' && catalogState !== 'ready'} required>
-            <SelectTrigger id={key} aria-label={label} aria-required="true" aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined} className={`${fieldClass} data-[placeholder]:text-[#605E64] ${errors[key] ? 'border-[#EF4444]' : ''}`} indicator={<img src={chevron} alt="" />}>
-              <SelectValue placeholder={key === 'gender' ? 'Seleccioná tu sexo' : catalogState === 'loading' ? 'Cargando categorías…' : 'Seleccioná tu categoría'} />
-            </SelectTrigger><SelectContent>{(key === 'gender' ? [{ id: 'MALE', name: 'Caballeros' }, { id: 'FEMALE', name: 'Damas' }] : categories).map(option => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}</SelectContent>
-          </Select> : <div className="relative"><Input id={key} required disabled={busy} value={draft[key]} maxLength={key === 'firstName' || key === 'lastName' ? 100 : key === 'email' ? 255 : undefined}
-            type={key === 'password' && !showPassword ? 'password' : key === 'email' ? 'email' : 'text'} autoComplete={{ firstName: 'given-name', lastName: 'family-name', email: 'email', password: 'new-password' }[key]}
-            placeholder={{ firstName: 'Tu nombre', lastName: 'Tu apellido', email: 'nombre@correo.com', password: 'Creá una contraseña' }[key]}
-            aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined}
-            className={`${fieldClass} ${errors[key] ? 'border-[#EF4444]' : ''} ${key === 'password' ? 'pr-14' : ''}`} onChange={event => setField(key, event.target.value)} />
-            {key === 'password' && <button type="button" disabled={busy} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowPassword(v => !v)} className="absolute right-2 top-1 flex h-12 w-10 items-center justify-center"><img src={showPassword ? eyeOn : eye} alt="" /></button>}
-          </div>}
-          {errors[key] && <p id={`${key}-error`} className="text-right text-sm font-medium leading-5 text-[#AA3030]">{errors[key]}</p>}
-          {key === 'baseCategoryId' && catalogState === 'error' && <div role="status"><p className="text-sm text-[#AA3030]">No pudimos cargar las categorías.</p><button type="button" onClick={retryCatalog} className="min-h-11 text-sm underline">Reintentar</button></div>}
-        </div>
-      })}
-      <PlayerPrivacyFields self age={draft.ageDeclaration} setAge={value => setField('ageDeclaration', value)}
-        requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
-      <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
-    </div>
-    <TermsCheckbox checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
-    {errors.termsAccepted && <p role="alert" className="text-sm text-[#AA3030]">{errors.termsAccepted}</p>}
-    <p className="text-base leading-6 text-[#605E64]">Vas a necesitar verificar tu email para activar tu cuenta.</p>
-    <div className="flex flex-col gap-2">{button(notice ? 'Reintentar' : 'Crear cuenta', () => {}, 'submit')}
-      <div className="flex min-h-11 items-center justify-center gap-2 text-sm font-medium"><span className="text-[#605E64]">¿Ya tenés cuenta?</span><Link aria-disabled={busy} onClick={event => { if (busy) event.preventDefault() }} className={`flex min-h-11 items-center px-3 ${busy ? 'text-[#929195]' : ''}`} to={loginPath}>Iniciar sesión</Link></div>
-    </div>
-  </form></Shell>
+    <form noValidate className="flex flex-col gap-4" onSubmit={event => {
+      event.preventDefault(); geography.model.validate(); void action('start', geography.model.request()).then(() => requestAnimationFrame(() => {
+        const invalid = [...document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')]
+        ;(invalid.find(field => !field.hasAttribute('disabled')) ?? invalid[0])?.focus()
+      }))
+    }}>
+      {notice && <Banner title={notice} detail="Intentá de nuevo." />}
+      <div className="flex flex-col gap-3">
+        {(['firstName', 'lastName', 'email', 'password', 'gender', 'baseCategoryId'] as const).map(key => {
+          const label = { firstName: 'Nombre', lastName: 'Apellido', email: 'Email', password: 'Contraseña', gender: 'Sexo', baseCategoryId: 'Categoría' }[key]
+          return <div key={key} className="flex flex-col gap-2"><label htmlFor={key} className="text-sm font-medium leading-5">{label}<span className="ml-0.5 text-[#EF4444]" aria-hidden="true">*</span></label>
+            {key === 'gender' || key === 'baseCategoryId' ? <Select value={draft[key]} onValueChange={value => setField(key, value)} disabled={busy || key === 'baseCategoryId' && catalogState !== 'ready'} required>
+              <SelectTrigger id={key} aria-label={label} aria-required="true" aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined} className={`${fieldClass} data-[placeholder]:text-[#605E64] ${errors[key] ? 'border-[#EF4444]' : ''}`} indicator={<img src={chevron} alt="" />}>
+                <SelectValue placeholder={key === 'gender' ? 'Seleccioná tu sexo' : catalogState === 'loading' ? 'Cargando categorías…' : 'Seleccioná tu categoría'} />
+              </SelectTrigger><SelectContent>{(key === 'gender' ? [{ id: 'MALE', name: 'Caballeros' }, { id: 'FEMALE', name: 'Damas' }] : categories).map(option => <SelectItem key={option.id} value={option.id}>{option.name}</SelectItem>)}</SelectContent>
+            </Select> : <div className="relative"><Input id={key} required disabled={busy} value={draft[key]} maxLength={key === 'firstName' || key === 'lastName' ? 100 : key === 'email' ? 255 : undefined}
+              type={key === 'password' && !showPassword ? 'password' : key === 'email' ? 'email' : 'text'} autoComplete={{ firstName: 'given-name', lastName: 'family-name', email: 'email', password: 'new-password' }[key]}
+              placeholder={{ firstName: 'Tu nombre', lastName: 'Tu apellido', email: 'nombre@correo.com', password: 'Creá una contraseña' }[key]}
+              aria-invalid={!!errors[key]} aria-describedby={errors[key] ? `${key}-error` : undefined}
+              className={`${fieldClass} ${errors[key] ? 'border-[#EF4444]' : ''} ${key === 'password' ? 'pr-14' : ''}`} onChange={event => setField(key, event.target.value)} />
+              {key === 'password' && <button type="button" disabled={busy} aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setShowPassword(v => !v)} className="absolute right-2 top-1 flex h-12 w-10 items-center justify-center"><img src={showPassword ? eyeOn : eye} alt="" /></button>}
+            </div>}
+            {errors[key] && <p id={`${key}-error`} className="text-right text-sm font-medium leading-5 text-[#AA3030]">{errors[key]}</p>}
+            {key === 'baseCategoryId' && catalogState === 'error' && <div role="status"><p className="text-sm text-[#AA3030]">No pudimos cargar las categorías.</p><button type="button" onClick={retryCatalog} className="min-h-11 text-sm underline">Reintentar</button></div>}
+          </div>
+        })}
+        <PlayerPrivacyFields self age={draft.ageDeclaration} setAge={value => setField('ageDeclaration', value)}
+          requested={draft.publicationRequested} setRequested={value => setField('publicationRequested', value)} disabled={busy} error={errors.ageDeclaration} />
+        <RegistrationLocationFields model={geography.model} state={geography.state} disabled={busy} />
+      </div>
+      <TermsCheckbox checked={draft.termsAccepted} onChange={value => setField('termsAccepted', value)} disabled={busy} />
+      {errors.termsAccepted && <p role="alert" className="text-sm text-[#AA3030]">{errors.termsAccepted}</p>}
+      <p className="text-base leading-6 text-[#605E64]">Vas a necesitar verificar tu email para activar tu cuenta.</p>
+      <div className="flex flex-col gap-2">{button(notice ? 'Reintentar' : 'Crear cuenta', () => {}, 'submit')}
+        <div className="flex min-h-11 items-center justify-center gap-2 text-sm font-medium"><span className="text-[#605E64]">¿Ya tenés cuenta?</span><Link aria-disabled={busy} onClick={event => { if (busy) event.preventDefault() }} className={`flex min-h-11 items-center px-3 ${busy ? 'text-[#929195]' : ''}`} to={loginPath}>Iniciar sesión</Link></div>
+      </div>
+    </form>
+  </div></Shell>
 }

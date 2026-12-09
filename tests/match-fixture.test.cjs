@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const {
-  actionsFor, bracketLayout, bracketPairNames, correctionExpired, initialScores, resultScores, roundsFor, scheduleFields, scheduleInstant,
+  actionsFor, bracketLayout, bracketPairNames, completedZoneQualifiers, correctionExpired, hasPendingQualifierLabels,
+  initialScores, resultScores, roundsFor, scheduleFields, scheduleInstant,
 } = require(process.env.MATCH_FIXTURE_TEST_MODULE)
 
 const homePair = { id: 'home' }
@@ -52,6 +53,56 @@ test('first-round bracket uses the persisted qualifier for each pending side', (
   assert.deepEqual(bracketPairNames({ ...match, homePair: pair }, 'home'), ['Nombre reservado', 'Mati'])
   assert.deepEqual(bracketPairNames({ ...match, roundNumber: 2 }, 'away'), ['A confirmar'])
   assert.deepEqual(bracketPairNames({ ...match, awayQualifierLabel: undefined }, 'away'), ['A confirmar'])
+})
+
+const makePair = (id, firstName = id, secondName = id + '-2') => ({
+  id, player1: { firstName, lastName: '' }, player2: { firstName: secondName, lastName: '' },
+})
+const finished = (homePair, awayPair, status = 'FINISHED', resultStatus = 'RESULT_RECORDED') => ({
+  stageType: 'GROUP_STAGE', homePair, awayPair, status, result: { status: resultStatus },
+})
+const ranked = (...pairs) => pairs.map((pair, index) => ({
+  pairId: pair.id, rankPosition: index + 1, qualified: index < pairs.length - 1, played: 2,
+}))
+const threePairZone = (number, first, second, third) => ({
+  number, matches: [finished(first, second), finished(first, third), finished(second, third)],
+  standings: ranked(first, second, third),
+})
+const previewMatch = {
+  stageType: 'ELIMINATION', roundNumber: 1, status: 'SCHEDULED',
+  homePair: null, awayPair: null, result: null, homeQualifierLabel: '1E', awayQualifierLabel: '2D',
+}
+
+test('each completed zone shows its public names immediately without advancing or enabling a match', () => {
+  const e = threePairZone(5, makePair('e1', 'Nombre reservado', 'Alias E'), makePair('e2'), makePair('e3'))
+  const d = threePairZone(4, makePair('d1'), makePair('d2'), makePair('d3'))
+  const incompleteD = { ...d, matches: [...d.matches.slice(0, 2), { ...d.matches[2], status: 'IN_PROGRESS', result: null }] }
+  const partial = completedZoneQualifiers([e, incompleteD])
+  assert.deepEqual(bracketPairNames(previewMatch, 'home', partial), ['Nombre reservado', 'Alias E'])
+  assert.deepEqual(bracketPairNames(previewMatch, 'away', partial), ['2D'])
+  const known = completedZoneQualifiers([e, d])
+  assert.deepEqual(bracketPairNames(previewMatch, 'away', known), ['d2', 'd2-2'])
+  assert.deepEqual(actionsFor(previewMatch, true, true, true), ['schedule'])
+  assert.equal(previewMatch.homePair, null)
+  assert.equal(previewMatch.awayPair, null)
+  assert.equal(hasPendingQualifierLabels([previewMatch]), true)
+  assert.equal(hasPendingQualifierLabels([{ ...previewMatch, roundNumber: 2 }]), false)
+  assert.equal(hasPendingQualifierLabels([{ ...previewMatch, homePair: makePair('Official'), awayPair: makePair('Official D') }]), false)
+  assert.deepEqual(bracketPairNames({ ...previewMatch, homePair: makePair('Official') }, 'home', known), ['Official', 'Official-2'])
+  assert.deepEqual(bracketPairNames({ ...previewMatch, roundNumber: 2 }, 'home', known), ['A confirmar'])
+})
+
+test('all four official matches, including a corrected walkover, are required before previewing a four-pair zone', () => {
+  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(id => makePair(id))
+  const firstThree = [finished(a, b), finished(c, d), finished(a, c)]
+  const last = finished(b, d, 'WALKOVER', 'RESULT_CORRECTED')
+  assert.equal(completedZoneQualifiers([{ number: 27, matches: firstThree, standings: ranked(a, c, b, d) }]).size, 0)
+  assert.equal(completedZoneQualifiers([{ number: 27, matches: [...firstThree, { ...last, result: null }], standings: ranked(a, c, b, d) }]).size, 0)
+  assert.equal(completedZoneQualifiers([{ number: 27, matches: [...firstThree, last] }]).size, 0)
+  const complete = { number: 27, matches: [...firstThree, last], standings: ranked(a, c, b, d) }
+  assert.deepEqual([...completedZoneQualifiers([complete]).keys()], ['1AA', '2AA', '3AA'])
+  const corrected = { ...complete, standings: ranked(c, a, b, d) }
+  assert.deepEqual(bracketPairNames({ ...previewMatch, homeQualifierLabel: '1AA' }, 'home', completedZoneQualifiers([corrected])), ['c', 'c-2'])
 })
 
 test('omitted BYEs do not shift a visible match to the wrong branch', () => {

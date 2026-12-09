@@ -1,4 +1,6 @@
 import { Button } from '@/components/ui/button'
+import { completedZoneQualifiers } from '@/features/club/events/match-fixture'
+import type { QualifierZone } from '../api/category-qualifier.api'
 import { matchAccessDenied, type useCategoryMatches } from '../api/category-matches.api'
 import { accessError, isEventUnavailable } from '../api/events.api'
 import { CATEGORY_TAB_LABELS } from '../category-routes'
@@ -7,17 +9,21 @@ import { BracketConnector } from './BracketConnector'
 import { BracketMatchCard } from './BracketMatchCard'
 import { computeBracketLayout } from './compute-bracket-layout'
 
-export function CategoryBracketsTab({ query, published, detailError, onRetry, guest }: {
+export function CategoryBracketsTab({ query, published, detailError, onRetry, guest, qualifierZones }: {
   query: ReturnType<typeof useCategoryMatches>
   published: boolean
   detailError: unknown
   onRetry: () => void
   guest?: boolean
+  qualifierZones?: QualifierZone[]
 }) {
   const error = published ? query.error ?? detailError : detailError
   const denied = matchAccessDenied(error) || isEventUnavailable(detailError)
   const { rounds, height } = computeBracketLayout(published && !error && !denied ? query.data ?? [] : [])
   const loading = published && query.isPending && !error
+  const qualifiers = qualifierZones && completedZoneQualifiers(qualifierZones.map(zone => ({
+    number: zone.zoneNumber, matches: zone.matches, standings: zone.standings.map(row => row.standing),
+  })))
   const message = accessError(error) ?? (denied ? 'No podés consultar los cruces.'
     : error ? 'No pudimos actualizar los cruces.'
     : loading ? 'Cargando cruces…'
@@ -42,7 +48,7 @@ export function CategoryBracketsTab({ query, published, detailError, onRetry, gu
                 <div className="relative" style={{ height }}>
                   {round.matches.map(({ match, top }) => (
                     <div key={match.id} className="absolute" style={{ left: roundInset(index), top }}>
-                      <BracketMatchCard match={match} guest={guest} />
+                      <BracketMatchCard match={match} guest={guest} qualifiers={qualifiers} />
                     </div>
                   ))}
                 </div>

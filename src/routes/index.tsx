@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useSearchParams } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useLocation, useSearchParams } from 'react-router-dom'
 import { CategoryPolicyPage } from '@/features/club/category-policy/CategoryPolicyPage'
 import { ClubPlayerProfilePage } from '@/features/club/player-profile/ClubPlayerProfilePage'
 import { ClubPlayersPage } from '@/features/club/linked-players/ClubPlayersPage'
@@ -99,6 +99,7 @@ function RedirectIfAuthenticated({ children }: { children: React.ReactNode }) {
 
 /** Club wizard entry: anonymous visitors and PENDING club admins stay; every other authenticated user goes to their destination. */
 function ClubRegisterGate() {
+  const location = useLocation()
   const { isAuthenticated, isLoading, destination, phase, user } = useAuth()
   const settled = useRef(false)
   if (phase === 'unverified') return <SessionUnverifiedPage />
@@ -111,11 +112,13 @@ function ClubRegisterGate() {
   }
   if (isAuthenticated && user?.platformRole === 'SUPER_ADMIN') return <Navigate to="/owner" replace />
   const pending = isAuthenticated && destination?.kind === 'continue' && destination.reason === 'pending-setup'
-  if (isAuthenticated && destination && !pending && !settled.current && !readGoogleClubDraft()) {
+  const googleDraft = readGoogleClubDraft()
+  if (isAuthenticated && destination && !pending && !settled.current && !googleDraft) {
     return <Navigate to={acceptedReturnPath('web', destination, null)} replace />
   }
   settled.current = true
-  return <StartupReady><ClubRegisterPage bearer={pending} /></StartupReady>
+  // Google can navigate to this same route with a newly stored continuation.
+  return <StartupReady><ClubRegisterPage key={googleDraft ? location.key : undefined} bearer={pending} /></StartupReady>
 }
 const router = createBrowserRouter(createRoutesFromElements(
       <Route errorElement={<StartupRouteError />}>

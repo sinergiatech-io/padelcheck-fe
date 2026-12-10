@@ -95,6 +95,7 @@ export class ClubOnboardingFlow {
     this.started = true
     if (input.proof) { this.proof = input.proof; await this.verifyLink(); return }
     this.mode = input.bearer ? 'bearer' : 'session'
+    this.googleSessionId = input.googleSessionId
     await this.load()
   }
   async load() {

@@ -32,7 +32,7 @@ export function ClubDashboardAccessPage() {
   const sessionRequired = phase === 'anonymous'
   return <div className="flex min-h-dvh flex-col bg-[#f6f6f6] text-[#120f18]">
     <header className="bg-[#120f18] pt-[env(safe-area-inset-top)] text-[#fefefe]">
-      <h1 className="mx-auto max-w-xl px-4 py-2 text-xl font-bold leading-8">Dashboard</h1>
+      <h1 className="mx-auto flex h-14 max-w-xl items-center px-4 text-xl font-bold leading-7">Dashboard</h1>
     </header>
     <main className="mx-auto w-full max-w-xl flex-1 px-4 pt-[27px]">
       {checking ? <RegistrationBanner tone="info" icon={clock} title="Estamos preparando el acceso a tu club." />

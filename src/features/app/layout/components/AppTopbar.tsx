@@ -53,9 +53,7 @@ export function AppTopbar({ clubTitle }: AppTopbarProps) {
       className={cn(
         'sticky top-0 z-40 flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 md:px-6',
         darkHeader ? 'border-dark-900 bg-dark-900 text-surface' : 'border-divider bg-surface',
-        location.pathname === ROUTES.events && 'h-12',
-        clubTitle && 'h-12 border-0',
-        isClubPlayersRoute && 'h-11 border-0',
+        clubHeader && 'border-0',
       )}
     >
       <div className={cn('flex min-w-0 flex-1 items-center gap-2', showLocationHeader && 'gap-3')}>

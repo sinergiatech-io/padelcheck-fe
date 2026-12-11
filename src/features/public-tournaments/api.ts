@@ -22,7 +22,6 @@ export type PublicTournament = {
 }
 export type PublicDivision = { id: string; name: string; registrationOpen: boolean; pairs?: PublicPair[] }
 type Detail = PublicTournament & {
-  playCalendarStatus: 'COMPLETE' | 'INCOMPLETE'
   entryFee?: number
   registrationWindow?: { opensAt: string; closesAt: string }
   registrationOpen: boolean

@@ -76,3 +76,19 @@ test('Jugadores y Mis Torneos conservan el layout mobile en desktop (sin overrid
   assert.doesNotMatch(tournaments, /md:mt-0/)
   assert.doesNotMatch(read(app + 'events/pages/EventsListPage.tsx'), /md:mt-0/)
 })
+
+test('Ranking del club muestra ClubBottomNav (Mi Club) solo para el admin de club', () => {
+  const src = read('src/features/ranking/RankingPage.tsx')
+  assert.match(src, /import \{ ClubBottomNav \} from '@\/features\/club\/category-policy\/ClubBottomNav'/)
+  assert.match(src, /const clubNav = destination\?\.kind === 'club'/)
+  assert.match(src, /\{clubNav && <ClubBottomNav onDashboard=\{\(\) => navigate\('\/app'\)\} onClub=\{\(\) => navigate\('\/club\/settings'\)\} \/>\}/)
+})
+
+test('Ranking del club conserva la navegación de jugador y no agrega bottom nav para visitantes públicos', () => {
+  const src = read('src/features/ranking/RankingPage.tsx')
+  assert.match(src, /const playerNav = Boolean\(user && destination\?\.kind === 'player'\)/)
+  assert.match(src, /\{playerNav && <AppBottomNav eventsActive inline \/>\}/)
+  // ClubBottomNav is only ever mounted behind the clubNav guard.
+  assert.equal((src.match(/<ClubBottomNav/g) ?? []).length, 1)
+  assert.match(src, /flex h-dvh flex-col/)
+})

@@ -11,7 +11,7 @@ interface GoogleIdentity {
     client_id: string; callback: (response: Credential) => void; ux_mode: 'popup'; use_fedcm_for_button: boolean
   }): void
   renderButton(node: HTMLElement, config: {
-    theme: 'outline'; size: 'large'; text: 'continue_with'; shape: 'rectangular'; width: number; locale: string
+    theme: 'outline'; size: 'medium' | 'large'; text: 'continue_with'; shape: 'rectangular'; width: number; locale: string
     state: string; click_listener: () => void
   }): void
 }
@@ -69,6 +69,7 @@ export function GoogleProviderButton({
     // Google's iframe needs the origin. Keep the stricter policy on proof and payment routes.
     const path = window.location.pathname.replace(/\/+$/, '')
     const isGoogleEntry = ['/login', '/register/player', '/register/club'].includes(path)
+    const mobileLogin = path === '/login' ? window.matchMedia('(max-width: 767px)') : undefined
     const restorePrivateReferrer = isGoogleEntry && referrer?.content === 'no-referrer'
     if (restorePrivateReferrer) referrer.content = 'strict-origin'
     const state = crypto.randomUUID()
@@ -77,6 +78,7 @@ export function GoogleProviderButton({
     let received = false
     let timer: number | undefined
     let observer: ResizeObserver | undefined
+    let render: (() => void) | undefined
     void loadIdentity().then(identity => {
       if (!current) return
       identity.initialize({
@@ -95,13 +97,17 @@ export function GoogleProviderButton({
         },
       })
       let lastWidth = 0
-      const render = () => {
+      let lastSize: 'medium' | 'large' = 'large'
+      render = () => {
         const width = Math.min(400, Math.floor(node.clientWidth))
-        if (width < 100 || width === lastWidth || clicked) return
+        // Google renders its account-personalized button only at the large size.
+        const size = mobileLogin?.matches ? 'medium' : 'large'
+        if (width < 100 || clicked || (width === lastWidth && size === lastSize)) return
         lastWidth = width
+        lastSize = size
         node.replaceChildren()
         identity.renderButton(node, {
-          theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width, locale: 'es',
+          theme: 'outline', size, text: 'continue_with', shape: 'rectangular', width, locale: 'es',
           state,
           click_listener: () => {
             if (inactive.current || clicked) return
@@ -120,11 +126,13 @@ export function GoogleProviderButton({
       render()
       observer = new ResizeObserver(render)
       observer.observe(node)
+      mobileLogin?.addEventListener('change', render)
     }).catch(() => { if (current) setFailed(true) })
     return () => {
       current = false
       window.clearTimeout(timer)
       observer?.disconnect()
+      if (render) mobileLogin?.removeEventListener('change', render)
       node.replaceChildren()
       if (restorePrivateReferrer) referrer.content = 'no-referrer'
     }

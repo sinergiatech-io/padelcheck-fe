@@ -12,7 +12,10 @@ import { AppTopbar } from '@/features/app/layout/components/AppTopbar'
 import type { AccessContextSummary } from '@/types/auth'
 import { useClubDashboard } from '../use-club-dashboard'
 import add from '@/assets/club-dashboard/add.svg'
-import check from '@/assets/club-dashboard/check.svg'
+import { ChevronRight } from 'lucide-react'
+import { ApiError } from '@/lib/api-client'
+import { ClubDashboardOverview } from '../ClubDashboardOverview'
+import { dashboardDate } from '../club-dashboard-overview'
 import clock from '@/assets/club-dashboard/clock.svg'
 import error from '@/assets/club-dashboard/error.svg'
 import trophy from '@/assets/club-dashboard/trophy.svg'
@@ -37,35 +40,52 @@ export function DashboardPage() {
   return <div className="flex h-dvh flex-col bg-[#f6f6f6] text-[#120f18]">
     <div className="bg-dark-900 pt-[env(safe-area-inset-top)]"><AppTopbar clubTitle="Dashboard" /></div>
     {user && context
-      ? <ClubDashboard key={JSON.stringify([user.userId, clubId, context.membershipId])} clubId={clubId} userId={user.userId} context={context} />
+      ? <ClubDashboard key={JSON.stringify([user.userId, clubId, context.membershipId])} clubId={clubId} userId={user.userId} context={context}
+          clubName={user.activeClub?.clubId === clubId ? user.activeClub.name : undefined} />
       : <main className="mx-auto w-full max-w-xl px-4 pt-[27px]">
           <RegistrationBanner role="alert" title="El contexto del club no está disponible." />
         </main>}
   </div>
 }
 
-function ClubDashboard({ clubId, userId, context }: { clubId: string; userId: string; context: AccessContextSummary }) {
+function ClubDashboard({ clubId, userId, context, clubName }: {
+  clubId: string; userId: string; context: AccessContextSummary; clubName?: string
+}) {
   const navigate = useNavigate()
   const dashboard = useClubDashboard(clubId, userId, context)
+  const { label: todayLabel } = dashboardDate(new Date())
+  const detailsForbidden = dashboard.details.error instanceof ApiError && [401, 403].includes(dashboard.details.error.status)
   const showCreate = dashboard.eventCount === 0 && dashboard.canCreate
   return <>
     <main className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pb-4 pt-[27px]">
-        {dashboard.effectivePlan && <Link to="/club/plan"
-          aria-label={`Plan ${dashboard.effectivePlan.planCode} activo. Ver límites del plan`}
-          className="block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-          <RegistrationBanner tone="success" icon={check} title={`Plan ${dashboard.effectivePlan.planCode} activo`} />
-        </Link>}
-        {dashboard.loading && <RegistrationBanner tone="info" icon={clock} title="Estamos cargando los datos de tu club." />}
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-6 pt-5 lg:max-w-5xl lg:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            {clubName && <p className="break-words text-[11px] font-bold uppercase tracking-widest text-[#605e64]">{clubName}</p>}
+            <p className="break-words text-[28px] font-bold leading-9 tracking-tight">Tu club hoy</p>
+            <p className="text-sm text-[#605e64]">{todayLabel}</p>
+          </div>
+          {dashboard.effectivePlan && <Link to="/club/plan"
+            aria-label={`Plan ${dashboard.effectivePlan.planCode} activo. Ver límites del plan`}
+            className="flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-[#dfdde3] bg-[#fefefe] px-3 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700">
+            Plan {dashboard.effectivePlan.planCode}<ChevronRight size={15} aria-hidden="true" />
+          </Link>}
+        </div>
+        {dashboard.loading && dashboard.eventList === undefined && <RegistrationBanner tone="info" icon={clock} title="Estamos cargando los datos de tu club." />}
         {dashboard.failed && <>
           <RegistrationBanner role="alert" icon={error} title="No pudimos actualizar los datos del club." />
           <Button variant="secondary" className="self-start" disabled={dashboard.fetching} onClick={() => void dashboard.refresh()}>Reintentar</Button>
         </>}
-        {dashboard.eventCount === 0 && <section className={`flex min-h-[90px] flex-col items-center justify-center gap-1 rounded-2xl border border-[#dfdfdf] bg-[#fefefe] ${dashboard.effectivePlan && !dashboard.loading && !dashboard.failed ? 'mt-[30px]' : ''}`}>
+        {dashboard.eventCount === 0 && <section className="flex min-h-[90px] flex-col items-center justify-center gap-1 rounded-2xl border border-[#dfdfdf] bg-[#fefefe]">
           <img src={trophy} alt="" width="24" height="24" />
           <h2 className="text-sm font-medium leading-5 text-[#605e64]">{dashboard.showWelcome ? 'Tu club ya está listo.' : 'Todavía no hay torneos.'}</h2>
           {showCreate && <p className="w-[167px] text-xs leading-4 text-[#929195]">Creá tu primer torneo para empezar.</p>}
         </section>}
+        {dashboard.eventList && dashboard.eventList.length > 0 && <ClubDashboardOverview
+          events={dashboard.eventList} canOperate={dashboard.canCreate}
+          details={dashboard.details.isError ? undefined : dashboard.details.data}
+          loading={dashboard.details.isPending} failed={dashboard.details.isError} forbidden={detailsForbidden}
+          retry={() => void dashboard.details.refetch()} />}
       </div>
     </main>
     {showCreate && <footer className="mx-auto w-full max-w-xl px-4 pb-4">

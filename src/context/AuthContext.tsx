@@ -62,11 +62,11 @@ function readExpires(): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-function clearPrivateSession() {
+function clearPrivateSession(preserveGoogleDraft = false) {
   endBillingAuth(billingBrowserStore())
   queryClient.clear()
   clearStoredToken()
-  clearGoogleClubDraft()
+  if (!preserveGoogleDraft) clearGoogleClubDraft()
   localStorage.removeItem(USER_KEY)
   localStorage.removeItem(EXPIRES_KEY)
 }
@@ -87,10 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  const logout = useCallback((notice?: 'expired') => {
+  const logout = useCallback((notice?: 'expired', preserveGoogleDraft = false) => {
     bumpSessionGeneration()
     try {
-      clearPrivateSession()
+      clearPrivateSession(preserveGoogleDraft)
       if (notice === 'expired') rememberExpiredLoginNotice()
     } catch {
       setState({ phase: 'unverified', user: null, token: null, expiresAt: null })
@@ -148,7 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const token = getStoredToken()
       if (!token) {
-        logout()
+        // A Google club continuation can return from Mercado Pago before it has a login token.
+        logout(undefined, true)
         return
       }
       const expiresAt = readExpires()

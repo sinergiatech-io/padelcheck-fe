@@ -35,7 +35,10 @@ export function StatusStep({ flow, state, screen, titleRef, onLogin, onFinish }:
   return <StepFrame footer={<>
     <PrimaryButton label={primary.label} loading={primary.loading} disabled={!!busy && !primary.loading} onClick={primary.run} />
     {screen === 'verify-pending' && <TextButton label="Reenviar email" disabled={!!busy} onClick={() => void flow.resend()} />}
-    {screen === 'payment-pending' && <TextButton label="Consultar estado del pago" disabled={!!busy} onClick={() => void flow.checkPayment()} />}
+    {screen === 'payment-pending' && <>
+      <TextButton label="Consultar estado del pago" disabled={!!busy} onClick={() => void flow.checkPayment()} />
+      {state.selectedPlan === 'PRO' && <TextButton label="Volver a Mercado Pago" disabled={!!busy} onClick={() => void flow.reopenPaymentCheckout()} />}
+    </>}
     {paymentTry && <TextButton label="Reintentar pago" disabled={!!busy} onClick={() => void flow.continuePlan()} />}
   </>}>
     <StepHeading step={copy.step} title={copy.title} subtitle={subtitle} titleRef={titleRef} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { AppTopbar } from '@/features/app/layout/components/AppTopbar'
 import { apiClient } from '@/lib/api-client'
@@ -49,13 +49,30 @@ export function MyClubPage() {
   const navigate = useNavigate(), { user, destination } = useAuth()
   const context = destination?.kind === 'club' ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const permissions = context?.permissions ?? []
+  const canManageSettings = permissions.includes('MANAGE_CLUB_SETTINGS')
   const rows = [
-    ...(permissions.includes('MANAGE_CLUB_SETTINGS') ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
+    ...(canManageSettings ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
     ...(permissions.includes('VIEW_BILLING') ? [['Plan del club', '/club/plan']] : []),
   ]
   return <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
     <AppTopbar clubTitle="Mi Club" />
-    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-8 overflow-y-auto px-4 pb-4 pt-6"><p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>{rows.length ? <div className="flex flex-col gap-3">{rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm"><span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} /></button>)}</div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}</main>
+    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-8 overflow-y-auto px-4 pb-4 pt-6">
+      <div className="flex flex-col gap-4">
+        <p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>
+        {canManageSettings && context?.clubId && (
+          <Button asChild className="h-11 rounded-lg">
+            <Link to={'/clubs/' + encodeURIComponent(context.clubId) + '/ranking'} state={{ fromClub: true }}>
+              Ver ranking
+            </Link>
+          </Button>
+        )}
+      </div>
+      {rows.length ? <div className="flex flex-col gap-3">
+        {rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm">
+          <span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} />
+        </button>)}
+      </div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}
+    </main>
     <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => {}} />
   </div>
 }

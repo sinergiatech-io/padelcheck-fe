@@ -96,14 +96,14 @@ export function ClubSportSettingsPage() {
                     <div className="flex items-end gap-2">
                       <div className="min-w-0 flex-1">
                         <label className="text-xs text-[#605e64]">Apertura</label>
-                        <Input inputMode="numeric" maxLength={5} placeholder="09:00" value={interval.open} className={field} onChange={e => {
+                        <Input inputMode="numeric" maxLength={5} placeholder="09:00" value={interval.open} className={field + ' schedule-time-input'} onChange={e => {
                           const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, open: formatTimeInput(e.target.value, item.open) } : item)
                           settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                         }} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <label className="text-xs text-[#605e64]">Cierre</label>
-                        <Input inputMode="numeric" maxLength={5} placeholder="24:00" value={interval.close} className={field} onChange={e => {
+                        <Input inputMode="numeric" maxLength={5} placeholder="24:00" value={interval.close} className={field + ' schedule-time-input'} onChange={e => {
                           const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, close: formatTimeInput(e.target.value, item.close) } : item)
                           settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                         }} />

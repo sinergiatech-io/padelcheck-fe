@@ -113,3 +113,17 @@ test('the schedule page formats Apertura and Cierre with the helper', () => {
   assert.equal(inputs.length, 2, 'both time inputs exist')
   for (const input of inputs) assert.match(input, /maxLength=\{5\}/)
 })
+
+test('Apertura and Cierre use 16px on mobile/touch so iOS Safari does not zoom on focus', () => {
+  const page = readFileSync(path.join(root, 'src/features/club/profile/ClubSportSettingsPage.tsx'), 'utf8')
+  const inputs = page.match(/<Input inputMode="numeric"[^>]*placeholder="(?:09:00|24:00)"[^>]*>/g) ?? []
+  assert.equal(inputs.length, 2, 'both time inputs exist')
+  for (const input of inputs) assert.match(input, /schedule-time-input/, 'the time input carries the anti-zoom class')
+
+  const css = readFileSync(path.join(root, 'src/styles/globals.css'), 'utf8')
+  // Same convention as the event wizard (PR #56): 16px below 768px or on coarse pointers.
+  const rule = /@media \(max-width: 767px\), \(pointer: coarse\) \{\s*\/\*[^*]*\*\/\s*input\.schedule-time-input \{\s*font-size: max\(1rem, 16px\);\s*\}/
+  assert.match(css, rule, 'globals.css sets 16px for .schedule-time-input on mobile/touch')
+  // Desktop keeps the 14px of `field`.
+  assert.match(page, /const field = '[^']*\btext-sm\b[^']*'/)
+})

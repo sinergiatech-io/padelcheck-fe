@@ -21,7 +21,7 @@ const utcDate = (value: string) => new Date(value + 'T00:00:00Z')
 export function ProfileHeader({ title, back, children }: {
   title: string; back?: () => void; children?: React.ReactNode
 }) {
-  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex min-h-14 items-center gap-3 bg-dark-900 px-4 text-white md:static md:m-0 md:rounded-lg">
+  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex min-h-14 items-center gap-3 bg-dark-900 px-4 text-white">
     {back && <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-white" aria-label="Volver" onClick={back}>
       <ArrowBackIcon color="#FFFFFF" size={20} />
     </Button>}

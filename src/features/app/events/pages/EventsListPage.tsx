@@ -18,8 +18,8 @@ export function EventsListPage() {
   const approximate = zone && zone.latitude == null
 
   return (
-    <div className="-mt-4 mx-auto flex w-full max-w-[402px] flex-col gap-4 md:mt-0 md:max-w-3xl">
-      <Link to="/app/events/location" className="-mx-4 flex h-[53px] items-center justify-between border-b border-divider bg-surface px-4">
+    <div className="-mt-4 mx-auto flex w-full max-w-[402px] flex-col gap-4 md:max-w-xl">
+      <Link to="/app/events/location" className="-mx-4 md:mx-0 flex h-[53px] items-center justify-between border-b border-divider bg-surface px-4">
         <div className="flex min-w-0 items-center gap-2 text-body-sm text-dark-900">
           <LocationOnIcon size={20} color="#C9CF38" />
           <span className="min-w-0">

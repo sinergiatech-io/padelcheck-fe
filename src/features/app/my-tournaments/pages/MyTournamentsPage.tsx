@@ -34,7 +34,7 @@ export function MyTournamentsPage() {
   const variant = activeTab === 'activos' ? 'active' : 'history'
 
   return (
-    <div className="-mt-4 mx-auto flex w-full max-w-[402px] flex-col md:mt-0 md:max-w-3xl">
+    <div className="-mt-4 mx-auto flex w-full max-w-[402px] flex-col md:max-w-xl">
       <div className="relative z-10 -mx-4 md:mx-0">
         <MyTournamentsTabs activeTab={activeTab} onChange={tab => setParams({ tab }, { replace: true })} />
       </div>

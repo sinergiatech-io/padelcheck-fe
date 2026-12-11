@@ -50,28 +50,36 @@ export function MyClubPage() {
   const context = destination?.kind === 'club' ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const permissions = context?.permissions ?? []
   const canManageSettings = permissions.includes('MANAGE_CLUB_SETTINGS')
-  const rows = [
-    ...(canManageSettings ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
-    ...(permissions.includes('VIEW_BILLING') ? [['Plan del club', '/club/plan']] : []),
+  const rankingClubId = canManageSettings ? context?.clubId : undefined
+  const rows: { label: string; to: string; description?: string; state?: { fromClub: true } }[] = [
+    ...(rankingClubId ? [{
+      label: 'Ver ranking del club',
+      to: '/clubs/' + encodeURIComponent(rankingClubId) + '/ranking',
+      description: 'Posiciones y puntos acumulados por categoría',
+      state: { fromClub: true as const },
+    }] : []),
+    ...(canManageSettings ? [
+      { label: 'Información del club', to: HOME + '/info' },
+      { label: 'Configuración de torneos', to: HOME + '/tournaments', description: 'Valores por defecto para nuevos torneos' },
+      { label: 'Configurar ranking y puntuación', to: HOME + '/ranking', description: 'Puntos por instancia y selección del Master' },
+      { label: 'Sedes y canchas', to: BASE },
+      { label: 'Reglas de categorías', to: HOME + '/categories' },
+    ] : []),
+    ...(permissions.includes('VIEW_BILLING') ? [{ label: 'Plan del club', to: '/club/plan' }] : []),
   ]
   return <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
     <AppTopbar clubTitle="Mi Club" />
-    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-8 overflow-y-auto px-4 pb-4 pt-6">
-      <div className="flex flex-col gap-4">
-        <p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>
-        {canManageSettings && context?.clubId && (
-          <Button asChild className="h-11 rounded-lg">
-            <Link to={'/clubs/' + encodeURIComponent(context.clubId) + '/ranking'} state={{ fromClub: true }}>
-              Ver ranking
-            </Link>
-          </Button>
-        )}
-      </div>
-      {rows.length ? <div className="flex flex-col gap-3">
-        {rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm">
-          <span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} />
-        </button>)}
-      </div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}
+    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4 pt-6">
+      <p className="text-base leading-6 text-[#605e64]">Consultá el ranking y administrá tu club.</p>
+      {rows.length ? <nav aria-label="Opciones de Mi Club" className="flex flex-col gap-2">
+        {rows.map(row => <Link key={row.to} to={row.to} state={row.state} className="group flex min-h-[52px] items-stretch gap-4 text-sm leading-5">
+          <span className="flex min-w-0 flex-1 flex-col justify-center border-b border-[#dedde0] py-2.5 group-last:border-transparent">
+            <span className="font-medium">{row.label}</span>
+            {row.description && <span className="text-[#605e64]">{row.description}</span>}
+          </span>
+          <span className="flex shrink-0 items-center"><Icon src={arrowIcon} /></span>
+        </Link>)}
+      </nav> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}
     </main>
     <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => {}} />
   </div>

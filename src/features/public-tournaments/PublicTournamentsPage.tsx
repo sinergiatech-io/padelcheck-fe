@@ -202,7 +202,6 @@ export function PublicTournamentPage() {
             <Message>Esta categoría no está disponible.</Message>) : <>
             <EventCard detail event={tournamentCard(event, event.entryFee)} />
             {event.venues.map(venue => <p key={venue.id} className="text-sm text-[#605e64]">{venueName(venue)}</p>)}
-            {event.playCalendarStatus === 'INCOMPLETE' && <Message>Horarios a confirmar</Message>}
             {event.registrationWindow && <p className="text-sm text-[#605e64]">{registrationWindowLabel(event.registrationWindow)}</p>}
             <Button variant="ghost" asChild><Link to={clubPublicPath(event.club.id)}>Ver perfil del club</Link></Button>
             <h2 className={titleClass}>Categorías</h2>

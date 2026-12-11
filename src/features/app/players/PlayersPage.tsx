@@ -30,7 +30,8 @@ export function PlayersPage() {
       return updated
     }, { replace: true })
   }
-  return <div className="-mx-4 -mt-4 min-h-[calc(100dvh-120px)] bg-[#f2f2f3] p-4 md:mx-auto md:mt-0 md:min-h-[70dvh] md:max-w-[560px]">
+  return <div className="-mx-4 -mt-4 min-h-[calc(100dvh-120px)] bg-[#f2f2f3] p-4">
+    <div className="mx-auto w-full max-w-xl">
     <div className="relative">
       <Search size={16} className="pointer-events-none absolute left-4 top-4 text-[#929195]" />
       <Input type="search" aria-label="Buscar jugadores" placeholder="Buscar jugadores…" maxLength={128}
@@ -87,5 +88,6 @@ export function PlayersPage() {
     </ul>
     {results.hasNextPage && <Button variant="secondary" className="mt-3 w-full" loading={results.isFetchingNextPage}
       onClick={() => { void results.fetchNextPage() }}>Ver más</Button>}
+    </div>
   </div>
 }

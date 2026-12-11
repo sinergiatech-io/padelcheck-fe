@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/context/AuthContext'
 import { AppBottomNav } from '@/features/app/layout/components/AppBottomNav'
 import { Banner } from '@/features/club/events/division-ui'
+import { ClubBottomNav } from '@/features/club/category-policy/ClubBottomNav'
 import { absoluteMedia, framedMediaStyle } from '@/features/club/profile/club-profile-model'
 import { API_BASE } from '@/lib/constants'
 import { RankingEmpty, RankingHeader, RankingLoading } from './ranking-ui'
@@ -35,6 +36,8 @@ export function RankingPage() {
   const location = useLocation()
   const { user, destination } = useAuth()
   const playerNav = Boolean(user && destination?.kind === 'player')
+  // Shared route: only the club admin (e.g. coming from «Mi Club» → «Ver ranking del club») gets the club bottom nav.
+  const clubNav = destination?.kind === 'club'
   const years = rankingYears()
   const [year, setYear] = useState(years[0])
   const [gender, setGender] = useState<RankingGender>('MALE')
@@ -103,5 +106,6 @@ export function RankingPage() {
       </div>
     </main>
     {playerNav && <AppBottomNav eventsActive inline />}
+    {clubNav && <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} />}
   </div>
 }

@@ -44,7 +44,7 @@ export function CategoryPolicyPage() {
   const back = () => navigate('/club/settings')
   return (
     <div className="flex h-dvh flex-col bg-background text-dark-900">
-      <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+      <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
         <button type="button" aria-label="Volver a Mi Club" className="flex h-10 w-10 items-center justify-center rounded-md focus-visible:ring-2" onClick={back} disabled={policy.saving}>
           <ArrowBackIcon />
         </button>

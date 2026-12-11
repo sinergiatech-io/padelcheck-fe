@@ -108,7 +108,7 @@ export function ClubPlanPage() {
   const invoice = invoiceNotice(plan.subscription?.commercialPeriod, plan.subscription?.planCode)
 
   return <div className="flex h-dvh flex-col bg-[#f8f8f8] text-[#120f18]">
-    <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+    <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
       <button type="button" aria-label="Volver a Mi Club" className="flex h-10 w-10 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9cf38]" onClick={back}>
         <ArrowBackIcon />
       </button>

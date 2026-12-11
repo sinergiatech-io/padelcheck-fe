@@ -34,7 +34,7 @@ const titleClass = 'text-xl font-bold leading-7'
 function Screen({ title, subtitle, back, children }: { title: string; subtitle?: string; back: () => void; children: ReactNode }) {
   return <div className="min-h-dvh bg-[#f6f6f6] text-[#120f18]">
     <header className="sticky top-0 z-10 bg-[#120f18] text-white">
-      <div className="mx-auto flex min-h-14 max-w-[402px] items-center gap-1 px-4">
+      <div className="mx-auto flex h-14 max-w-[402px] items-center gap-1 px-4">
         <button type="button" className="grid size-11 shrink-0 place-items-center" aria-label="Volver" onClick={back}><ArrowBackIcon /></button>
         <h1 className={titleClass}>{title}</h1>
       </div>

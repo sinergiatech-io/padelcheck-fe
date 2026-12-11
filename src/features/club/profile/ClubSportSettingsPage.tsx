@@ -14,6 +14,7 @@ import trashIcon from '@/assets/club/trash.svg'
 import { WEEKDAYS, daySummary, weekSummary } from './club-profile-model'
 import { useSportSettings } from './use-sport-settings'
 import { openModalDialog } from '@/lib/modal-dialog'
+import { formatTimeInput } from '@/lib/time-input'
 
 const field = 'h-14 w-full rounded-lg border border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none'
 
@@ -95,15 +96,15 @@ export function ClubSportSettingsPage() {
                     <div className="flex items-end gap-2">
                       <div className="min-w-0 flex-1">
                         <label className="text-xs text-[#605e64]">Apertura</label>
-                        <Input inputMode="numeric" placeholder="09:00" value={interval.open} className={field} onChange={e => {
-                          const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, open: e.target.value } : item)
+                        <Input inputMode="numeric" maxLength={5} placeholder="09:00" value={interval.open} className={field} onChange={e => {
+                          const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, open: formatTimeInput(e.target.value, item.open) } : item)
                           settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                         }} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <label className="text-xs text-[#605e64]">Cierre</label>
-                        <Input inputMode="numeric" placeholder="24:00" value={interval.close} className={field} onChange={e => {
-                          const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, close: e.target.value } : item)
+                        <Input inputMode="numeric" maxLength={5} placeholder="24:00" value={interval.close} className={field} onChange={e => {
+                          const intervals = day.value.intervals.map((item, i) => i === index ? { ...item, close: formatTimeInput(e.target.value, item.close) } : item)
                           settings.setDayDraft({ day: day.day, value: { ...day.value, intervals } })
                         }} />
                       </div>

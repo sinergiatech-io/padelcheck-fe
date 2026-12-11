@@ -19,6 +19,7 @@
     "test:profile-avatar": "node --test tests/profile-avatar.test.cjs",
     "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "test:input-temporal": "node --test tests/input-temporal.test.cjs",
+    "test:player-search-label": "node --test tests/player-search-label.test.cjs",
     "test:time-input": "node --test tests/time-input.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",

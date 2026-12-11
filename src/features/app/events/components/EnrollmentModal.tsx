@@ -6,6 +6,7 @@ import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
 import { useEffect, useRef, useState } from 'react'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { cn } from '@/lib/utils'
+import { withPlayerSearchCategory } from '@/lib/player-search-label'
 import { useEnrollmentModal } from '../context/EnrollmentModalContext'
 import { useEnrollmentForm } from '../hooks/use-enrollment-form'
 import type { PartnerSearchScope } from '@/features/app/players/use-player-search'
@@ -47,7 +48,10 @@ function SelectedPlayerCard({
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eef0c1]">
           <img src={enrollmentPlayerIcon} alt="" />
         </div>
-        <p className="truncate text-body-sm font-semibold text-dark-900">{player.name}</p>
+        <div className="min-w-0">
+          <p className="truncate text-body-sm font-semibold text-dark-900">{player.name}</p>
+          {player.category && <p className="truncate text-caption text-dark-700">{player.category}</p>}
+        </div>
       </div>
       {clearable ? (
         <button
@@ -96,7 +100,7 @@ function PartnerPicker({ scope, playerId, previousPartnerId, onSelect }: {
             <button key={player.id} type="button" onClick={() => onSelect(player)} className="flex w-full items-center gap-3 border-b border-divider p-2 text-left">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500/10"><img src={registrationPlayerIcon} alt="" /></span>
               <span className="min-w-0">
-                <span className="block truncate text-body-sm font-semibold">{player.name}</span>
+                <span className="block break-words text-body-sm font-semibold">{withPlayerSearchCategory(player.name, player.category ?? '')}</span>
                 {player.location && <span className="block truncate text-caption text-dark-700">{player.location}</span>}
               </span>
             </button>

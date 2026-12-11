@@ -16,6 +16,7 @@ import pairSearch from '@/assets/club-events/pair-search.svg'
 import { Banner } from './division-ui'
 import { CreatePlayerForm } from './CreatePlayerForm'
 import { savedTitle, type Division } from './division-model'
+import { formatPlayerSearchCategory, formatPlayerSearchLabel } from '@/lib/player-search-label'
 import type { ClubEventDetail } from './event-model'
 import {
   useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, useSetEntryPlayerPayment,
@@ -242,7 +243,10 @@ function PlayerSlot({ number, player, excludeId, disabled, select, create }: {
     </label>
     {player ? <div className="flex h-14 items-center gap-2 rounded-lg border border-[#b7bc33] bg-[#fafaeb] px-2">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#eef0c1]"><img src={pairPlayer} alt="" /></span>
-      <strong className="min-w-0 flex-1 truncate text-sm font-semibold">{player.firstName} {player.lastName}</strong>
+      <div className="min-w-0 flex-1">
+        <strong className="block truncate text-sm font-semibold">{player.firstName} {player.lastName}</strong>
+        {formatPlayerSearchCategory(player) && <span className="block truncate text-xs text-[#605e64]">{formatPlayerSearchCategory(player)}</span>}
+      </div>
       <button type="button" className="grid size-9 place-items-center" aria-label={'Quitar jugador ' + number}
         disabled={disabled} onClick={() => select(null)}><img src={modalClose} alt="" /></button>
     </div> : <div className="flex flex-col gap-1">
@@ -263,7 +267,7 @@ function PlayerSlot({ number, player, excludeId, disabled, select, create }: {
         {results.map(item => <li key={item.playerId}>
           <button type="button" className="flex min-h-10 w-full items-center gap-2 p-2 text-left text-sm hover:bg-[#fafaeb]"
             onClick={() => { select(item); setQuery('') }}><PlayerPersonIcon size={16} />
-            <span>{item.firstName} {item.lastName}{item.city && <small className="block text-[#605e64]">{item.city}</small>}</span>
+            <span className="min-w-0 break-words">{formatPlayerSearchLabel(item)}{item.city && <small className="block text-[#605e64]">{item.city}</small>}</span>
           </button>
         </li>)}
       </ul>}

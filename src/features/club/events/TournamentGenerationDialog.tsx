@@ -4,7 +4,8 @@ import spinnerArc from '@/assets/club-events/generation-spinner-arc.svg'
 import { Button } from '@/components/ui/button'
 import type { Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
-import { calendarRequired, generationSummary, notEnoughPairs, schedulingOptions } from './tournament-generation'
+import { AutoSchedulingOption } from './AutoSchedulingOption'
+import { generationSummary, incompleteNote, notEnoughPairs, schedulingOptions } from './tournament-generation'
 import { useTournamentGeneration } from './use-tournament-generation'
 import { useModalDialog } from '@/lib/modal-dialog'
 
@@ -15,7 +16,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
   const title = useId()
   const summary = generationSummary(divisions)
   const categoryTotal = summary.total.replace(/división|divisiones/, text => text === 'división' ? 'categoría' : 'categorías')
-  const { mode, select, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
+  const { mode, check, select, retry, busy, autoBlocked, error, generate } = useTournamentGeneration(clubId, event, close)
   const blocked = summary.insufficient || divisions.length === 0 || mode === null || autoBlocked
   const errorMessage = error ?? (summary.insufficient ? notEnoughPairs : null)
   useModalDialog(dialog)
@@ -40,17 +41,18 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
       </div>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold">Modo de programación</legend>
-        {schedulingOptions.map(option => <label key={option.mode}
+        <AutoSchedulingOption check={check} checked={mode === 'AUTO'} select={() => select('AUTO')} retry={retry}
+          incompleteNote={incompleteNote(event)} />
+        {schedulingOptions.slice(1).map(option => <label key={option.mode}
           className="flex min-h-24 cursor-pointer items-center gap-3 rounded-xl border border-[#929195] px-[15px] py-3 has-[:checked]:border-[#838815] has-[:checked]:bg-[#f8f8e9] has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-[#838815]">
           <span className="flex-1">
             <span className="block text-base font-semibold leading-6">{option.title}</span>
             <span className="mt-0.5 block text-sm font-medium leading-5 text-[#605e64]"><span className="md:hidden">{option.hint.replace('zonas y cuadro', 'zonas y cruces')}</span><span className="hidden md:inline">{option.hint}</span></span>
           </span>
-          <input type="radio" name="schedulingMode" className="size-5 shrink-0 accent-[#838815]"
+          <input type="radio" name="schedulingMode" value={option.mode} className="size-5 shrink-0 accent-[#838815]"
             checked={mode === option.mode} onChange={() => select(option.mode)} />
         </label>)}
       </fieldset>
-      {autoBlocked && <p role="status" className="rounded-lg border border-[#ff9090] bg-[#fde9eb] px-3 py-2 text-xs text-[#a61414]">{calendarRequired}</p>}
       <div className="grid grid-cols-2 gap-3.5">
         <Button type="button" variant="secondary" className="h-11 rounded-lg border-[#929195] text-[#605e64]"
           disabled={busy} onClick={close}>Cancelar</Button>

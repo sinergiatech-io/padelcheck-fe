@@ -40,7 +40,7 @@ export function EventsLocationPage() {
   const context = useEventZone()
   const permission = accessError(context.profile.error)
   return (
-    <div className="mx-auto flex w-full max-w-[402px] flex-col gap-3 md:max-w-3xl">
+    <div className="mx-auto flex w-full max-w-[402px] flex-col gap-3 md:max-w-xl">
       {permission ? <p role="alert">{permission}</p> : (
         <>
           {context.profile.isError && <div role="alert" className="rounded-2xl bg-surface p-4 text-sm">

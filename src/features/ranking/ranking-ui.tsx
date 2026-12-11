@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import trophy from './trophy-empty.svg'
 
 export function RankingHeader({ title, onBack, disabled }: { title: string; onBack: () => void; disabled?: boolean }) {
-  return <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+  return <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
     <button type="button" aria-label="Volver" disabled={disabled} className="flex size-10 items-center justify-center" onClick={onBack}>
       <ArrowBackIcon />
     </button>
@@ -20,9 +21,7 @@ export function RankingEmpty({ children }: { children: ReactNode }) {
 
 export function RankingLoading({ children }: { children: string }) {
   return <div role="status" className="flex flex-col items-center gap-4 text-sm font-medium text-[#605e64]">
-    <span aria-hidden="true" className="size-[72px] animate-spin rounded-full bg-[conic-gradient(#c9cf38_15%,#fefefe_60%)] p-[10px] motion-reduce:animate-none">
-      <span className="block size-full rounded-full bg-[#fefefe]" />
-    </span>
+    <LoadingSpinner />
     {children}
   </div>
 }

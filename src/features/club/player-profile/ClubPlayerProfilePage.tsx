@@ -104,7 +104,7 @@ function Profile({ clubId, playerId, accountId }: { clubId: string; playerId: st
     : player?.observed ? 'Guardando nota…' : 'Guardando observación…'
   const footer = player?.canManage && (view === 'category' || view === 'confirm-category' || view === 'remove' || view === 'observe')
   return <div className="flex h-dvh flex-col bg-[#fefefe] text-dark-900">
-    <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+    <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
       <button className="flex size-10 items-center justify-center rounded-lg focus-visible:ring-2 disabled:opacity-40" onClick={back} aria-label="Volver" disabled={saving}><ArrowBackIcon /></button>
       <h1 className="text-xl font-bold leading-7">{flow.title}</h1>
     </header>

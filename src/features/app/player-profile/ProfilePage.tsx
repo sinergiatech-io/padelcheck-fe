@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
@@ -11,16 +12,25 @@ import matchesWonIcon from '@/assets/player-profile/matches-won.svg'
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
 import { ChevronDown, Mail, MoreVertical, Pencil, Phone } from 'lucide-react'
 import { hideProfileOn, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
-import type { OwnProfile, SportingProfile } from './profile-api'
+import type { OwnProfile, Result, SportingProfile } from './profile-api'
 
 const date = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' })
 const month = new Intl.DateTimeFormat('es-AR', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const utcDate = (value: string) => new Date(value + 'T00:00:00Z')
 
+// Figma 3397:25570: «Campeón» is green; the other results stay olive (#626700 keeps AA contrast on #FAFAEB).
+const resultBadge: Record<Result, string> = {
+  CHAMPION: 'text-[#196e2a]',
+  FINALIST: 'text-[#626700]',
+  SEMIFINAL: 'text-[#626700]',
+  QUARTERFINAL: 'text-[#626700]',
+  UNAVAILABLE: 'text-[#626700]',
+}
+
 export function ProfileHeader({ title, back, children }: {
   title: string; back?: () => void; children?: React.ReactNode
 }) {
-  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex min-h-14 items-center gap-3 bg-dark-900 px-4 text-white md:static md:m-0 md:rounded-lg">
+  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex h-14 items-center gap-3 bg-dark-900 px-4 text-white">
     {back && <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-white" aria-label="Volver" onClick={back}>
       <ArrowBackIcon color="#FFFFFF" size={20} />
     </Button>}
@@ -37,9 +47,9 @@ export function ProfileError({ onRetry, children }: { onRetry: () => void; child
 }
 
 export function ProfileSkeleton() {
-  return <div role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
-    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider motion-safe:animate-pulse" />)}
-  </div>
+  return <Skeleton role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
+    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider" />)}
+  </Skeleton>
 }
 
 function category(profile: SportingProfile) {
@@ -110,15 +120,16 @@ export function PlayerProfilePage() {
           </div>)}
         </details>
         <PlayerRanking key={data.playerId} playerId={data.playerId} />
-        <section aria-label="Rendimiento global">
-          <dl className="grid grid-cols-2 gap-3">
+        <section aria-labelledby="global-performance" className="flex flex-col gap-3 rounded-2xl bg-dark-900 p-5">
+          <h2 id="global-performance" className="text-sm font-semibold leading-5 text-[#fefefe]">Rendimiento global · Histórico</h2>
+          <dl className="grid grid-cols-2 gap-6">
             {[
               { label: 'Partidos jugados', count: data.stats.matchesPlayed, icon: matchesPlayedIcon },
               { label: 'Partidos ganados', count: data.stats.matchesWon, icon: matchesWonIcon },
             ].map(({ label, count, icon }) => (
-              <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-1 rounded-2xl border border-[#e7e7e8] bg-surface px-[15px] py-[11px]">
-                <dt className="text-xs leading-4 text-[#605e64]">{label}</dt>
-                <dd className="flex items-center gap-1.5 break-all text-2xl font-semibold leading-8 text-dark-900">
+              <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-1">
+                <dt className="text-xs leading-4 text-[#fefefe]">{label}</dt>
+                <dd className="flex items-center gap-1.5 break-all text-4xl font-semibold leading-[44px] text-primary-500">
                   <img src={icon} alt="" width={20} height={20} className="shrink-0" />
                   <span className="min-w-0">{count}</span>
                 </dd>
@@ -140,7 +151,7 @@ export function PlayerProfilePage() {
           )}
           {data.recentTournaments.map(item => <div key={item.eventId + item.divisionId} className="flex min-h-[72px] items-center justify-between gap-3 text-sm">
             <div><p className="font-semibold">{item.tournamentName}</p><p className="text-xs text-[#605e64]">{item.categoryName} · {month.format(utcDate(item.endDate))}</p></div>
-            <span className="rounded-full bg-[#f8f9e9] px-3 py-1 text-center text-xs text-[#626700]">{resultLabel[item.result]}</span>
+            <span className={'shrink-0 rounded-full bg-[#fafaeb] px-2.5 py-1 text-center text-xs font-medium leading-4 ' + resultBadge[item.result]}>{resultLabel[item.result]}</span>
           </div>)}
         </section>
       </>}

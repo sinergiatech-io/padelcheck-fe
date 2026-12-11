@@ -60,7 +60,7 @@ export function RegistrationDialog({ event, kind, actions, close }: {
       const change = editing ? form.window : kind
       if (change && await actions.apply(change)) close()
     }}>
-      {unpublish ? <header className="flex min-h-14 items-center gap-2 bg-[#120f18] px-4 text-white">
+      {unpublish ? <header className="flex h-14 items-center gap-2 bg-[#120f18] px-4 text-white">
         <button type="button" className="size-11 text-xl" aria-label="Volver" disabled={actions.busy} onClick={close}><ArrowBackIcon /></button>
         <strong className="text-xl">{event.name}</strong>
       </header> : <header className="flex min-h-16 items-center justify-between border-b border-[#e7e7e8] px-4 py-3">

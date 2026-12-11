@@ -17,6 +17,13 @@
   }
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  /* Apertura/Cierre del horario del club (text-sm, 14px): 16px on touch so iOS Safari does not zoom on focus. */
+  input.schedule-time-input {
+    font-size: max(1rem, 16px);
+  }
+}
+
 @layer base {
   :root {
     --color-primary-100: 241 243 194;

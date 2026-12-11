@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -129,7 +130,7 @@ export function ClubVenuesPage() {
       : <><main className="min-h-0 flex-1 overflow-y-auto px-4 py-5"><div className="mx-auto flex max-w-xl flex-col gap-3">
         {state.notice && !state.loading && !state.error && <Notice success>{state.notice}</Notice>}
         {failure && !confirmation && <Notice error>{failure}</Notice>}
-        {state.loading ? <div role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</div> : null}
+        {state.loading ? <Skeleton role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</Skeleton> : null}
         {state.error && <Notice error>No pudimos cargar las sedes. <button onClick={() => void model.load()} className="min-h-11 underline">Reintentar</button></Notice>}
         {newVenue && clubStatus !== 'ready' && <Notice error={clubStatus === 'error'}>{clubStatus === 'error' ? <>No pudimos precargar la ubicación del club. <button className="min-h-11 underline" onClick={() => retryClub(n => n + 1)}>Reintentar</button></> : 'Cargando ubicación del club…'}</Notice>}
         {unavailable && <Notice error>No encontramos esta sede.</Notice>}

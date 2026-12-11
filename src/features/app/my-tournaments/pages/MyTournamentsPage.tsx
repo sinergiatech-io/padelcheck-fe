@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,7 +11,7 @@ function MyTournamentsSkeleton({ tab }: { tab: MyTournamentTab }) {
   const history = tab === 'historial'
 
   return (
-    <div
+    <Skeleton
       role="status"
       aria-label={history ? 'Cargando historial de torneos' : 'Cargando torneos activos'}
       className={cn('grid gap-2', history ? 'pt-1.5 max-md:-translate-x-2' : 'pt-[3px]')}
@@ -22,7 +23,7 @@ function MyTournamentsSkeleton({ tab }: { tab: MyTournamentTab }) {
           className={cn('rounded-2xl bg-[#dfdfdf]', history ? 'h-[216px]' : 'h-[212px]')}
         />
       ))}
-    </div>
+    </Skeleton>
   )
 }
 

@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowForwardIcon } from '@/components/icons/TournamentCardIcons'
 import { Button } from '@/components/ui/button'
@@ -47,15 +48,15 @@ export function PlayersPage() {
       <p>No pudimos cargar las categorías.</p><Button variant="link" onClick={() => { void categories.refetch() }}>Reintentar</Button>
     </div>}
     {!active && <p role="status" className="py-5 text-sm text-[#605e64]">Buscá por nombre o elegí un filtro.</p>}
-    {active && results.isPending && <div role="status" aria-label="Buscando jugadores" className="mt-3 space-y-2">
-      {[1, 2, 3, 4, 5].map(id => <div key={id} className="flex h-[66px] items-center gap-3 rounded-xl border border-divider bg-white px-3 motion-safe:animate-pulse">
+    {active && results.isPending && <Skeleton role="status" aria-label="Buscando jugadores" className="mt-3 space-y-2">
+      {[1, 2, 3, 4, 5].map(id => <div key={id} className="flex h-[66px] items-center gap-3 rounded-xl border border-divider bg-white px-3">
         <div className="size-10 rounded-full bg-divider" />
         <div className="space-y-2">
           <div className="h-3.5 w-[140px] rounded bg-divider" />
           <div className="h-2.5 w-[90px] rounded bg-divider" />
         </div>
       </div>)}
-    </div>}
+    </Skeleton>}
     {active && results.isError && <div className="mt-3">
       <div role="status" className="flex flex-col items-center gap-1 rounded-2xl border border-divider bg-white p-2 text-[#605e64]">
         <CircleX size={20} aria-hidden="true" />

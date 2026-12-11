@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
   <head>
     <meta name="referrer" content="no-referrer" />
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#120F18" />
     <!-- Critical launch UI stays inline: it must survive a missing application bundle. -->
@@ -195,7 +195,7 @@
           // Give the existing /me deadline its full budget after a slow bundle download.
           timer = window.setTimeout(fail, 15000);
         } };
-        if (mobile) { layer.hidden = false; root.inert = true; }
+        if (mobile && !root.childElementCount) { layer.hidden = false; root.inert = true; }
         window.addEventListener('error', onError, true);
         // This is only an upper bound for startup failures, never a minimum display time.
         // It is longer than the existing 10s session check.

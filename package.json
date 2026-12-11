@@ -19,6 +19,8 @@
     "test:profile-avatar": "node --test tests/profile-avatar.test.cjs",
     "test:event-flyer": "node --test tests/event-flyer.test.cjs",
     "test:input-temporal": "node --test tests/input-temporal.test.cjs",
+    "test:player-search-label": "node --test tests/player-search-label.test.cjs",
+    "test:time-input": "node --test tests/time-input.test.cjs",
     "test:play-calendar-refresh": "node --test tests/play-calendar-refresh.test.cjs",
     "test:player-profile-stats-card": "node --test tests/player-profile-stats-card.test.cjs",
     "test:player-desktop-layout": "node --test tests/player-desktop-layout.test.cjs",

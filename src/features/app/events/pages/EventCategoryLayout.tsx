@@ -43,7 +43,7 @@ export function EventCategoryLayout() {
   if (!event && (query.isPending || query.isFetching)) return <StartupReady><EventDetailSkeleton /></StartupReady>
   if (!event) return (
     <StartupReady>
-      <div className="mx-auto grid w-full max-w-[402px] gap-4 md:max-w-3xl">
+      <div className="mx-auto grid w-full max-w-[402px] gap-4 md:max-w-xl">
         <EventDetailNotice unavailable={unavailable} permission={permission} />
         {unavailable || permission ? (
           <Button asChild className="h-12"><Link to="/app/events">Volver a eventos</Link></Button>
@@ -64,7 +64,7 @@ export function EventCategoryLayout() {
   const retry = () => void Promise.all([query.refetch({ cancelRefetch: false }), entries.refetch({ cancelRefetch: false })])
   return (
     <EnrollmentModalProvider key={category.id}>
-      <div className="mx-auto flex w-full flex-col bg-[#f7f7f7] max-md:-mx-4 max-md:-mt-4 max-md:w-[calc(100%+2rem)] md:max-w-3xl">
+      <div className="mx-auto flex w-full flex-col bg-[#f7f7f7] -mt-4 max-md:-mx-4 max-md:w-[calc(100%+2rem)] md:max-w-xl">
         <div className="shrink-0 bg-surface">
           <CategorySelector event={event} category={category} activeTab={tab} />
           <CategoryTabs />

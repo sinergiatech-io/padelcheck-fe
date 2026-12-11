@@ -21,6 +21,8 @@
     "test:input-temporal": "node --test tests/input-temporal.test.cjs",
     "test:play-calendar-refresh": "node --test tests/play-calendar-refresh.test.cjs",
     "test:player-profile-stats-card": "node --test tests/player-profile-stats-card.test.cjs",
+    "test:player-desktop-layout": "node --test tests/player-desktop-layout.test.cjs",
+    "test:dark-header-unification": "node --test tests/dark-header-unification.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",
     "test:location": "node scripts/test-registration-location.cjs",

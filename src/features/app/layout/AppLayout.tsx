@@ -1,13 +1,14 @@
-import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { AppSidebar } from './components/AppSidebar'
 import { AppTopbar } from './components/AppTopbar'
 import { AppBottomNav } from './components/AppBottomNav'
 import { getEventIdFromAppPath } from '@/features/app/events/event-route'
 
+/**
+ * Player shell: same mobile-style column as the club area on every viewport (full-width dark top bar,
+ * centered `max-w-xl` content, dark bottom nav). There are no desktop designs, so desktop mirrors mobile.
+ */
 export default function AppLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const { destination } = useAuth()
   const { pathname } = useLocation()
   const playerShell = destination?.kind === 'player'
@@ -18,16 +19,15 @@ export default function AppLayout() {
   if (destination?.kind === 'club') return <Outlet />
 
   return (
-    <div className={profile ? 'flex min-h-screen bg-[#FEFEFE] md:bg-background' : eventDetail ? 'flex min-h-screen bg-[#f6f6f6]' : 'flex min-h-screen bg-background'}>
-      <AppSidebar mobileOpen={sidebarOpen} onMobileOpenChange={setSidebarOpen} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className={profile ? 'hidden md:block' : eventDetail ? 'sticky top-0 z-40' : undefined}>
-          <AppTopbar onOpenSidebar={() => setSidebarOpen(true)} />
+    <div className={profile ? 'flex min-h-screen flex-col bg-[#FEFEFE]' : eventDetail ? 'flex min-h-screen flex-col bg-[#f6f6f6]' : 'flex min-h-screen flex-col bg-background'}>
+      {profile ? null : (
+        <div className={eventDetail ? 'sticky top-0 z-40' : undefined}>
+          <AppTopbar />
         </div>
-        <main className={playerShell && !profileFullScreen ? 'flex-1 p-4 pb-24 md:p-6' : 'flex-1 p-4 md:p-6'}>
-          <Outlet />
-        </main>
-      </div>
+      )}
+      <main className={playerShell && !profileFullScreen ? 'flex-1 p-4 pb-24' : 'flex-1 p-4'}>
+        <Outlet />
+      </main>
       {playerShell && !profileFullScreen ? <AppBottomNav /> : null}
     </div>
   )

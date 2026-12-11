@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
@@ -29,7 +30,7 @@ const resultBadge: Record<Result, string> = {
 export function ProfileHeader({ title, back, children }: {
   title: string; back?: () => void; children?: React.ReactNode
 }) {
-  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex min-h-14 items-center gap-3 bg-dark-900 px-4 text-white md:static md:m-0 md:rounded-lg">
+  return <header className="sticky top-0 z-30 -mx-4 -mt-4 flex h-14 items-center gap-3 bg-dark-900 px-4 text-white">
     {back && <Button type="button" variant="ghost" size="icon" className="h-10 w-10 text-white" aria-label="Volver" onClick={back}>
       <ArrowBackIcon color="#FFFFFF" size={20} />
     </Button>}
@@ -46,9 +47,9 @@ export function ProfileError({ onRetry, children }: { onRetry: () => void; child
 }
 
 export function ProfileSkeleton() {
-  return <div role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
-    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider motion-safe:animate-pulse" />)}
-  </div>
+  return <Skeleton role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
+    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider" />)}
+  </Skeleton>
 }
 
 function category(profile: SportingProfile) {

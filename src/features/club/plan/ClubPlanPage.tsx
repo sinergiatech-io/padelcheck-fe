@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -107,7 +108,7 @@ export function ClubPlanPage() {
   const invoice = invoiceNotice(plan.subscription?.commercialPeriod, plan.subscription?.planCode)
 
   return <div className="flex h-dvh flex-col bg-[#f8f8f8] text-[#120f18]">
-    <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+    <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
       <button type="button" aria-label="Volver a Mi Club" className="flex h-10 w-10 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c9cf38]" onClick={back}>
         <ArrowBackIcon />
       </button>
@@ -258,7 +259,7 @@ function EventUsage({ plan }: { plan: ReturnType<typeof useClubPlan> }) {
 }
 
 function LoadingState() {
-  return <div role="status" aria-label="Cargando plan" className="flex flex-col gap-4">
+  return <Skeleton role="status" aria-label="Cargando plan" className="flex flex-col gap-4">
     <div className="h-[104px] rounded-xl bg-[#dfdfdf]" />
     <div className="h-6 w-36 rounded bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
@@ -267,7 +268,7 @@ function LoadingState() {
     <div className="h-11 rounded-2xl bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
-  </div>
+  </Skeleton>
 }
 
 function periodCaption(period: CommercialPeriod): string | null {

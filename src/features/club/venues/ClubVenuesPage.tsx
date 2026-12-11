@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -122,14 +123,14 @@ export function ClubVenuesPage() {
   const saved = (path: string) => { dirty.current = false; busy.current = false; navigate(path) }
   const unavailable = !state.loading && (state.loaded || !state.error) && parts.length > 0 && !newVenue && (!venue || editingCourt && parts[2] !== 'new' && !court)
   return <div className="flex h-dvh flex-col bg-[#f5f5f5] text-[#120f18]">
-    <header className="flex h-14 shrink-0 items-center gap-2 bg-[#100e16] px-4 text-white"><button aria-label="Volver" className="flex h-10 w-8 items-center" disabled={state.saving} onClick={leave}><Icon src={backIcon} /></button><h1 className="truncate text-xl font-bold leading-7">{title}</h1></header>
+    <header className="flex h-14 shrink-0 items-center gap-2 bg-dark-900 px-4 text-white"><button aria-label="Volver" className="flex h-10 w-8 items-center" disabled={state.saving} onClick={leave}><Icon src={backIcon} /></button><h1 className="truncate text-xl font-bold leading-7">{title}</h1></header>
     {!allowed ? <main className="p-4"><Notice error>No tenés permiso para gestionar las sedes de este club.</Notice></main> : <>
       {editingVenue && (!newVenue || clubStatus === 'ready') && (newVenue || venue) ? <VenueEditor key={newVenue ? 'new' : venue!.id} original={newVenue ? null : venue!} club={club} saving={state.saving} onDirty={markDirty} onCancel={leave} onSave={async body => { const result = await model.saveVenue(newVenue ? null : venue!.id, body); saved(`${BASE}/${result.id}`) }} />
       : editingCourt && venue && (parts[2] === 'new' || court) ? <CourtEditor key={court?.id ?? 'new-court'} name={court?.name ?? ''} venue={venue} saving={state.saving} onDirty={markDirty} onCancel={leave} onSave={async name => { await model.saveCourt(venue.id, court?.id ?? null, name); saved(`${BASE}/${venue.id}`) }} />
       : <><main className="min-h-0 flex-1 overflow-y-auto px-4 py-5"><div className="mx-auto flex max-w-xl flex-col gap-3">
         {state.notice && !state.loading && !state.error && <Notice success>{state.notice}</Notice>}
         {failure && !confirmation && <Notice error>{failure}</Notice>}
-        {state.loading ? <div role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</div> : null}
+        {state.loading ? <Skeleton role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</Skeleton> : null}
         {state.error && <Notice error>No pudimos cargar las sedes. <button onClick={() => void model.load()} className="min-h-11 underline">Reintentar</button></Notice>}
         {newVenue && clubStatus !== 'ready' && <Notice error={clubStatus === 'error'}>{clubStatus === 'error' ? <>No pudimos precargar la ubicación del club. <button className="min-h-11 underline" onClick={() => retryClub(n => n + 1)}>Reintentar</button></> : 'Cargando ubicación del club…'}</Notice>}
         {unavailable && <Notice error>No encontramos esta sede.</Notice>}

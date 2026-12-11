@@ -68,7 +68,7 @@ function FramingEditor({ title, src, initial, aspect, onCancel, onApply }: {
   const frameClass = aspect === 'square' ? 'h-64 w-64' : 'aspect-[370/184] w-full max-w-md'
   const preview = framedMediaStyle({ scale, offsetX, offsetY }, mode)
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#100e16] text-white">
+    <div className="fixed inset-0 z-50 flex flex-col bg-dark-900 text-white">
       <header className="flex h-14 items-center gap-2 px-4">
         <button type="button" aria-label="Cancelar encuadre" onClick={onCancel} className="h-10 w-10">X</button>
         <h2 className="text-lg font-semibold">{title}</h2>
@@ -175,7 +175,7 @@ export function ClubInfoPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
-      <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+      <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
         <button type="button" aria-label="Volver a Mi Club" className="flex h-10 w-10 items-center justify-center" onClick={back} disabled={busy}>
           <ArrowBackIcon />
         </button>

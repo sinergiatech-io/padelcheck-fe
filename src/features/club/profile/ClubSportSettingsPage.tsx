@@ -59,7 +59,7 @@ export function ClubSportSettingsPage() {
     const open = day.value.status === 'OPEN'
     return (
       <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
-        <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+        <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
           <button type="button" aria-label="Volver" className="flex h-10 w-10 items-center justify-center" onClick={() => openModalDialog(dayDiscard.current)}><ArrowBackIcon /></button>
           <h1 className="text-xl font-bold">Horario del {label.toLowerCase()}</h1>
         </header>
@@ -146,7 +146,7 @@ export function ClubSportSettingsPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
-      <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+      <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
         <button type="button" aria-label="Volver a Mi Club" className="flex h-10 w-10 items-center justify-center" onClick={back} disabled={settings.saving}><ArrowBackIcon /></button>
         <h1 className="text-xl font-bold">Configuración de torneos</h1>
       </header>

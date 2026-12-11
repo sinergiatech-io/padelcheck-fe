@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
@@ -33,7 +34,7 @@ const titleClass = 'text-xl font-bold leading-7'
 function Screen({ title, subtitle, back, children }: { title: string; subtitle?: string; back: () => void; children: ReactNode }) {
   return <div className="min-h-dvh bg-[#f6f6f6] text-[#120f18]">
     <header className="sticky top-0 z-10 bg-[#120f18] text-white">
-      <div className="mx-auto flex min-h-14 max-w-[402px] items-center gap-1 px-4">
+      <div className="mx-auto flex h-14 max-w-[402px] items-center gap-1 px-4">
         <button type="button" className="grid size-11 shrink-0 place-items-center" aria-label="Volver" onClick={back}><ArrowBackIcon /></button>
         <h1 className={titleClass}>{title}</h1>
       </div>
@@ -122,7 +123,7 @@ export function PublicEventsPage() {
     </div>
     <h2 className={titleClass}>{search.trim() ? 'Resultados de búsqueda' : 'Torneos en tu zona'}</h2>
     {search.trim() !== query.trim() || (active.isPending && (searching || zone || state.mode === 'detecting')) ? (
-      <div className="grid gap-4" role="status" aria-label="Cargando torneos"><div className="h-64 animate-pulse rounded-2xl bg-[#e7e7e8]" /><div className="h-64 animate-pulse rounded-2xl bg-[#e7e7e8]" /></div>
+      <Skeleton className="grid gap-4" role="status" aria-label="Cargando torneos"><div className="h-64 rounded-2xl bg-[#e7e7e8]" /><div className="h-64 rounded-2xl bg-[#e7e7e8]" /></Skeleton>
     ) : !searching && !zone ? (
       <section className={panel}><p className="text-sm">Elegí una zona para ver los torneos cercanos.</p><Button variant="ghost" onClick={() => choose(true)}>Elegir zona</Button></section>
     ) : <>

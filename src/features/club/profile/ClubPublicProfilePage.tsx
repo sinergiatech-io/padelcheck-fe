@@ -54,7 +54,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
 
   return (
     <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
-      <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+      <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
         <button type="button" aria-label="Volver" className="flex size-11 items-center justify-center" onClick={back}><ArrowBackIcon /></button>
         <h1 className="text-xl font-bold">{preview ? 'Vista previa del club' : 'Perfil del club'}</h1>
       </header>

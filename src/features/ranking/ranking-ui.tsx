@@ -4,7 +4,7 @@ import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import trophy from './trophy-empty.svg'
 
 export function RankingHeader({ title, onBack, disabled }: { title: string; onBack: () => void; disabled?: boolean }) {
-  return <header className="flex h-14 shrink-0 items-center bg-[#100e16] px-4 text-white">
+  return <header className="flex h-14 shrink-0 items-center bg-dark-900 px-4 text-white">
     <button type="button" aria-label="Volver" disabled={disabled} className="flex size-10 items-center justify-center" onClick={onBack}>
       <ArrowBackIcon />
     </button>

@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { forwardRef } from 'react'
 import { Link } from 'react-router-dom'
 import { TrophyOutlineIcon } from '@/components/icons/TrophyIcon'
@@ -88,23 +89,23 @@ export const OfferCard = forwardRef<HTMLElement, CardProps>(function OfferCard({
 })
 
 export function SkeletonCard({ code }: { code: OfferCode }) {
-  const bar = 'animate-pulse rounded bg-[#2E2B33] motion-reduce:animate-none'
+  const bar = 'rounded bg-[#2E2B33]'
   return (
     <section aria-label={`${code}, cargando`} className={`${cardBox} flex flex-col`}>
       <p className="text-4xl font-bold leading-10 text-[#FAFAEB]">{code}</p>
-      <div className={`mt-3 h-4 w-40 ${bar}`} />
-      <div className={`mt-2 h-3 w-24 ${bar}`} />
+      <Skeleton className={`mt-3 h-4 w-40 ${bar}`} />
+      <Skeleton className={`mt-2 h-3 w-24 ${bar}`} />
       <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5">
         {LIMITS.map(({ key }) => (
           <div key={key}>
-            <div className={`h-6 w-14 ${bar}`} />
-            <div className={`mt-2 h-3 w-24 ${bar}`} />
+            <Skeleton className={`h-6 w-14 ${bar}`} />
+            <Skeleton className={`mt-2 h-3 w-24 ${bar}`} />
           </div>
         ))}
       </div>
       <div className="my-4 h-px bg-[#2E2B33]" />
       <div className="flex flex-col gap-3">
-        {FLAGS.map(({ key }) => <div key={key} className={`h-4 w-full ${bar}`} />)}
+        {FLAGS.map(({ key }) => <Skeleton key={key} className={`h-4 w-full ${bar}`} />)}
       </div>
       <div className="mt-auto pt-6">
         <button type="button" disabled className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-lg bg-[#3A3740] px-6 text-sm font-medium leading-[21px] text-[#929195]">

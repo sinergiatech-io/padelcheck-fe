@@ -1,15 +1,16 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import error from '@/assets/event-detail/error.svg?url'
 import search from '@/assets/event-detail/search.svg?url'
 import { cn } from '@/lib/utils'
 
 export function EventDetailSkeleton() {
   return (
-    <div role="status" aria-label="Cargando evento" className="grid gap-4">
+    <Skeleton role="status" aria-label="Cargando evento" className="grid gap-4">
       <div className="h-[287px] rounded-xl bg-[#ddd]" />
       <div className="h-5 w-[166px] rounded bg-[#ddd]" />
       <div className="h-[88px] rounded-xl bg-[#ddd]" />
       <div className="h-[88px] rounded-xl bg-[#ddd]" />
-    </div>
+    </Skeleton>
   )
 }
 

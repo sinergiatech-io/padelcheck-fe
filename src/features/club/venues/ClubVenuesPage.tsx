@@ -1,5 +1,6 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { AppTopbar } from '@/features/app/layout/components/AppTopbar'
 import { apiClient } from '@/lib/api-client'
@@ -49,13 +50,38 @@ export function MyClubPage() {
   const navigate = useNavigate(), { user, destination } = useAuth()
   const context = destination?.kind === 'club' ? user?.accessContexts?.find(c => c.activity === 'CLUB' && c.clubId === destination.clubId) : null
   const permissions = context?.permissions ?? []
-  const rows = [
-    ...(permissions.includes('MANAGE_CLUB_SETTINGS') ? [['Información del club', `${HOME}/info`], ['Configuración de torneos', `${HOME}/tournaments`], ['Ranking y puntuación', `${HOME}/ranking`], ['Sedes y canchas', BASE], ['Reglas de categorías', `${HOME}/categories`]] : []),
-    ...(permissions.includes('VIEW_BILLING') ? [['Plan del club', '/club/plan']] : []),
+  const canManageSettings = permissions.includes('MANAGE_CLUB_SETTINGS')
+  const rankingClubId = canManageSettings ? context?.clubId : undefined
+  const rows: { label: string; to: string; description?: string; state?: { fromClub: true } }[] = [
+    ...(rankingClubId ? [{
+      label: 'Ver ranking del club',
+      to: '/clubs/' + encodeURIComponent(rankingClubId) + '/ranking',
+      description: 'Posiciones y puntos acumulados por categoría',
+      state: { fromClub: true as const },
+    }] : []),
+    ...(canManageSettings ? [
+      { label: 'Información del club', to: HOME + '/info' },
+      { label: 'Configuración de torneos', to: HOME + '/tournaments', description: 'Valores por defecto para nuevos torneos' },
+      { label: 'Configurar ranking y puntuación', to: HOME + '/ranking', description: 'Puntos por instancia y selección del Master' },
+      { label: 'Sedes y canchas', to: BASE },
+      { label: 'Reglas de categorías', to: HOME + '/categories' },
+    ] : []),
+    ...(permissions.includes('VIEW_BILLING') ? [{ label: 'Plan del club', to: '/club/plan' }] : []),
   ]
   return <div className="flex h-dvh flex-col bg-[#f7f7f7] text-[#120f18]">
     <AppTopbar clubTitle="Mi Club" />
-    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-8 overflow-y-auto px-4 pb-4 pt-6"><p className="text-base leading-6 text-[#605e64]">Gestioná la información y configuración de tu club</p>{rows.length ? <div className="flex flex-col gap-3">{rows.map(([label, path]) => <button key={path} onClick={() => navigate(path)} className="flex min-h-14 items-center justify-between gap-5 text-left text-sm"><span className="flex-1 border-b border-[#dedde0] py-4">{label}</span><Icon src={arrowIcon} /></button>)}</div> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}</main>
+    <main className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4 pt-6">
+      <p className="text-base leading-6 text-[#605e64]">Consultá el ranking y administrá tu club.</p>
+      {rows.length ? <nav aria-label="Opciones de Mi Club" className="flex flex-col gap-2">
+        {rows.map(row => <Link key={row.to} to={row.to} state={row.state} className="group flex min-h-[52px] items-stretch gap-4 text-sm leading-5">
+          <span className="flex min-w-0 flex-1 flex-col justify-center border-b border-[#dedde0] py-2.5 group-last:border-transparent">
+            <span className="font-medium">{row.label}</span>
+            {row.description && <span className="text-[#605e64]">{row.description}</span>}
+          </span>
+          <span className="flex shrink-0 items-center"><Icon src={arrowIcon} /></span>
+        </Link>)}
+      </nav> : <Notice error>No tenés permiso para gestionar la configuración de este club.</Notice>}
+    </main>
     <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => {}} />
   </div>
 }
@@ -97,14 +123,14 @@ export function ClubVenuesPage() {
   const saved = (path: string) => { dirty.current = false; busy.current = false; navigate(path) }
   const unavailable = !state.loading && (state.loaded || !state.error) && parts.length > 0 && !newVenue && (!venue || editingCourt && parts[2] !== 'new' && !court)
   return <div className="flex h-dvh flex-col bg-[#f5f5f5] text-[#120f18]">
-    <header className="flex h-14 shrink-0 items-center gap-2 bg-[#100e16] px-4 text-white"><button aria-label="Volver" className="flex h-10 w-8 items-center" disabled={state.saving} onClick={leave}><Icon src={backIcon} /></button><h1 className="truncate text-xl font-bold leading-7">{title}</h1></header>
+    <header className="flex h-14 shrink-0 items-center gap-2 bg-dark-900 px-4 text-white"><button aria-label="Volver" className="flex h-10 w-8 items-center" disabled={state.saving} onClick={leave}><Icon src={backIcon} /></button><h1 className="truncate text-xl font-bold leading-7">{title}</h1></header>
     {!allowed ? <main className="p-4"><Notice error>No tenés permiso para gestionar las sedes de este club.</Notice></main> : <>
       {editingVenue && (!newVenue || clubStatus === 'ready') && (newVenue || venue) ? <VenueEditor key={newVenue ? 'new' : venue!.id} original={newVenue ? null : venue!} club={club} saving={state.saving} onDirty={markDirty} onCancel={leave} onSave={async body => { const result = await model.saveVenue(newVenue ? null : venue!.id, body); saved(`${BASE}/${result.id}`) }} />
       : editingCourt && venue && (parts[2] === 'new' || court) ? <CourtEditor key={court?.id ?? 'new-court'} name={court?.name ?? ''} venue={venue} saving={state.saving} onDirty={markDirty} onCancel={leave} onSave={async name => { await model.saveCourt(venue.id, court?.id ?? null, name); saved(`${BASE}/${venue.id}`) }} />
       : <><main className="min-h-0 flex-1 overflow-y-auto px-4 py-5"><div className="mx-auto flex max-w-xl flex-col gap-3">
         {state.notice && !state.loading && !state.error && <Notice success>{state.notice}</Notice>}
         {failure && !confirmation && <Notice error>{failure}</Notice>}
-        {state.loading ? <div role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</div> : null}
+        {state.loading ? <Skeleton role="status" aria-label="Cargando sedes">{[0, 1, 2].map(i => <div key={i} className="mb-3 h-[158px] rounded-2xl bg-[#dfdfdf]" />)}</Skeleton> : null}
         {state.error && <Notice error>No pudimos cargar las sedes. <button onClick={() => void model.load()} className="min-h-11 underline">Reintentar</button></Notice>}
         {newVenue && clubStatus !== 'ready' && <Notice error={clubStatus === 'error'}>{clubStatus === 'error' ? <>No pudimos precargar la ubicación del club. <button className="min-h-11 underline" onClick={() => retryClub(n => n + 1)}>Reintentar</button></> : 'Cargando ubicación del club…'}</Notice>}
         {unavailable && <Notice error>No encontramos esta sede.</Notice>}

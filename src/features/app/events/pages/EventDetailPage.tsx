@@ -15,7 +15,7 @@ export function EventDetailPage() {
   const permission = accessError(query.error)
 
   return (
-    <div className="mx-auto flex w-full max-w-[402px] flex-col gap-4 md:max-w-3xl">
+    <div className="mx-auto flex w-full max-w-[402px] flex-col gap-4 md:max-w-xl">
       {!event && (query.isPending || query.isFetching) && <EventDetailSkeleton />}
       {query.isError && (event || !query.isFetching) && (
         <>

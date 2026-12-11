@@ -6,11 +6,13 @@ const vm = require('node:vm')
 const html = readFileSync(new URL('../index.html', `file://${__filename.replaceAll('\\', '/')}`), 'utf8')
 const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1]
 
-function launch({ mobile = true, storage = new Map(), denyExit = false } = {}) {
+function launch({ mobile = true, prerendered = false, storage = new Map(), denyExit = false } = {}) {
   const elements = new Map()
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
-      hidden: !['pc-brand'].includes(id), inert: false, disabled: false, listeners: {}, attributes: {},
+      hidden: !['pc-brand'].includes(id),
+      childElementCount: id === 'root' && prerendered ? 1 : 0,
+      inert: false, disabled: false, listeners: {}, attributes: {},
       addEventListener(type, fn) { this.listeners[type] = fn },
       setAttribute(key, value) { this.attributes[key] = value },
       querySelectorAll() { return [] },
@@ -51,6 +53,14 @@ test('ready removes the layer immediately, clears the watchdog and never allows 
   assert.equal(app.timeout(), null)
   app.window.padelStartup.fail()
   assert.equal(app.element('pc-recovery').hidden, true)
+})
+
+test('the prerendered landing is visible on mobile before React loads', () => {
+  const app = launch({ prerendered: true })
+  assert.equal(app.element('pc-startup').hidden, true)
+  assert.equal(app.element('root').inert, false)
+  app.timeout().fn()
+  assert.equal(app.element('pc-recovery').hidden, false)
 })
 
 test('desktop starts without a branded layer', () => {

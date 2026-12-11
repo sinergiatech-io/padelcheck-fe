@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -87,9 +88,9 @@ function ClubPlayers({ accountId, clubId, canRead, canAdd }: {
           {flow.pending && <>
             <Notice title={flow.name ? `Buscando «${flow.name}»` : 'Cargando jugadores'} icon={loadingIcon}
               details={flow.name ? 'Consultamos todos los jugadores vinculados al club.' : 'Estamos preparando el listado de tu club.'} style="loading" />
-            <div aria-hidden className="grid gap-3">
+            <Skeleton aria-hidden className="grid gap-3">
               {[1, 2, 3].map(n => <div key={n} className="h-[120px] rounded-xl bg-[#e7e7e8]" />)}
-            </div>
+            </Skeleton>
           </>}
           {flow.initialError && <>
             <p className="mb-6 text-sm font-semibold">{flow.name ? 'Búsqueda sin completar' : 'Jugadores del club'}</p>

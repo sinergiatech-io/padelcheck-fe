@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link } from 'react-router-dom'
 import { ChevronRight, CircleX } from 'lucide-react'
 import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
@@ -41,10 +42,10 @@ export function EventsListPage() {
       </InputGroup>
       {permission ? <p role="alert" className="rounded-2xl bg-surface p-4 text-sm">{permission}</p> : (
         <div className="grid gap-4" aria-busy={loading || searching}>
-          {loading && <div role="status" aria-label="Cargando eventos" className="grid gap-4">
+          {loading && <Skeleton role="status" aria-label="Cargando eventos" className="grid gap-4">
             <div className="h-[275px] rounded-2xl bg-[#ddd]" />
             <div className="h-[275px] rounded-2xl bg-[#ddd]" />
-          </div>}
+          </Skeleton>}
           {searching && <div role="status" aria-label="Buscando eventos" className="mx-auto my-4 size-12 rounded-full border-[3px] border-white border-r-[#b6b5b7] border-t-[#b6b5b7] motion-safe:animate-spin" />}
           {!zone && !loadingZone && (
             <div className="rounded-2xl border border-divider bg-surface p-4 text-sm">

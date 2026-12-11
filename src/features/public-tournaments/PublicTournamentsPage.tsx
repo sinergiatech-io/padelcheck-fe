@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
@@ -122,7 +123,7 @@ export function PublicEventsPage() {
     </div>
     <h2 className={titleClass}>{search.trim() ? 'Resultados de búsqueda' : 'Torneos en tu zona'}</h2>
     {search.trim() !== query.trim() || (active.isPending && (searching || zone || state.mode === 'detecting')) ? (
-      <div className="grid gap-4" role="status" aria-label="Cargando torneos"><div className="h-64 animate-pulse rounded-2xl bg-[#e7e7e8]" /><div className="h-64 animate-pulse rounded-2xl bg-[#e7e7e8]" /></div>
+      <Skeleton className="grid gap-4" role="status" aria-label="Cargando torneos"><div className="h-64 rounded-2xl bg-[#e7e7e8]" /><div className="h-64 rounded-2xl bg-[#e7e7e8]" /></Skeleton>
     ) : !searching && !zone ? (
       <section className={panel}><p className="text-sm">Elegí una zona para ver los torneos cercanos.</p><Button variant="ghost" onClick={() => choose(true)}>Elegir zona</Button></section>
     ) : <>

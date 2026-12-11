@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import type { ReactNode } from 'react'
 import calendar from '@/assets/category-matches/calendar.svg'
 import cancel from '@/assets/category-matches/cancel.svg'
@@ -63,10 +64,10 @@ export function CategoryMatchesTab({ query, published, detailError, onRetry, gue
   const cards = matches ? categoryMatchCards(matches) : []
   if (published && query.isPending && !error) {
     return (
-      <div role="status" aria-label="Cargando partidos" className="grid gap-3">
+      <Skeleton role="status" aria-label="Cargando partidos" className="grid gap-3">
         <div className="mb-[-6px] h-5 w-[123px] rounded bg-[#e8e8e8]" />
         {[0, 1, 2].map(index => <div key={index} className="h-[120px] rounded-xl bg-[#e8e8e8]" />)}
-      </div>
+      </Skeleton>
     )
   }
   const permission = accessError(error)

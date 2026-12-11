@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -258,7 +259,7 @@ function EventUsage({ plan }: { plan: ReturnType<typeof useClubPlan> }) {
 }
 
 function LoadingState() {
-  return <div role="status" aria-label="Cargando plan" className="flex flex-col gap-4">
+  return <Skeleton role="status" aria-label="Cargando plan" className="flex flex-col gap-4">
     <div className="h-[104px] rounded-xl bg-[#dfdfdf]" />
     <div className="h-6 w-36 rounded bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
@@ -267,7 +268,7 @@ function LoadingState() {
     <div className="h-11 rounded-2xl bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
     <div className="h-[68px] rounded-xl bg-[#dfdfdf]" />
-  </div>
+  </Skeleton>
 }
 
 function periodCaption(period: CommercialPeriod): string | null {

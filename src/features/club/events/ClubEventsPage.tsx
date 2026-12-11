@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -75,9 +76,9 @@ function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) 
       <Input className="h-10 rounded-2xl border-[#b6b5b7] bg-[#fefefe] pl-12 text-sm shadow-none"
         aria-label="Buscar eventos" placeholder="Buscar eventos" value={search.search} onChange={event => search.setSearch(event.target.value)} />
     </label>
-    {events.isPending && <div className="flex flex-col gap-4" role="status" aria-label="Cargando eventos">{[1, 2].map(item =>
-      <div key={item} className="h-[259px] animate-pulse rounded-2xl bg-[#dedede] motion-reduce:animate-none" />,
-    )}</div>}
+    {events.isPending && <Skeleton className="flex flex-col gap-4" role="status" aria-label="Cargando eventos">{[1, 2].map(item =>
+      <div key={item} className="h-[259px] rounded-2xl bg-[#dedede]" />,
+    )}</Skeleton>}
     {events.isError && <Retry retry={() => void events.refetch()}>No pudimos cargar los eventos.</Retry>}
     {search.searching && events.data && <div role="status" className="flex items-center gap-4 rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3">
       <img src={listDate} alt="" /><div><strong className="text-sm">Buscando eventos</strong><p className="text-xs text-[#605e64]">Esperá un momento.</p></div>
@@ -149,7 +150,7 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   </div>
   if (event) return <EventHub clubId={clubId} event={event} loadError={error} inactive={inactive} />
   return <Shell title="Gestión del evento" hub back={() => navigate(ROOT)}>
-    {query.isPending && <><div className="md:hidden"><Banner tone="loading" title="Cargando evento">Estamos buscando los datos del evento.</Banner></div><div role="status" aria-label="Cargando evento" className="hidden h-40 animate-pulse rounded-2xl bg-[#dedede] motion-reduce:animate-none md:block" /></>}
+    {query.isPending && <><div className="md:hidden"><Banner tone="loading" title="Cargando evento">Estamos buscando los datos del evento.</Banner></div><Skeleton role="status" aria-label="Cargando evento" className="hidden h-40 rounded-2xl bg-[#dedede] md:block" /></>}
     {error}
   </Shell>
 }

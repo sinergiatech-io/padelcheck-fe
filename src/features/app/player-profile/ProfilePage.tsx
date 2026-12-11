@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
@@ -37,9 +38,9 @@ export function ProfileError({ onRetry, children }: { onRetry: () => void; child
 }
 
 export function ProfileSkeleton() {
-  return <div role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
-    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider motion-safe:animate-pulse" />)}
-  </div>
+  return <Skeleton role="status" aria-label="Cargando" className="flex flex-col gap-5 py-5">
+    {[155, 40, 130].map(height => <div key={height} style={{ height }} className="rounded-2xl bg-divider" />)}
+  </Skeleton>
 }
 
 function category(profile: SportingProfile) {

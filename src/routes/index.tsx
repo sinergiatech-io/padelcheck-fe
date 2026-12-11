@@ -123,7 +123,7 @@ function ClubRegisterGate() {
 const router = createBrowserRouter(createRoutesFromElements(
       <Route errorElement={<StartupRouteError />}>
         <Route path="/club-dashboard-access/:clubId" element={<StartupReady><ClubDashboardAccessPage /></StartupReady>} />
-        <Route path="/billing/return" element={<StartupReady><CheckoutReturnPage /></StartupReady>} />
+        <Route path="/billing/return" element={<CheckoutReturnPage />} />
         <Route path="/club/players/add" element={<ProtectedRoute><StartupReady><DirectClubPlayerPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/settings" element={<ProtectedRoute><StartupReady><MyClubPage /></StartupReady></ProtectedRoute>} />
         <Route path="/club/events" element={<ProtectedRoute><StartupReady><ClubEventsPage /></StartupReady></ProtectedRoute>} />

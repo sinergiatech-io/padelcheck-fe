@@ -104,7 +104,13 @@ export class ClubOnboardingFlow {
     this.set({ screen: 'loading', notice: null })
     try {
       if (this.mode === 'bearer') {
-        try { this.apply(await this.deps.api.resumeByBearer()); return }
+        try {
+          const resume = await this.deps.api.resumeByBearer()
+          const stored = loadSession(this.deps.store)
+          if (stored?.sessionId === resume.sessionId) this.set({ session: stored })
+          this.apply(resume)
+          return
+        }
         catch (error) {
           const reason = failureOf(error)
           if (reason === 'unauthorized') { this.set({ screen: 'session-expired' }); return }
@@ -275,15 +281,24 @@ export class ClubOnboardingFlow {
         this.set({ screen: 'payment-transfer', transfer: parseTransferRequest(milestone) ?? { planCode: code, status: 'PENDING_PAYMENT', bankDetails: EMPTY_BANK_DETAILS } })
         return
       }
-      try {
-        const url = this.deps.checkoutUrl((await this.deps.api.checkout(this.sessionId)).url)
-        if (!url) { this.set({ notice: 'checkout' }); return }
-        this.remember({ sessionId: this.sessionId, email: this.email, paying: true })
-        this.set({ screen: 'payment-pending' })
-        this.deps.openCheckout(url)
-      } catch { this.set({ notice: 'checkout' }) }
+      await this.openPaymentCheckout()
     })
   }
+  async reopenPaymentCheckout() {
+    if (this.state.screen !== 'payment-pending') return
+    await this.run('checkout', () => this.openPaymentCheckout())
+  }
+
+  private async openPaymentCheckout() {
+    try {
+      const url = this.deps.checkoutUrl((await this.deps.api.checkout(this.sessionId, this.deps.platform)).url)
+      if (!url) { this.set({ notice: 'checkout' }); return }
+      this.remember({ sessionId: this.sessionId, email: this.email, paying: true })
+      this.set({ screen: 'payment-pending' })
+      this.deps.openCheckout(url)
+    } catch { this.set({ notice: 'checkout' }) }
+  }
+
   /** «Consultar estado del pago»: the provider (or the backend simulator) confirms, never this client. */
   async checkPayment() {
     await this.run('payment-check', async () => {

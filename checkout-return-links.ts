@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-const appPaths = ['/billing/return', '/tournaments/*', '/clubs/*/public']
+const appPaths = ['/tournaments/*', '/clubs/*/public']
 
 export function checkoutReturnLinks(androidSigners: string | undefined, appleAppId: string | undefined): Plugin {
   const fingerprints = androidSigners?.split(',').map(value => value.trim().toUpperCase()) ?? []

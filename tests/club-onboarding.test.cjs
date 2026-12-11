@@ -308,7 +308,11 @@ test('PRO: records the plan, asks for the checkout and opens only a provider lin
   assert.equal(t.flow.state.mediumOpen, false)
   assert.deepEqual(t.calls('/onboarding/clubs/plan')[0].body, { sessionId: SID, planCode: 'PRO', paymentMedium: 'MERCADO_PAGO' })
   assert.deepEqual(t.opened, ['https://billing.test/pay/abc'])
+  assert.deepEqual(t.calls('/onboarding/clubs/checkout')[0].body, { sessionId: SID, platform: 'WEB' })
   assert.equal(t.screen(), 'payment-pending')
+  await t.flow.reopenPaymentCheckout()
+  assert.deepEqual(t.opened, ['https://billing.test/pay/abc', 'https://billing.test/pay/abc'])
+  assert.equal(t.calls('/onboarding/clubs/plan').length, 1, 'reopening the checkout retains the current plan request')
   assert.equal(t.calls('/onboarding/clubs/charge-outcome').length, 0)
   // still pending on the server
   server.resume = { ...server.resume, paymentStatus: 'OPEN' }

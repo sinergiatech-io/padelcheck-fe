@@ -44,7 +44,7 @@ export function createOnboardingApi(pub: Transport, authed: Transport) {
     /** `paymentMedium` only for PRO/ELITE (KAN-270). The response carries `transferInstructions` for a transfer. */
     plan: (sessionId: string, planCode: PlanCode, paymentMedium?: ChoosableMedium | null) =>
       pub.post<unknown>('/onboarding/clubs/plan', { sessionId, planCode, ...(planCode !== 'FREE' && paymentMedium ? { paymentMedium } : {}) }, options),
-    checkout: (sessionId: string) => pub.post<Checkout>('/onboarding/clubs/checkout', { sessionId }, options),
+    checkout: (sessionId: string, platform: Platform) => pub.post<Checkout>('/onboarding/clubs/checkout', { sessionId, platform }, options),
     complete: (sessionId: string, venue: { name: string; location: LocationBody }, courts: string[]) =>
       pub.post<{ clubId: string; initialSetupStatus: string; subscriptionPlanCode: PlanCode; subscriptionStatus: string }>('/onboarding/clubs/complete', {
         sessionId,

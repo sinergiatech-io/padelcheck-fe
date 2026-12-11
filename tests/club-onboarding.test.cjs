@@ -97,6 +97,29 @@ test('FREE flow: account, email, club, plan, venue and done, without checkout an
   assert.equal(everything.includes(PASSWORD), false, 'the password is never kept in storage or flow state')
 })
 
+test('Google continuation resumes its verified club draft in a fresh tab or over an older stored draft', async () => {
+  const olderId = '62615659-881c-43be-b639-0f7ca3583ecc'
+  const stores = [
+    memoryStore(),
+    memoryStore({ [SESSION_KEY]: JSON.stringify({ sessionId: olderId, email: 'other@example.invalid' }) }),
+  ]
+  for (const store of stores) {
+    const server = fakeServer()
+    server.resume = resumeBody({ step: 'CLUB', emailVerified: true })
+    const requested = []
+    const get = server.pub.get
+    server.pub.get = (path, options) => {
+      requested.push(path)
+      return get(path, options)
+    }
+    const t = setup({ server, store })
+    await t.flow.init({ bearer: false, googleSessionId: SID })
+    assert.deepEqual(requested, ['/onboarding/clubs/resume?sessionId=' + SID])
+    assert.equal(t.screen(), 'club')
+    assert.equal(loadSession(store).sessionId, SID)
+  }
+})
+
 test('resume decides the screen for every step and never needs a password', async () => {
   const cases = [
     [resumeBody(), 'verify-pending'],

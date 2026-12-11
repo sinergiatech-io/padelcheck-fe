@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SearchFieldIcon } from '@/components/icons/SearchFieldIcon'
@@ -117,6 +117,9 @@ function EventCard({ event }: { event: ClubEvent }) {
 
 function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; eventId: string; rest: string; inactive: boolean }) {
   const query = useEventDetail(clubId, eventId)
+  const [searchParams] = useSearchParams()
+  const matchParam = searchParams.get('partido')
+  const targetMatchId = matchParam && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(matchParam) ? matchParam : undefined
   const navigate = useNavigate()
   const [mobile, setMobile] = useState(() => !window.matchMedia('(min-width: 768px)').matches)
   useEffect(() => {
@@ -129,8 +132,9 @@ function EventScreen({ clubId, eventId, rest, inactive }: { clubId: string; even
   const event = query.data
   if (!inactive && event && rest === 'edit' && canEditEvent(event.status)) return <Wizard clubId={clubId} event={event} />
   const fixtureRoute = /^divisions\/([\w-]+)\/matches(\/unscheduled)?$/.exec(rest)
-  if (event && fixtureRoute) return <DivisionFixture key={rest + ':' + mobile} clubId={clubId} event={event}
-    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])} inactive={inactive} mobile={mobile} />
+  if (event && fixtureRoute) return <DivisionFixture key={rest + ':' + mobile + ':' + (targetMatchId ?? '')} clubId={clubId} event={event}
+    divisionId={fixtureRoute[1]} initiallyUnscheduled={Boolean(fixtureRoute[2])}
+    targetMatchId={fixtureRoute[2] ? undefined : targetMatchId} inactive={inactive} mobile={mobile} />
   const divisionRoute = /^divisions\/(new|[\w-]+)(\/edit)?$/.exec(rest)
   if (event && divisionRoute) {
     if (mobile && divisionRoute[1] !== 'new' && !divisionRoute[2]) {

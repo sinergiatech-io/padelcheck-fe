@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { SectionLoading } from '@/components/ui/loading-spinner'
@@ -53,11 +53,11 @@ type MatchCardProps = {
   show: (operation: MatchOperation) => void
 }
 
-export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, inactive, mobile }: {
-  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; inactive: boolean; mobile: boolean
+export function DivisionFixture({ clubId, event, divisionId, initiallyUnscheduled, targetMatchId, inactive, mobile }: {
+  clubId: string; event: ClubEventDetail; divisionId: string; initiallyUnscheduled: boolean; targetMatchId?: string; inactive: boolean; mobile: boolean
 }) {
   const navigate = useNavigate()
-  const [tab, setTab] = useState<CategoryTab>(mobile && !initiallyUnscheduled ? 'inscripciones' : 'partidos')
+  const [tab, setTab] = useState<CategoryTab>(mobile && !initiallyUnscheduled && !targetMatchId ? 'inscripciones' : 'partidos')
   const registrations = tab === 'inscripciones'
   const generated = event.status === 'IN_PROGRESS' || event.status === 'FINISHED'
   const data = useClubFixture(clubId, event, divisionId, !registrations && (generated || !mobile))
@@ -86,6 +86,15 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   }
   const denied = data.denied || fixtureReadDenied(data.standings.error)
   const categoryLoading = mobile && data.divisions.isPending
+  const focused = useRef(false)
+  const target = useRef<HTMLDivElement>(null)
+  const targetAvailable = !!targetMatchId && visible.some(match => match.id === targetMatchId)
+  useEffect(() => {
+    if (tab !== 'partidos' || categoryLoading || denied || !targetAvailable || focused.current || !target.current) return
+    focused.current = true
+    target.current.focus({ preventScroll: true })
+    target.current.scrollIntoView({ block: 'nearest' })
+  }, [categoryLoading, denied, tab, targetAvailable])
   const playedZones = data.zones.filter(zone => zone.matches.some(zoneHasStarted))
   const availableZones = data.zones.filter(zone => zone.pairs.size > 0 && !playedZones.includes(zone))
   const knockoutResolved = data.matches.some(match => match.stageType === 'ELIMINATION' && (match.homePair || match.awayPair))
@@ -150,9 +159,15 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
             {filter ? 'Sin programar (' + unscheduled.length + ')' : 'Todos (' + data.matches.length + ')'}
           </Button>)}
         </div>}
-        {visible.map(match => <MatchCard key={match.id} match={match} {...card}
-          phase={match.zoneId ? 'Fase de grupos · ' + (zonesById.get(match.zoneId) ?? 'Zona')
-            : roundsByNumber.get(match.roundNumber ?? 0)} />)}
+        {visible.map(match => {
+          const matchCard = <MatchCard key={match.id} match={match} {...card}
+            phase={match.zoneId ? 'Fase de grupos · ' + (zonesById.get(match.zoneId) ?? 'Zona')
+              : roundsByNumber.get(match.roundNumber ?? 0)} />
+          return match.id === targetMatchId ? <div key={match.id} ref={target} tabIndex={-1} role="group"
+            aria-label="Partido de la agenda" className="scroll-mt-6 rounded-lg ring-2 ring-primary-700 focus:outline-none">{matchCard}</div> : matchCard
+        })}
+        {targetMatchId && !targetAvailable && data.fixture.isSuccess && !onlyUnscheduled &&
+          <p role="status" className="text-sm text-[#605e64]">El partido de la agenda ya no está disponible en esta categoría.</p>}
         {visible.length === 0 && <div className="space-y-3 rounded-2xl border border-[#e7e7e8] p-4">
           <p>Todos los partidos tienen horario o resultado.</p>
           <Button asChild variant="secondary"><Link to={base}>Volver al evento</Link></Button>

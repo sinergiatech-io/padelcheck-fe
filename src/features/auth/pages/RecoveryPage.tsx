@@ -7,12 +7,15 @@ import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
 import { takeRecoveryProof } from '../recovery-proof'
 import { Input } from '@/components/ui/input'
+import { LoadingSpinner } from '@/components/ui/loading-spinner'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import court from '@/assets/auth/recovery/court.svg?url'
 import logo from '@/assets/auth/logo.png'
 import eye from '@/assets/auth/eye.svg?url'
 import eyeOn from '@/assets/auth/eye-on.svg?url'
 import success from '@/assets/auth/register-success.svg?url'
+import errorIcon from '@/assets/auth/register-error.svg?url'
+import infoIcon from '@/assets/auth/register-info.svg?url'
 import './recovery.css'
 import './auth-inputs.css'
 
@@ -58,25 +61,36 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
     await machine.run(activatesInvitation ? {
       termsVersion: PLAYER_TERMS_VERSION, ageDeclaration: askAge ? age : 'MINOR', publicationRequested: requested,
     } : undefined)
-    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
+  const waiting = !invitation && state.busy && (state.stage === 'request' || state.stage === 'password')
+  const requestError = !invitation && state.stage === 'request' && !!state.notice
+  const saveError = !invitation && state.stage === 'password' && !!state.notice
+  const validation = !invitation && state.stage === 'password' && Object.values(state.errors).some(Boolean)
+  const mismatch = validation && !state.errors.password && !!state.errors.confirmPassword && !!state.fields.confirmPassword
+  const displayTitle = waiting ? (state.stage === 'request' ? 'Estamos enviando la solicitud…' : 'Estamos guardando tu contraseña…') : requestError ? 'No pudimos enviar la solicitud' : saveError ? 'No pudimos guardar tu contraseña' : copy.title
   const busyLabel = state.stage === 'request' ? 'Enviando…' : state.stage === 'password' ? 'Guardando…' : state.stage === 'cleanup' ? 'Cerrando sesión…' : 'Verificando enlace…'
   return <main className="password-recovery" style={{ height }}>
     <div className="recovery-shell">
       <div className={`recovery-brand ${keyboard ? 'with-keyboard' : ''}`}><img className="recovery-court" src={court} alt="" /><img className="recovery-logo" src={logo} alt="Padel Check" /></div>
       <form noValidate className="recovery-surface" onSubmit={event => { event.preventDefault(); void submit() }}>
         <div className="recovery-content">
-          <h1 ref={title} tabIndex={-1}>{copy.title}</h1>
-          {copy.detail && <p>{copy.detail}</p>}
-          {state.notice && <div role="alert" className="recovery-notice"><strong>{state.notice}</strong><p>{state.retryAt > Date.now() ? 'Intentá de nuevo cuando termine el límite indicado por el servidor.' : state.stage === 'request' ? 'Intentá de nuevo en unos minutos.' : 'Intentá de nuevo.'}</p></div>}
+          <h1 ref={title} tabIndex={-1}>{displayTitle}</h1>
+          {copy.detail && !waiting && !requestError && !saveError && !validation && <p>{copy.detail}</p>}
+          {waiting && <div role="status" className="recovery-banner recovery-info"><LoadingSpinner className="size-[24px] p-[3px]" /><div><strong>{state.stage === 'request' ? 'Un momento…' : 'Guardado en curso'}</strong><p>{state.stage === 'request' ? 'No hace falta enviarla otra vez. El acceso a tu cuenta todavía no está habilitado.' : 'Esperá a que terminemos. El enlace no debe enviarse de nuevo.'}</p></div></div>}
+          {!invitation && state.stage === 'sent' && <><div className="recovery-banner recovery-info"><img src={success} className="recovery-info-icon" alt="" /><div><strong>Si hay una cuenta con ese email</strong><p>Te enviamos un enlace de un solo uso para crear o restablecer tu contraseña.</p></div></div><p>Revisá spam. Si también perdiste acceso al buzón, no podés recuperar la cuenta por este medio.</p></>}
+          {!invitation && state.stage === 'invalid' && <div className="recovery-banner recovery-warning"><img src={infoIcon} className="recovery-neutral-icon" alt="" /><div><strong>Solicitá uno nuevo</strong><p>Pedí un enlace de recuperación desde el acceso.</p></div></div>}
+          {validation && <div role="alert" className="recovery-banner recovery-notice"><img src={errorIcon} className="recovery-neutral-icon" alt="" /><div><strong>{mismatch ? 'Las contraseñas no coinciden' : 'Revisá la contraseña'}</strong><p>{mismatch ? 'Revisá la confirmación para guardar tu contraseña.' : 'La contraseña es obligatoria y debe tener al menos 8 caracteres. Confirmá el mismo valor.'}</p></div></div>}
+          {invitation && state.notice && <div role="alert" className="recovery-invitation-notice"><strong>{state.notice}</strong><p>{state.retryAt > Date.now() ? 'Intentá de nuevo cuando termine el límite indicado por el servidor.' : state.stage === 'request' ? 'Intentá de nuevo en unos minutos.' : 'Intentá de nuevo.'}</p></div>}
+          {!invitation && state.notice && !waiting && <div role="alert" className="recovery-banner recovery-notice"><img src={errorIcon} className="recovery-neutral-icon" alt="" /><div><strong>{requestError ? 'Intentá de nuevo en unos minutos' : saveError ? 'Intentá nuevamente' : state.notice}</strong><p>{state.retryAt > Date.now() ? 'Intentá de nuevo cuando termine el límite indicado por el servidor.' : requestError ? 'No se modificó tu contraseña. Podés volver a enviar la solicitud.' : saveError ? 'Si el enlace dejó de estar disponible, vas a poder pedir uno nuevo.' : 'Intentá de nuevo.'}</p></div></div>}
           {state.stage === 'success' && !invitation && <div role="status" className="recovery-success"><img src={success} alt="" /><div><strong>Dos formas de ingresar</strong><p>Podés usar tu email y contraseña. Si vinculaste Google, también sigue disponible.</p></div></div>}
-          {keys.map(key => {
+          {!waiting && keys.map(key => {
             const label = key === 'email' ? 'Email' : key === 'password' ? 'Nueva contraseña' : 'Confirmar contraseña'
             return <div className="recovery-field" key={key}><label htmlFor={key}>{label}</label><div className="relative"><Input id={key} value={state.fields[key]} disabled={state.busy}
               autoComplete={key === 'email' ? 'email' : 'new-password'} type={key === 'email' ? 'email' : visible[key] ? 'text' : 'password'}
               maxLength={key === 'email' ? 254 : undefined} placeholder={key === 'email' ? 'nombre@correo.com' : ''}
-              aria-required="true" aria-invalid={!!state.errors[key]} aria-describedby={state.errors[key] ? `${key}-error` : key === 'password' ? 'password-help' : undefined}
+              aria-required="true" aria-invalid={!!state.errors[key]} aria-describedby={state.errors[key] ? `${key}-error` : key === 'password' && copy.help && !requestError && !saveError && !validation ? 'password-help' : undefined}
               className={`recovery-input text-sm ${invitation ? '' : 'auth-touch-field'} ${state.errors[key] ? 'recovery-input-error' : ''} ${key !== 'email' ? 'pr-14' : ''}`} onChange={event => machine.setField(key, event.target.value)} />
               {key !== 'email' && <button type="button" className="recovery-eye" aria-label={`${visible[key] ? 'Ocultar' : 'Mostrar'} ${label.toLowerCase()}`} onClick={() => setVisible(v => ({ ...v, [key]: !v[key] }))}><img src={visible[key] ? eyeOn : eye} alt="" /></button>}</div>
               {state.errors[key] && <p role="alert" className="recovery-error" id={`${key}-error`}>{state.errors[key]}</p>}
@@ -87,12 +101,13 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
           {invitation && state.stage === 'password' && <TermsCheckbox adultNotice={askAge && age === 'ADULT'} checked={accepted} onChange={setAccepted} disabled={state.busy} />}
           {activatesInvitation && <PlayerPublicationChoice age={askAge ? age : 'MINOR'} requested={requested} setRequested={setRequested} disabled={state.busy} />}
           {invitation && state.stage === 'password' && termsError && !accepted && <p role="alert">Aceptá las Condiciones del Servicio para continuar.</p>}
-          {copy.help && <p id="password-help">{copy.help}</p>}
-          <span className="sr-only" role="status">{state.busy ? busyLabel : ''}</span>
+          {copy.help && !waiting && !requestError && !saveError && !validation && <p id="password-help">{copy.help}</p>}
+          <span className="sr-only" role="status">{state.busy && !waiting ? busyLabel : ''}</span>
         </div>
-        <div className="recovery-actions">
-          {copy.action && <button type="submit" disabled={blocked || state.stage === 'inspect'} aria-busy={state.busy} aria-label={state.busy ? busyLabel : copy.action} className="recovery-primary"><ButtonLoadingContent loading={state.busy}>{copy.action}</ButtonLoadingContent></button>}
-          {state.stage !== 'success' && <button type="button" className="recovery-secondary" onClick={() => leave('/login')}>Volver al acceso</button>}
+        <div className="recovery-actions" hidden={waiting}>
+          {copy.action && <button type="submit" disabled={blocked || state.stage === 'inspect'} aria-busy={state.busy} aria-label={state.busy ? busyLabel : saveError ? 'Reintentar' : copy.action} className="recovery-primary"><ButtonLoadingContent loading={state.busy}>{saveError ? 'Reintentar' : copy.action}</ButtonLoadingContent></button>}
+          {saveError && <button type="button" className="recovery-secondary" onClick={() => leave('/forgot-password')}>Pedir nuevo enlace</button>}
+          {state.stage !== 'success' && !saveError && <button type="button" className={!invitation && state.stage === 'sent' ? 'recovery-primary' : 'recovery-secondary'} onClick={() => leave('/login')}>Volver al acceso</button>}
           {state.stage === 'request' && !invitation && <button type="button" className="recovery-secondary" onClick={() => leave('/request-player-invitation')}>Solicitar invitación del club</button>}
         </div>
       </form>

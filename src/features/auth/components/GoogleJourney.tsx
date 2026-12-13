@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
 import { GoogleProviderButton } from './GoogleProviderButton'
+import { GoogleEntryStatus, type EntryStatus } from './GoogleEntryStatus'
 import { RegistrationBanner } from './RegistrationShell'
 import {
   addAccountActivity, confirmGoogleEmail, exchangeGoogleIdentity, resolveGoogleContinuation,
@@ -34,6 +35,7 @@ if (typeof window !== 'undefined' && window.location.pathname === '/auth/google/
 interface JourneyState {
   busy: boolean
   error?: string
+  errorCode?: string
   response?: GoogleAuthResponse
   success?: string
 }
@@ -106,7 +108,7 @@ function useGoogleJourney() {
       else proceed(response)
     }).catch(error => {
       if (!controller.signal.aborted && generation === currentSessionGeneration()) {
-        setState(current => ({ ...current, busy: false, error: errorMessage(error) }))
+        setState(current => ({ ...current, busy: false, error: errorMessage(error), errorCode: error instanceof ApiError ? error.code : undefined }))
       }
     }).finally(() => {
       if (request.current === controller) {
@@ -131,25 +133,31 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
   intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [entryStatus, setEntryStatus] = useState<EntryStatus>()
+  const [providerKey, setProviderKey] = useState(0)
+  const navigate = useNavigate()
   const dialog = useRef<HTMLDialogElement>(null)
   const journey = useGoogleJourney()
   const close = () => {
     journey.close()
     setOpen(false)
+    setEntryStatus(undefined)
+    setProviderKey(value => value + 1)
   }
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [open])
   return (
     <>
-      <GoogleProviderButton disabled={disabled || open} onCredential={idToken => {
+      <GoogleProviderButton key={providerKey} focusOnReady={providerKey > 0} disabled={disabled} onOpening={() => { setEntryStatus('opening'); setOpen(true) }} onFailure={() => { setEntryStatus('network'); setOpen(true) }} onCredential={idToken => {
+        setEntryStatus(undefined)
         setOpen(true)
         journey.run(signal => exchangeGoogleIdentity({ idToken, intent, returnPath: returnPath ?? undefined }, signal),
           undefined, false)
       }} />
       {open && <dialog ref={dialog} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto bg-[#120F18]"
         aria-label="Continuar con Google" onCancel={event => { event.preventDefault(); close() }}>
-        <GoogleJourneyScreen journey={journey} onClose={close} />
+        {entryStatus ? <GoogleEntryStatus status={entryStatus} onClose={close} onHelp={() => setEntryStatus('popup')} /> : <GoogleJourneyScreen journey={journey} onClose={close} onExpired={() => { close(); navigate(`/login${returnPath ? `?returnUrl=${encodeURIComponent(returnPath)}` : ''}`) }} />}
       </dialog>}
     </>
   )
@@ -176,7 +184,7 @@ export function GoogleVerifyEmailPage() {
 }
 
 
-function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: () => void }) {
+function GoogleJourneyScreen({ journey, onClose, onExpired = onClose }: { journey: Journey; onClose: () => void; onExpired?: () => void }) {
   const { state: { response, busy, error, success }, run, proceed, retry } = journey
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
@@ -214,6 +222,8 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   useEffect(() => { heading.current?.focus() }, [title])
   const validating = busy && !continuation && !primary
 
+  if (error && !response && !retry && (journey.state.errorCode === 'AUTH_GOOGLE_INVALID_TOKEN' || journey.state.errorCode === 'AUTH_CONTINUATION_INVALID')) return <GoogleEntryStatus status="expired" onClose={onExpired} />
+  if (error && !response && !retry && !journey.state.errorCode) return <GoogleEntryStatus status="network" onClose={onClose} />
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
     {validating && <>

@@ -23,6 +23,7 @@ export function ContinuePage() {
   if (addPlayer && hasClub && !hasPlayer) return <AddPlayerActivity onClose={() => setAddPlayer(false)} />
   const account = params.get("account") === "1"
   if (reason === "multiple-activities" || account) return <AuthScreen>
+    {club.preview}
     <h1 className="text-2xl font-semibold leading-8">{choices.length > 1 ? "Elegí cómo continuar" : "Tu cuenta"}</h1>
     <div className="mt-8 flex flex-col gap-4">
       {choices.map(choice => <Button key={choice.key} type="button" variant="secondary" className="min-h-[80px]" onClick={() => {

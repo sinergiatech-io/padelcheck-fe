@@ -23,6 +23,7 @@ const assert = require('assert');
     await page.route(`${base}/api/**`, async route => {
       const req=route.request();
       if(req.url().includes('/auth/google')) {payload=req.postDataJSON(); if(outcome==='session') return route.fulfill({json:{outcome:'SESSION',accessToken:'controlled-token',tokenType:'Bearer',expiresIn:3600,context:{userId:'test-user',email:'jane@example.com',firstName:'Jane',lastName:'Player',platformRole:'USER',hasPlayerProfile:true,playerId:'player-1',clubMemberships:[],activeClub:null,accessContexts:[{activity:'PLAYER',playerId:'player-1'}]},returnPath:'/app/events'}}); if(outcome==='expired') return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'AUTH_GOOGLE_INVALID_TOKEN'})}); if(outcome==='network') return route.abort(); if(outcome==='slow') await new Promise(r=>setTimeout(r,1200)); return route.fulfill({json:{outcome:'CONTINUATION',continuation:{token:'dummy',purpose:'SELECT_ACTIVITY',expiresIn:600,progress:{hasPlayer:false,hasClub:false,allowedActions:['SELECT_ACTIVITY']}}}}); }
+      if(req.url().includes('/auth/login') && outcome === 'local-session') return route.fulfill({json:{accessToken:'controlled-token',tokenType:'Bearer',expiresIn:3600,context:{userId:'test-user',email:'jane@example.com',firstName:'Jane',lastName:'Player',platformRole:'USER',hasPlayerProfile:true,playerId:'player-1',clubMemberships:[],activeClub:null,accessContexts:[{activity:'PLAYER',playerId:'player-1'}]}}});
       if(req.url().includes('/auth/login')) return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'AUTH_INVALID_CREDENTIALS'})});
       if(req.url().includes('/categories')) return route.fulfill({json:[]});
       return route.fulfill({status:404,json:{}});
@@ -33,7 +34,9 @@ const assert = require('assert');
     await page.getByLabel('Email').fill('jane@example.com'); await page.getByLabel('Contraseña',{exact:true}).fill('invalid-password');
     await page.locator('form').getByRole('button',{name:'Iniciar sesión'}).click();
     await page.getByText('Email o contraseña incorrectos', {exact:false}).waitFor();
-    assert(await page.getByRole('button',{name:'Continuar como invitado'}).isVisible());
+    await page.getByRole('button',{name:'Continuar como invitado'}).click();
+    await page.waitForURL('**/tournaments');
+    await page.goto(`${base}/login`);
     await page.getByRole('button',{name:'Continuar con Google'}).click();
     await page.getByRole('heading',{name:'Estamos abriendo Google…'}).waitFor();
     await page.screenshot({path:`${out}/opening-${width}.png`});
@@ -83,7 +86,12 @@ const assert = require('assert');
     assert.equal(new URL(page.url()).searchParams.get('returnUrl'),'/app/events');
     outcome='session'; await page.getByRole('button',{name:'Continuar con Google'}).click(); await page.evaluate(()=>window.__google.success());
     await page.waitForURL('**/app/events');
-    await page.close(); console.log(`${width}: login, cancel, popup, expiry, player email, club intent passed`);
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${base}/login`); await page.reload();
+    outcome='local-session'; await page.getByLabel('Email').fill('jane@example.com'); await page.getByLabel('Contraseña',{exact:true}).fill('valid-password');
+    await page.locator('form').getByRole('button',{name:'Iniciar sesión'}).click();
+    await page.waitForURL('**/app/events');
+    await page.close(); console.log(`${width}: local login, guest, cancel, help, expiry, registration and redirects passed`);
   }
   await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

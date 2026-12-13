@@ -264,15 +264,15 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   </AuthScreen>
 }
 
-type Gender = 'MALE' | 'FEMALE'
+type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 
-export function AddPlayerActivity({ onClose }: { onClose: () => void }) {
+export function AddPlayerActivity({ onClose, progress }: { onClose: () => void; progress?: { gender: Gender | null; baseCategoryId: string | null } | null }) {
   const journey = useGoogleJourney()
   return <AuthScreen identity>
     <h1 className="text-2xl font-semibold">Creá tu perfil de jugador</h1>
     <p className="mt-4 text-[#605E64]">Completá tus datos deportivos para usar tu cuenta como jugador.</p>
     {journey.state.error && <p role="alert" className="mt-4 text-[#AA3030]">{journey.state.error}</p>}
-    <GooglePlayerFields progress={{}} busy={journey.state.busy} submit={(gender, baseCategoryId, declarations) =>
+    <GooglePlayerFields progress={{ gender: progress?.gender ?? undefined, baseCategoryId: progress?.baseCategoryId ?? undefined }} busy={journey.state.busy} submit={(gender, baseCategoryId, declarations) =>
       journey.run(signal => addAccountActivity({ activity: 'PLAYER', gender, baseCategoryId, ...declarations }, signal))} />
     <Button type="button" variant="secondary" className="mt-3 h-12" onClick={onClose}>Cancelar</Button>
   </AuthScreen>
@@ -291,7 +291,7 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
   const [ageDeclaration, setAgeDeclaration] = useState<AgeDeclaration>('')
   const [publicationRequested, setPublicationRequested] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
-  const [gender, setGender] = useState<'' | 'MALE' | 'FEMALE'>(progress.gender ?? '')
+  const [gender, setGender] = useState<'' | Gender>(progress.gender ?? '')
   const [category, setCategory] = useState(progress.baseCategoryId ?? '')
   const [categories, setCategories] = useState<Category[]>([])
   const [catalogError, setCatalogError] = useState(false)

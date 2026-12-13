@@ -233,21 +233,18 @@ function ChangePassword() {
 }
 
 export function SecurityPage({ changing = false }: { changing?: boolean }) {
-  const profile = usePlayerProfile()
+  const { user, destination } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const own = !hideProfileOn(profile.error) && profile.data && 'email' in profile.data ? profile.data as OwnProfile : null
   return <>
     <ProfileHeader title={changing ? 'Cambiar contraseña' : 'Seguridad'}
-      back={() => navigate(changing ? '/app/settings/security' : '/app/settings', { replace: true })} />
-    {profile.isPending && <ProfileSkeleton />}
-    {profile.isError && <ProfileError onRetry={() => { void profile.refetch() }} />}
-    {own && (changing && own.hasLocalPassword ? <ChangePassword /> : <div className={formClass}>
+      back={() => navigate(changing ? '/app/settings/security' : destination?.kind === 'club' ? '/app' : '/app/settings', { replace: true })} />
+    {user && (changing && user.hasLocalPassword ? <ChangePassword /> : <div className={formClass}>
       {location.state?.passwordSaved && <p role="status" className="rounded-lg bg-[#f8f9e9] p-3 text-sm">Contraseña actualizada</p>}
       <h2 className="text-xl font-semibold">Contraseña de PadelCheck</h2>
-      <p className="text-sm text-[#605e64]">{own.hasLocalPassword ? 'Podés cambiar tu contraseña desde esta cuenta.' : 'Usás Google para ingresar. Podés crear una contraseña con un enlace enviado a tu email.'}</p>
+      <p className="text-sm text-[#605e64]">{user.hasLocalPassword ? 'Podés cambiar tu contraseña desde esta cuenta.' : 'Usás Google para ingresar. Podés crear una contraseña con un enlace enviado a tu email.'}</p>
       <Button asChild className="h-10 w-full rounded-lg">
-        <Link to={own.hasLocalPassword ? '/app/settings/security/password' : '/forgot-password'}>{own.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}</Link>
+        <Link to={user.hasLocalPassword ? '/app/settings/security/password' : '/forgot-password'}>{user.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}</Link>
       </Button>
     </div>)}
   </>

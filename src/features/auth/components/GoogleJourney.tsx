@@ -9,6 +9,7 @@ import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { GoogleProviderButton } from './GoogleProviderButton'
 import { RegistrationBanner } from './RegistrationShell'
 import {
@@ -34,6 +35,7 @@ if (typeof window !== 'undefined' && window.location.pathname === '/auth/google/
 interface JourneyState {
   busy: boolean
   error?: string
+  errorCode?: string
   response?: GoogleAuthResponse
   success?: string
 }
@@ -94,19 +96,18 @@ function useGoogleJourney() {
     request.current = controller
     lastAction.current = repeatable ? () => run(send, label) : undefined
     const generation = currentSessionGeneration()
-    setState(current => ({ ...current, busy: true, error: undefined }))
+    setState(current => ({ ...current, busy: true, error: undefined, errorCode: undefined }))
     void send(controller.signal).then(response => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       lastAction.current = undefined
       resultGeneration.current = generation
-      const success = label
-        ?? (response.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada'
-          : response.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada' : undefined)
+      const success = response.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada'
+        : label ?? (response.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada' : undefined)
       if (success) setState({ busy: false, response, success })
       else proceed(response)
     }).catch(error => {
       if (!controller.signal.aborted && generation === currentSessionGeneration()) {
-        setState(current => ({ ...current, busy: false, error: errorMessage(error) }))
+        setState(current => ({ ...current, busy: false, error: errorMessage(error), errorCode: error instanceof ApiError ? error.code : undefined }))
       }
     }).finally(() => {
       if (request.current === controller) {
@@ -213,6 +214,8 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   }
   useEffect(() => { heading.current?.focus() }, [title])
   const validating = busy && !continuation && !primary
+  if (success && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => proceed(response)} />
+  if (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={onClose} />
 
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>

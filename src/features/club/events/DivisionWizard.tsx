@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import logo from '@/assets/auth/logo.png'
+import { DraftEventSuccess } from './EventSuccess'
 import addIcon from '@/assets/club-events/division-add.svg'
 import editIcon from '@/assets/club-events/menu-edit.svg'
 import removeIcon from '@/assets/club-events/division-remove.svg'
@@ -152,21 +152,8 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
     }
   }
 
-  if (created) {
-    return <div className="flex h-dvh flex-col bg-[#120f18] text-[#fefefe]">
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-8 text-center">
-        <h1 className="text-xl font-bold leading-7">¡Creaste un evento!</h1>
-        <img src={logo} alt="Padel Check" width={140} height={140} className="h-[140px] w-[140px] object-contain" />
-        <div className="flex flex-col gap-4">
-          <p className="break-words text-[32px] font-bold leading-10">{created.name}</p>
-          <p className="text-lg font-semibold leading-6 text-[#c4c3c7]">Tu evento quedó en borrador. Podés revisarlo y abrir las inscripciones desde el evento.</p>
-        </div>
-      </main>
-      <footer className="shrink-0 px-8 pb-6 pt-4"><div className="mx-auto max-w-[32rem]">
-        <Button className={primary} onClick={() => navigate('/club/events/' + created.id, { replace: true })}>Ver evento</Button>
-      </div></footer>
-    </div>
-  }
+  if (created) return <DraftEventSuccess eventName={created.name}
+    onContinue={() => navigate('/club/events/' + created.id, { replace: true })} />
 
   const catalogReady = catalog.isSuccess
   const continueDisabled = step === 4

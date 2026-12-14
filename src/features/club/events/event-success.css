@@ -1,0 +1,26 @@
+@media (prefers-reduced-motion: no-preference) {
+  .event-success-court-outer,
+  .event-success-court-lines {
+    stroke-dasharray: 1;
+    animation: event-success-court 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .event-success-court-lines {
+    animation-delay: 85ms;
+  }
+
+  .event-success-check {
+    transform-origin: 72px 72px;
+    animation: event-success-check 185ms ease-out 255ms both;
+  }
+}
+
+@keyframes event-success-court {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes event-success-check {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}

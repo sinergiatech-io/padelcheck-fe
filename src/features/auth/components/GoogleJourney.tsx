@@ -1,3 +1,4 @@
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
@@ -9,7 +10,6 @@ import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
-import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { GoogleProviderButton } from './GoogleProviderButton'
 import { RegistrationBanner } from './RegistrationShell'
 import {
@@ -96,13 +96,14 @@ function useGoogleJourney() {
     request.current = controller
     lastAction.current = repeatable ? () => run(send, label) : undefined
     const generation = currentSessionGeneration()
-    setState(current => ({ ...current, busy: true, error: undefined, errorCode: undefined }))
+    setState(current => ({ ...current, busy: true, error: undefined }))
     void send(controller.signal).then(response => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       lastAction.current = undefined
       resultGeneration.current = generation
-      const success = response.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada'
-        : label ?? (response.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada' : undefined)
+      const success = label
+        ?? (response.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada'
+          : response.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada' : undefined)
       if (success) setState({ busy: false, response, success })
       else proceed(response)
     }).catch(error => {
@@ -182,6 +183,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
   const [showPlayerFields, setShowPlayerFields] = useState(false)
+  const [showActivation, setShowActivation] = useState(false)
   const playerName = [profile?.progress.givenName, profile?.progress.familyName].filter(Boolean).join(' ')
   const reviewProfile = !!profile && !showPlayerFields
   const heading = useRef<HTMLHeadingElement>(null)
@@ -191,7 +193,10 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const emailSent = continuation?.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP')
   let title = success ?? (busy ? 'Estamos validando tu acceso…' : error ? 'No pudimos continuar' : 'Enlace no disponible')
   let detail: string | undefined
-  let primary = success && response ? { label: 'Continuar', action: () => proceed(response) } : undefined
+  let primary = success && response ? { label: 'Continuar', action: () => {
+    if (response.identityChange === 'ACCOUNT_ACTIVATED') setShowActivation(true)
+    else proceed(response)
+  } } : undefined
   if (continuation?.purpose === 'LINK_GOOGLE_ACCOUNT') {
     title = 'Tu cuenta, como siempre'
     detail = 'Google confirmó tu email. Continuá para vincular este acceso a tu cuenta de PadelCheck.'
@@ -213,9 +218,9 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
     if (reviewProfile) primary = { label: 'Completar datos deportivos', action: () => setShowPlayerFields(true) }
   }
   useEffect(() => { heading.current?.focus() }, [title])
+  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => proceed(response)} />
+  if (!busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')) return <InvitationAccountUnavailable onClose={onClose} />
   const validating = busy && !continuation && !primary
-  if (success && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => proceed(response)} />
-  if (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE') return <InvitationAccountUnavailable onClose={onClose} />
 
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>

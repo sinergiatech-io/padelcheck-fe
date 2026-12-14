@@ -1,3 +1,6 @@
+import { AuthScreen } from '../components/AuthScreen'
+import { RegistrationBanner } from '../components/RegistrationShell'
+import { Button } from '@/components/ui/button'
 import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -7,9 +10,6 @@ import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
 import { takeRecoveryProof } from '../recovery-proof'
 import { Input } from '@/components/ui/input'
-import { AuthScreen } from '../components/AuthScreen'
-import { RegistrationBanner } from '../components/RegistrationShell'
-import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import court from '@/assets/auth/recovery/court.svg?url'
 import logo from '@/assets/auth/logo.png'
@@ -67,13 +67,13 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
   const busyLabel = state.stage === 'request' ? 'Enviando‚Ä¶' : state.stage === 'password' ? 'Guardando‚Ä¶' : state.stage === 'cleanup' ? 'Cerrando sesi√≥n‚Ä¶' : 'Verificando enlace‚Ä¶'
   if (invitation && state.stage === 'password' && !showLocal) return <AuthScreen identity>
-    <h1 className="text-2xl font-semibold leading-8">Tu perfil ya est· en PadelCheck</h1>
-    <p className="mt-5 text-base leading-6 text-[#605E64]">Tu club creÛ tu perfil para gestionar tu participaciÛn.</p>
-    <div className="mt-5"><RegistrationBanner tone="info" title="Conserv· tu recorrido" detail="Ingres· con Google usando el mismo email de la invitaciÛn para activar tu cuenta." /></div>
-    <p className="mt-5 text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseÒa al activar con Google.</p>
+    <h1 className="text-2xl font-semibold leading-8">Tu perfil ya est√° en PadelCheck</h1>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">Tu club cre√≥ tu perfil para gestionar tu participaci√≥n.</p>
+    <div className="mt-5"><RegistrationBanner tone="info" title="Conserv√° tu recorrido" detail="Ingres√° con Google usando el mismo email de la invitaci√≥n para activar tu cuenta." /></div>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contrase√±a al activar con Google.</p>
     <div className="mt-auto flex flex-col gap-2 pt-8">
       <Button type="button" className="h-12" onClick={() => leave('/login')}>Ir al acceso</Button>
-      <Button type="button" variant="secondary" className="h-12" onClick={() => setShowLocal(true)}>Continuar con contraseÒa</Button>
+      <Button type="button" variant="secondary" className="h-12" onClick={() => setShowLocal(true)}>Continuar con contrase√±a</Button>
     </div>
   </AuthScreen>
   return <main className="password-recovery" style={{ height }}>

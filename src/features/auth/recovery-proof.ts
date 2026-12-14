@@ -13,3 +13,11 @@ export function takeRecoveryProof(path = '/reset-password') {
   queueMicrotask(() => { proof = undefined; proofPath = undefined })
   return value
 }
+
+// Retain a validated invitation only in memory while the player visits login.
+export function retainInvitationProof(token: string) {
+  proofPath = '/activate-player'
+  proof = token
+  const retained = token
+  setTimeout(() => { if (proofPath === '/activate-player' && proof === retained) { proof = undefined; proofPath = undefined } }, 300000)
+}

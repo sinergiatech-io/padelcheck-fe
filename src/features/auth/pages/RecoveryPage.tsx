@@ -1,3 +1,4 @@
+import invitationCheck from '@/assets/auth/invitation-check.svg?url'
 import { AuthScreen } from '../components/AuthScreen'
 import { RegistrationBanner } from '../components/RegistrationShell'
 import { Button } from '@/components/ui/button'
@@ -8,7 +9,7 @@ import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TER
 import { useRecovery } from '../use-recovery'
 import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
-import { takeRecoveryProof } from '../recovery-proof'
+import { retainInvitationProof, takeRecoveryProof } from '../recovery-proof'
 import { Input } from '@/components/ui/input'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import court from '@/assets/auth/recovery/court.svg?url'
@@ -48,6 +49,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   }, [])
   useEffect(() => { title.current?.focus() }, [state.stage])
   const leave = (path: string) => {
+    if (invitation && state.stage === 'password' && showLocal) { setShowLocal(false); return }
     machine.cancel()
     const enrollment = path === '/login' && !invitation ? restoredEnrollment('recovery') : null
     if (enrollment) rememberEnrollment('recovery', null)
@@ -69,11 +71,12 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   if (invitation && state.stage === 'password' && !showLocal) return <AuthScreen identity>
     <h1 className="text-2xl font-semibold leading-8">Tu perfil ya está en PadelCheck</h1>
     <p className="mt-5 text-base leading-6 text-[#605E64]">Tu club creó tu perfil para gestionar tu participación.</p>
-    <div className="mt-5"><RegistrationBanner tone="info" title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></div>
+    <div className="mt-5"><RegistrationBanner tone="info" icon={invitationCheck} title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></div>
     <p className="mt-5 text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseña al activar con Google.</p>
     <div className="mt-auto flex flex-col gap-2 pt-8">
-      <Button type="button" className="h-12" onClick={() => leave('/login')}>Ir al acceso</Button>
-      <Button type="button" variant="secondary" className="h-12" onClick={() => setShowLocal(true)}>Continuar con contraseña</Button>
+      <Button type="button" className="h-12" onClick={() => { if (token) retainInvitationProof(token); navigate('/login', { state: { fromInvitation: true } }) }}>Ir al acceso</Button>
+      <Button type="button" variant="secondary" className="h-12" onClick={() => { machine.cancel(); window.history.length > 1 ? navigate(-1) : navigate('/login', { replace: true }) }}>Volver</Button>
+      <button type="button" className="min-h-11 text-sm underline" onClick={() => setShowLocal(true)}>Continuar con contraseña</button>
     </div>
   </AuthScreen>
   return <main className="password-recovery" style={{ height }}>

@@ -25,7 +25,6 @@ import { currentSessionGeneration } from '../session-generation'
 import { rememberGoogleClubDraft } from '@/features/club-onboarding/google-club-draft'
 import person from '@/assets/auth/person.svg?url'
 import club from '@/assets/auth/club.svg?url'
-import chevron from '@/assets/auth/register-chevron.svg?url'
 import spinner from '@/assets/ui/button-spinner.svg?url'
 
 const unauthenticated = createApiClient({ baseUrl: API_BASE, getToken: () => null })
@@ -231,7 +230,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const validating = busy && !continuation && !primary
 
   return <AuthScreen identity>
-    <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
+    <h1 ref={heading} tabIndex={-1} className={continuation?.purpose === 'SELECT_ACTIVITY' ? 'text-[28px] font-semibold leading-8 outline-none' : 'text-2xl font-semibold leading-8 outline-none'}>{title}</h1>
     {validating && <>
       <div className="mt-5"><RegistrationBanner title="Comprobando tu identidad"
         detail="Esperá un momento. No hace falta iniciar el acceso otra vez." tone="info" clock /></div>
@@ -263,7 +262,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
             className="flex min-h-[120px] items-center gap-3 rounded-lg border border-[#E7E7E8] bg-white p-4 text-left focus-visible:ring-2">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#EEF0C1]"><img src={item.icon} alt="" width={24} height={24} /></span>
             <span className="flex flex-1 flex-col gap-1"><strong>{item.label}</strong><span className="text-sm text-[#605E64]">{item.copy}</span></span>
-            <img className="-rotate-90" src={chevron} alt="" width={20} height={20} />
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10h13M10 4l6 6-6 6" stroke="#929196" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>)}
     </div>}
     {profile && <div className={showPlayerFields ? 'flex flex-1 flex-col' : 'hidden'}>
@@ -279,7 +278,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
         <ButtonLoadingContent loading={busy}>{primary.label}</ButtonLoadingContent>
       </Button>}
       {!primary && !continuation && error && retry && <Button type="button" className="h-12" onClick={retry}>Reintentar</Button>}
-      <Button type="button" variant="secondary" className="h-12" onClick={onClose}>{profile ? 'Volver' : 'Volver al acceso'}</Button>
+      <Button type="button" variant={continuation?.purpose === 'SELECT_ACTIVITY' ? 'ghost' : 'secondary'} className="h-12" onClick={onClose}>{profile ? 'Volver' : 'Volver al acceso'}</Button>
     </div>}
   </AuthScreen>
 }

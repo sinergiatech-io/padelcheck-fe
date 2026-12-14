@@ -5,6 +5,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { parseCatalog, type Category } from '@/features/club/category-policy/category-policy'
 import { useAuth } from '@/context/AuthContext'
+import { fetchCurrentUser } from '../api/me'
+import { accessChoices } from '../access-destination'
+import type { AuthPrincipal } from '@/types/auth'
 import { API_BASE, ROUTES } from '@/lib/constants'
 import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
@@ -317,15 +320,36 @@ function ActivityPreview({ activity, onClose, onConfirm, busy = false, error }: 
 export function useAddClubActivity() {
   const journey = useGoogleJourney()
   const [open, setOpen] = useState(false)
+  const [existing, setExisting] = useState<AuthPrincipal>()
+  const { entryPath, retryValidation } = useAuth()
+  const navigate = useNavigate()
   const location = useLocation()
   const legacyAccount = location.pathname === '/auth/continue' && new URLSearchParams(location.search).get('account') === '1'
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal() }, [open])
-  const close = () => { journey.close(); setOpen(false) }
+  const close = () => { journey.close(); setExisting(undefined); setOpen(false) }
+  const addClub = (signal: AbortSignal) => addAccountActivity({ activity: 'CLUB' }, signal).catch(async error => {
+    if (error instanceof ApiError && error.code === 'AUTH_ACTIVITY_CONFLICT') {
+      const principal = await fetchCurrentUser()
+      if (!signal.aborted && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) {
+        setExisting(principal)
+        setOpen(true)
+      }
+    }
+    throw error
+  })
+  const openClub = () => {
+    if (!existing) return
+    const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB')
+    const path = entryPath({ ...existing, accessContexts: club })
+    retryValidation()
+    close()
+    navigate(path, { replace: true })
+  }
   const preview = open ? createPortal(<dialog ref={dialog} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto bg-[#120F18]" aria-label="Registrar mi club" onCancel={event => { event.preventDefault(); if (!journey.state.busy) close() }}>
-    {journey.state.response ? <GoogleJourneyScreen journey={journey} onClose={close} /> : <ActivityPreview activity="CLUB" busy={journey.state.busy} error={journey.state.error} onClose={close} onConfirm={() => journey.run(signal => addAccountActivity({ activity: 'CLUB' }, signal))} />}
+    {existing ? <AuthScreen identity><h1 className="text-2xl font-semibold leading-8">Ya administrás un club</h1><div className="mt-5"><RegistrationBanner tone="info" icon={activityCheck} title="Un club por cuenta" detail="Ingresá a la administración de tu club existente para continuar." /></div><p className="mt-5 text-base leading-6 text-[#605E64]">Tu perfil de jugador sigue disponible. No creamos otro club.</p><div className="mt-auto flex flex-col gap-2 pt-8"><Button className="h-12" onClick={openClub}>Administrar mi club</Button><Button variant="secondary" className="h-12" onClick={close}>Como jugador</Button></div></AuthScreen> : journey.state.response ? <GoogleJourneyScreen journey={journey} onClose={close} /> : <ActivityPreview activity="CLUB" busy={journey.state.busy} error={journey.state.error} onClose={close} onConfirm={() => journey.run(addClub)} />}
   </dialog>, document.body) : null
-  return { ...journey.state, addClub: () => { if (legacyAccount) journey.run(signal => addAccountActivity({ activity: 'CLUB' }, signal)); else setOpen(true) }, preview }
+  return { ...journey.state, addClub: () => { if (legacyAccount) journey.run(addClub); else setOpen(true) }, preview }
 }
 
 function GooglePlayerFields({ progress, busy, submit, onBack }: {

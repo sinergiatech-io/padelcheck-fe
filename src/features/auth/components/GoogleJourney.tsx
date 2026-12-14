@@ -185,6 +185,13 @@ export function GoogleVerifyEmailPage() {
 
 
 function GoogleJourneyScreen({ journey, onClose, onExpired = onClose }: { journey: Journey; onClose: () => void; onExpired?: () => void }) {
+  const { state: { response, error }, retry } = journey
+  if (error && !response && !retry && (journey.state.errorCode === 'AUTH_GOOGLE_INVALID_TOKEN' || journey.state.errorCode === 'AUTH_CONTINUATION_INVALID')) return <GoogleEntryStatus status="expired" onClose={onExpired} />
+  if (error && !response && !retry && !journey.state.errorCode) return <GoogleEntryStatus status="network" onClose={onClose} />
+  return <GoogleJourneyContent journey={journey} onClose={onClose} />
+}
+
+function GoogleJourneyContent({ journey, onClose }: { journey: Journey; onClose: () => void }) {
   const { state: { response, busy, error, success }, run, proceed, retry } = journey
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
@@ -222,8 +229,6 @@ function GoogleJourneyScreen({ journey, onClose, onExpired = onClose }: { journe
   useEffect(() => { heading.current?.focus() }, [title])
   const validating = busy && !continuation && !primary
 
-  if (error && !response && !retry && (journey.state.errorCode === 'AUTH_GOOGLE_INVALID_TOKEN' || journey.state.errorCode === 'AUTH_CONTINUATION_INVALID')) return <GoogleEntryStatus status="expired" onClose={onExpired} />
-  if (error && !response && !retry && !journey.state.errorCode) return <GoogleEntryStatus status="network" onClose={onClose} />
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
     {validating && <>

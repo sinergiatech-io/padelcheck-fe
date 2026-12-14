@@ -18,6 +18,7 @@ import { CreatePlayerForm } from './CreatePlayerForm'
 import { savedTitle, type Division } from './division-model'
 import { formatPlayerSearchCategory, formatPlayerSearchLabel } from '@/lib/player-search-label'
 import type { ClubEventDetail } from './event-model'
+import './division-registration-motion.css'
 import {
   useChangeClubEntry, useCreateClubPair, usePairPlayerSearch, useDivisionEntries, useSetEntryPlayerPayment,
   type Entry, type EntryChangeNotice, type EntryScope, type PairPlayer, type PlayerPayment,
@@ -62,7 +63,14 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
   const [showModal, setShowModal] = useState(false)
   const [change, setChange] = useState<{ entry: Entry; editing: boolean } | null>(null)
   const [notice, setNotice] = useState<EntryChangeNotice | null>(null)
+  const [promotedId, setPromotedId] = useState<string | null>(null)
+  const changeRevision = useRef(0)
   const opener = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!promotedId) return
+    const timeout = window.setTimeout(() => setPromotedId(null), 450)
+    return () => window.clearTimeout(timeout)
+  }, [promotedId])
   const confirmed = entries.data?.filter(entry => entry.status === 'CONFIRMED') ?? []
   const waiting = (entries.data?.filter(entry => entry.status === 'WAITLIST') ?? [])
     .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0))
@@ -76,14 +84,27 @@ function DivisionRegistration({ scope, open, readOnly = false, admin, divisionTi
   function done(result: EntryChangeNotice) {
     setNotice(result)
     setChange(null)
-    void entries.refetch()
+    const revision = ++changeRevision.current
+    const waitingIds = result.promotedWaitlist ? new Set(waiting.map(entry => entry.id)) : null
+    setPromotedId(null)
+    void entries.refetch().then(fresh => {
+      if (!waitingIds || !fresh.isSuccess || revision !== changeRevision.current) return
+      const promoted = fresh.data.filter(entry => entry.status === 'CONFIRMED' && waitingIds.has(entry.id))
+      // Cancellation reports whether a promotion happened, not its ID. Don't guess if multiple statuses changed.
+      if (promoted.length === 1) setPromotedId(promoted[0].id)
+    })
     void cache.invalidateQueries({ queryKey: divisionsKey(scope.clubId, scope.eventId) })
   }
 
   function pairs(list: NonNullable<typeof entries.data>) {
     return <ul className="grid gap-2">
       {list.map((entry, index) => <li key={entry.id} className="grid gap-3 rounded-2xl border border-[#dedde0] bg-white p-4 text-sm">
-        <span className="font-semibold text-[#787e13]">#{entry.waitlistPosition ?? index + 1}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-semibold text-[#787e13]">#{entry.waitlistPosition ?? index + 1}</span>
+          {entry.status === 'CONFIRMED' && <span
+            className={'rounded-full bg-[#eef0c1] px-2.5 py-1 text-xs font-semibold text-[#414600]' +
+              (promotedId === entry.id ? ' club-pair-status--promoted' : '')}>Confirmada</span>}
+        </div>
         <ul className="divide-y divide-[#e7e7e8]">
           {[
             { id: entry.player1Id, name: entry.player1Name || 'Jugador 1', payment: entry.player1Payment },

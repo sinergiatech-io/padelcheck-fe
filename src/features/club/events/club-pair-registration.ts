@@ -67,7 +67,7 @@ async function changeClubEntry(scope: EntryScope, entryId: string, partner?: Pai
   }
   const result = await apiClient.delete<{ promotionResult: string | null }>(path, { timeoutMs: 15000 })
   if (result.promotionResult === 'PROMOTED') {
-    return { title: 'Cupo liberado', detail: 'Se confirmó la primera pareja de la lista de espera.', tone: 'success' } as const
+    return { title: 'Cupo liberado', detail: 'Se confirmó la primera pareja de la lista de espera.', tone: 'success', promotedWaitlist: true } as const
   }
   if (result.promotionResult === 'PLAN_ENTRY_LIMIT_EXCEEDED') {
     return { title: 'No se pudo promover a la pareja', detail: 'La baja se guardó. El límite del plan mantiene a la pareja en espera.', tone: 'error' } as const
@@ -75,7 +75,7 @@ async function changeClubEntry(scope: EntryScope, entryId: string, partner?: Pai
   return { title: 'Inscripción cancelada', detail: 'Se actualizó el listado de parejas.', tone: 'success' } as const
 }
 
-export type EntryChangeNotice = { title: string; detail: string; tone: 'success' | 'error' | 'info' }
+export type EntryChangeNotice = { title: string; detail: string; tone: 'success' | 'error' | 'info'; promotedWaitlist?: boolean }
 
 export function useChangeClubEntry(scope: EntryScope, entry: Entry, done: (notice: EntryChangeNotice) => void) {
   const [partner, setPartner] = useState<PairPlayer | null>(null)

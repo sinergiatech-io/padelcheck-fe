@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const {
-  actionsFor, bracketLayout, bracketPairNames, completedZoneQualifiers, correctionExpired, hasPendingQualifierLabels,
+  actionsFor, bracketLayout, bracketPairNames, bracketPairSlot, completedZoneQualifiers, correctionExpired, hasPendingQualifierLabels,
   initialScores, resultScores, roundsFor, scheduleFields, scheduleInstant,
 } = require(process.env.MATCH_FIXTURE_TEST_MODULE)
 
@@ -58,6 +58,20 @@ test('first-round bracket uses the persisted qualifier for each pending side', (
 const makePair = (id, firstName = id, secondName = id + '-2') => ({
   id, player1: { firstName, lastName: '' }, player2: { firstName: secondName, lastName: '' },
 })
+test('bracket motion receives only a genuine first-round qualifier change', () => {
+  const match = { stageType: 'ELIMINATION', roundNumber: 1, homePair: null, awayPair: null,
+    homeQualifierLabel: '2D', awayQualifierLabel: '1A' }
+  const pair = makePair('d2', 'Carla Paz', 'Lara Ponce')
+  const known = new Map([['2D', pair]])
+  assert.deepEqual(bracketPairSlot(match, 'home'), { names: ['2D'], placeholder: '2D', qualifierId: null })
+  assert.deepEqual(bracketPairSlot(match, 'home', known),
+    { names: ['Carla Paz', 'Lara Ponce'], placeholder: null, qualifierId: 'd2' })
+  assert.deepEqual(bracketPairSlot({ ...match, homePair: pair, homeQualifierLabel: null }, 'home'),
+    bracketPairSlot(match, 'home', known))
+  assert.equal(bracketPairSlot({ ...match, homePair: pair, roundNumber: 2 }, 'home').qualifierId, null)
+  assert.equal(bracketPairSlot(match, 'away', known).placeholder, '1A')
+})
+
 const finished = (homePair, awayPair, status = 'FINISHED', resultStatus = 'RESULT_RECORDED') => ({
   stageType: 'GROUP_STAGE', homePair, awayPair, status, result: { status: resultStatus },
 })

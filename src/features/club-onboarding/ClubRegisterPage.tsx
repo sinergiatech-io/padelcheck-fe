@@ -18,6 +18,7 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
+  const [choice, setChoice] = useState(true)
   const [googleDraft] = useState(() => !location.pathname.endsWith('/verify') ? readGoogleClubDraft() : undefined)
   const { flow, state } = useClubOnboarding(googleDraft)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -44,11 +45,11 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   const { screen } = state
   let body
   if (screen === 'loading') body = <div className="flex flex-1 items-center justify-center" role="status" aria-label="Cargando"><div className="h-8 w-8 animate-spin rounded-full border-2 border-[#C9CF38] border-t-transparent" /></div>
-  else if (screen === 'account') body = <AccountStep flow={flow} state={state} titleRef={titleRef} loginPath={loginPath} />
+  else if (screen === 'account') body = <AccountStep flow={flow} state={state} titleRef={titleRef} loginPath={loginPath} onChooseEmail={() => setChoice(false)} />
   else if (screen === 'club') body = <ClubStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'plan') body = <PlanStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'payment-transfer') body = <TransferStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'venue') body = <VenueStep flow={flow} state={state} titleRef={titleRef} />
   else body = <StatusStep flow={flow} state={state} screen={screen} titleRef={titleRef} onLogin={() => navigate('/login')} onFinish={finish} />
-  return <RegistrationShell hero={state.screen === 'account'}>{body}</RegistrationShell>
+  return <RegistrationShell hero={state.screen === 'account'} choice={state.screen === 'account' && choice}>{body}</RegistrationShell>
 }

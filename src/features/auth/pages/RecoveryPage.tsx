@@ -68,6 +68,12 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
   const busyLabel = state.stage === 'request' ? 'Enviando…' : state.stage === 'password' ? 'Guardando…' : state.stage === 'cleanup' ? 'Cerrando sesión…' : 'Verificando enlace…'
+  if (invitation && state.stage === 'invalid') return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">Esta invitación no está disponible</h1>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">El enlace no está disponible para activar tu cuenta.</p>
+    <div className="mt-5 rounded-lg border border-[#F5D58B] bg-[#FFF8E6] p-3"><strong className="text-sm">Usá el mismo email</strong><p className="mt-1 text-xs text-[#605E64]">Ingresá con el mismo email que compartiste con tu club.</p></div>
+    <div className="mt-auto flex flex-col gap-2 pt-8"><Button type="button" className="h-12" onClick={() => leave('/login')}>Ir al acceso</Button><Button type="button" variant="secondary" className="h-12" onClick={() => leave('/request-player-invitation')}>Solicitar otra invitación</Button></div>
+  </AuthScreen>
   if (invitation && state.stage === 'password' && !showLocal) return <AuthScreen identity>
     <h1 className="text-2xl font-semibold leading-8">Tu perfil ya está en PadelCheck</h1>
     <p className="mt-5 text-base leading-6 text-[#605E64]">Tu club creó tu perfil para gestionar tu participación.</p>

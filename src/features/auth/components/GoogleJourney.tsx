@@ -64,7 +64,7 @@ function useGoogleJourney() {
   const request = useRef<AbortController>()
   const lastAction = useRef<(() => void)>()
   const resultGeneration = useRef<number>()
-  const { login, entryPath, retryValidation, isAuthenticated } = useAuth()
+  const { login, entryPath } = useAuth()
   const navigate = useNavigate()
   useEffect(() => () => request.current?.abort(), [])
 
@@ -110,7 +110,6 @@ function useGoogleJourney() {
       else proceed(response)
     }).catch(error => {
       if (!controller.signal.aborted && generation === currentSessionGeneration()) {
-        if (error instanceof ApiError && error.code === 'AUTH_ACTIVITY_CONFLICT' && isAuthenticated) retryValidation()
         setState(current => ({ ...current, busy: false, error: errorMessage(error) }))
       }
     }).finally(() => {
@@ -222,11 +221,11 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
     if (reviewProfile) primary = { label: 'Completar datos deportivos', action: () => setShowPlayerFields(true) }
   }
   useEffect(() => { heading.current?.focus() }, [title])
-  const validating = busy && !continuation && !primary
-
   if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
     return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => proceed(response, true)} onClose={onClose} />
   }
+
+  const validating = busy && !continuation && !primary
 
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>

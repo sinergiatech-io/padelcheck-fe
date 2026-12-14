@@ -9,6 +9,7 @@ import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
+import { GoogleIdentityScreen } from './GoogleIdentityScreen'
 import { GoogleProviderButton } from './GoogleProviderButton'
 import { RegistrationBanner } from './RegistrationShell'
 import {
@@ -34,8 +35,10 @@ if (typeof window !== 'undefined' && window.location.pathname === '/auth/google/
 interface JourneyState {
   busy: boolean
   error?: string
+  errorCode?: string
   response?: GoogleAuthResponse
   success?: string
+  operation?: 'link' | 'send' | 'verify'
 }
 
 function errorMessage(error: unknown): string {
@@ -88,13 +91,14 @@ function useGoogleJourney() {
     send: (signal: AbortSignal) => Promise<GoogleAuthResponse>,
     label?: string,
     repeatable = true,
+    operation?: 'link' | 'send' | 'verify',
   ) => {
     if (request.current && !request.current.signal.aborted) return
     const controller = new AbortController()
     request.current = controller
-    lastAction.current = repeatable ? () => run(send, label) : undefined
+    lastAction.current = repeatable ? () => run(send, label, repeatable, operation) : undefined
     const generation = currentSessionGeneration()
-    setState(current => ({ ...current, busy: true, error: undefined }))
+    setState(current => ({ ...current, busy: true, error: undefined, errorCode: undefined, operation }))
     void send(controller.signal).then(response => {
       if (controller.signal.aborted || generation !== currentSessionGeneration()) return
       lastAction.current = undefined
@@ -102,11 +106,11 @@ function useGoogleJourney() {
       const success = label
         ?? (response.identityChange === 'GOOGLE_LINKED' ? 'Cuenta vinculada'
           : response.identityChange === 'ACCOUNT_ACTIVATED' ? 'Cuenta activada' : undefined)
-      if (success) setState({ busy: false, response, success })
+      if (success) setState({ busy: false, response, success, operation })
       else proceed(response)
     }).catch(error => {
       if (!controller.signal.aborted && generation === currentSessionGeneration()) {
-        setState(current => ({ ...current, busy: false, error: errorMessage(error) }))
+        setState(current => ({ ...current, busy: false, error: errorMessage(error), errorCode: error instanceof ApiError ? error.code : undefined }))
       }
     }).finally(() => {
       if (request.current === controller) {
@@ -122,7 +126,8 @@ function useGoogleJourney() {
     resultGeneration.current = undefined
     setState({ busy: false })
   }
-  return { state, run, close, proceed, retry: lastAction.current }
+  const showActivation = (response: GoogleAuthResponse) => setState({ busy: false, response, success: 'Cuenta activada' })
+  return { state, run, close, proceed, showActivation, retry: lastAction.current }
 }
 
 type Journey = ReturnType<typeof useGoogleJourney>
@@ -158,6 +163,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
 export function GoogleVerifyEmailPage() {
   const navigate = useNavigate()
   const [proof, setProof] = useState(() => emailProof ?? '')
+  const [hadProof] = useState(() => !!emailProof)
   const journey = useGoogleJourney()
   useEffect(() => {
     emailProof = undefined
@@ -165,14 +171,14 @@ export function GoogleVerifyEmailPage() {
     let cancelled = false
     queueMicrotask(() => {
       if (cancelled) return
-      journey.run(signal => confirmGoogleEmail(proof, signal), "Email confirmado")
+      journey.run(signal => confirmGoogleEmail(proof, signal), "Email confirmado", true, 'verify')
       setProof("")
     })
     return () => { cancelled = true }
   // Confirm the ownership proof once per link, including when React remounts effects in development.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proof])
-  return <GoogleJourneyScreen journey={journey} onClose={() => navigate(ROUTES.login, { replace: true })} />
+  return !proof && !journey.state.busy && !journey.state.response && !journey.state.error && !hadProof ? <GoogleIdentityScreen status="verifyInvalid" onClose={() => navigate(ROUTES.login, { replace: true })} onPrimary={() => navigate(ROUTES.login, { replace: true })} /> : <GoogleJourneyScreen journey={journey} onClose={() => navigate(ROUTES.login, { replace: true })} />
 }
 
 
@@ -185,7 +191,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const reviewProfile = !!profile && !showPlayerFields
   const heading = useRef<HTMLHeadingElement>(null)
   const send = (action: 'SEND_EMAIL_OWNERSHIP' | 'LINK_GOOGLE_ACCOUNT') => {
-    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, { action }, signal))
+    if (continuation) run(signal => resolveGoogleContinuation(continuation.token, { action }, signal), undefined, true, action === 'LINK_GOOGLE_ACCOUNT' ? 'link' : 'send')
   }
   const emailSent = continuation?.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP')
   let title = success ?? (busy ? 'Estamos validando tu acceso…' : error ? 'No pudimos continuar' : 'Enlace no disponible')
@@ -213,6 +219,31 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   }
   useEffect(() => { heading.current?.focus() }, [title])
   const validating = busy && !continuation && !primary
+  const operation = journey.state.operation
+  const code = journey.state.errorCode
+  const identityStatus = code === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
+    : operation === 'verify' && error ? code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
+      : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
+      : code === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'verifyInvalid' : 'verifyTransient'
+    : operation === 'verify' && busy ? 'verifyProgress'
+    : operation === 'verify' && success ? 'verifySuccess'
+    : operation === 'link' && busy ? 'linking'
+    : operation === 'link' && error ? code === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'linkerror'
+    : success === 'Cuenta vinculada' ? 'linked'
+    : operation === 'send' && busy ? 'verifySending'
+    : operation === 'send' && error ? code === 'AUTH_CONTINUATION_INVALID' ? 'verifyExpired' : 'verifyError'
+    : continuation?.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'link'
+    : continuation?.purpose === 'EMAIL_VERIFICATION_REQUIRED' ? emailSent ? 'verifyWait' : 'external'
+    : undefined
+  if (identityStatus) return <GoogleIdentityScreen status={identityStatus} email={continuation?.progress.emailHint}
+    onClose={onClose} onPrimary={() => {
+      if (identityStatus === 'link') send('LINK_GOOGLE_ACCOUNT')
+      else if (identityStatus === 'external' || identityStatus === 'verifyWait') send('SEND_EMAIL_OWNERSHIP')
+      else if (identityStatus === 'linkerror' || identityStatus === 'verifyError' || identityStatus === 'verifyTransient') retry?.()
+      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') onClose()
+      else if (response && identityStatus === 'verifySuccess' && response.identityChange === 'ACCOUNT_ACTIVATED') journey.showActivation(response)
+      else if (response) proceed(response)
+    }} />
 
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>

@@ -1,6 +1,6 @@
 import { isTournamentEnrollment, rememberEnrollment } from '../tournament-enrollment'
 import { useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
@@ -37,6 +37,7 @@ const messageClass = 'text-right text-sm font-medium leading-5 text-[#AA3030]'
 export function LoginPage() {
   const { login, entryPath } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const returnUrl = searchParams.get('returnUrl')
   const enrolling = isTournamentEnrollment(returnUrl)
@@ -84,6 +85,7 @@ export function LoginPage() {
 
   return (
     <AuthScreen>
+      {location.state?.fromInvitation && <button type="button" className="mb-4 min-h-11 self-start text-sm underline" onClick={() => navigate(-1)}>Volver a la invitación</button>}
       <h1 className="text-2xl font-semibold leading-8 text-[#120F18]">Iniciar sesión</h1>
       {formError ? (
         <div className="mt-4">
@@ -184,7 +186,7 @@ export function LoginPage() {
         <span className="text-base font-normal leading-6 text-[#605E64]">o</span>
         <span className="h-px flex-1 bg-[#B6B5B7]" />
       </div>
-      <div className="mt-4"><GoogleEntry intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></div>
+      <div className="mt-4"><GoogleEntry fromInvitation={!!location.state?.fromInvitation} intent={enrolling ? 'PLAYER' : undefined} returnPath={returnUrl} disabled={submitting} /></div>
       <p className="mt-4 text-base leading-6 text-[#605E64]">¿No tenés cuenta? Registrate como</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <button

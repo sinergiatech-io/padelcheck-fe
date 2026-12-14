@@ -1,3 +1,4 @@
+import { InvitationActivationResult, InvitationAccountUnavailable } from './InvitationActivationResult'
 import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
@@ -138,17 +139,17 @@ function useGoogleJourney() {
   return { state, run, close, proceed, showActivation, retry: lastAction.current }
 }
 
-type Journey = ReturnType<typeof useGoogleJourney>
+type Journey = ReturnType<typeof useGoogleJourney> & { fromInvitation?: boolean }
 
-export function GoogleEntry({ intent, returnPath, disabled = false }: {
-  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
+export function GoogleEntry({ intent, returnPath, disabled = false, fromInvitation = false }: {
+  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean; fromInvitation?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [entryStatus, setEntryStatus] = useState<EntryStatus>()
   const [providerKey, setProviderKey] = useState(0)
   const navigate = useNavigate()
   const dialog = useRef<HTMLDialogElement>(null)
-  const journey = useGoogleJourney()
+  const journey = { ...useGoogleJourney(), fromInvitation }
   const close = () => {
     journey.close()
     setOpen(false)
@@ -165,7 +166,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
         setOpen(true)
         rememberGoogleRestart(intent, returnPath)
         journey.run(signal => exchangeGoogleIdentity({ idToken, intent, returnPath: returnPath ?? undefined }, signal),
-          undefined, false)
+          undefined, fromInvitation)
       }} />
       {open && <dialog ref={dialog} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto bg-[#120F18]"
         aria-label="Continuar con Google" onCancel={event => { event.preventDefault(); close() }}>
@@ -210,6 +211,7 @@ function GoogleJourneyContent({ journey, onClose }: { journey: Journey; onClose:
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
   const navigate = useNavigate()
   const [showPlayerFields, setShowPlayerFields] = useState(false)
+  const [showActivation, setShowActivation] = useState(false)
   const playerName = [profile?.progress.givenName, profile?.progress.familyName].filter(Boolean).join(' ')
   const reviewProfile = !!profile && !showPlayerFields
   const heading = useRef<HTMLHeadingElement>(null)
@@ -219,7 +221,10 @@ function GoogleJourneyContent({ journey, onClose }: { journey: Journey; onClose:
   const emailSent = continuation?.progress.allowedActions.includes('CONFIRM_EMAIL_OWNERSHIP')
   let title = success ?? (busy ? 'Estamos validando tu acceso…' : error ? 'No pudimos continuar' : 'Enlace no disponible')
   let detail: string | undefined
-  let primary = success && response ? { label: 'Continuar', action: () => proceed(response) } : undefined
+  let primary = success && response ? { label: 'Continuar', action: () => {
+    if (response.identityChange === 'ACCOUNT_ACTIVATED') setShowActivation(true)
+    else proceed(response)
+  } } : undefined
   if (continuation?.purpose === 'LINK_GOOGLE_ACCOUNT') {
     title = 'Tu cuenta, como siempre'
     detail = 'Google confirmó tu email. Continuá para vincular este acceso a tu cuenta de PadelCheck.'
@@ -278,6 +283,25 @@ function GoogleJourneyContent({ journey, onClose }: { journey: Journey; onClose:
       else if (response) proceed(response)
     }} />
 
+  if (journey.fromInvitation && busy && !response) return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">Estamos validando tu acceso…</h1>
+    <div className="mt-5"><RegistrationBanner title="Validando tu identidad" detail="Esperá mientras comprobamos tu acceso y tu invitación." tone="info" clock /></div>
+    <div className="flex min-h-28 flex-1 items-center justify-center"><img src={spinner} alt="" width={40} height={40} className="animate-spin [animation-duration:800ms] motion-reduce:animate-none" /></div>
+  </AuthScreen>
+  if (journey.fromInvitation && error && !response && journey.state.errorCode !== 'AUTH_ACCOUNT_BLOCKED' && journey.state.errorCode !== 'AUTH_ACCOUNT_UNAVAILABLE') return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">No pudimos activar tu cuenta</h1>
+    <div className="mt-5"><RegistrationBanner title="Intentá nuevamente" detail={error} role="alert" /></div>
+    <div className="mt-auto flex flex-col gap-2 pt-8">
+      {retry && !journey.state.errorCode && <Button type="button" className="h-12" onClick={retry}>Reintentar</Button>}
+      <Button type="button" variant={retry && !journey.state.errorCode ? 'secondary' : 'primary'} className="h-12" onClick={onClose}>Volver al acceso</Button>
+    </div>
+  </AuthScreen>
+  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') {
+    return <InvitationActivationResult onContinue={() => proceed(response)} />
+  }
+  if (!busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')) {
+    return <InvitationAccountUnavailable onClose={onClose} />
+  }
   return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className={continuation?.purpose === 'SELECT_ACTIVITY' ? 'text-[28px] font-semibold leading-8 outline-none' : 'text-2xl font-semibold leading-8 outline-none'}>{title}</h1>
     {validating && <>

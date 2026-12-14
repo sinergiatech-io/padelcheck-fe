@@ -1,3 +1,7 @@
+import invitationCheck from '@/assets/auth/invitation-check.svg?url'
+import { AuthScreen } from '../components/AuthScreen'
+import { RegistrationBanner } from '../components/RegistrationShell'
+import { Button } from '@/components/ui/button'
 import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -5,7 +9,7 @@ import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TER
 import { useRecovery } from '../use-recovery'
 import type { RecoveryPurpose } from '../recovery-machine'
 import { recoveryCopy } from '../recovery-copy'
-import { takeRecoveryProof } from '../recovery-proof'
+import { retainInvitationProof, takeRecoveryProof } from '../recovery-proof'
 import { Input } from '@/components/ui/input'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import court from '@/assets/auth/recovery/court.svg?url'
@@ -32,6 +36,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   const [ageError, setAgeError] = useState(false)
   const activatesInvitation = invitation && state.stage === 'password'
   const askAge = activatesInvitation && state.ageDeclaration !== 'MINOR'
+  const [showLocal, setShowLocal] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [termsError, setTermsError] = useState(false)
   const [visible, setVisible] = useState<Record<string, boolean>>({})
@@ -44,6 +49,7 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   }, [])
   useEffect(() => { title.current?.focus() }, [state.stage])
   const leave = (path: string) => {
+    if (invitation && state.stage === 'password' && showLocal) { setShowLocal(false); return }
     machine.cancel()
     const enrollment = path === '/login' && !invitation ? restoredEnrollment('recovery') : null
     if (enrollment) rememberEnrollment('recovery', null)
@@ -62,6 +68,23 @@ function RecoveryForm({ reset, purpose }: { reset: boolean; purpose: RecoveryPur
   }
   const keys = state.stage === 'request' ? ['email'] as const : state.stage === 'password' ? ['password', 'confirmPassword'] as const : []
   const busyLabel = state.stage === 'request' ? 'Enviando…' : state.stage === 'password' ? 'Guardando…' : state.stage === 'cleanup' ? 'Cerrando sesión…' : 'Verificando enlace…'
+  if (invitation && state.stage === 'invalid') return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">Esta invitación no está disponible</h1>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">El enlace no está disponible para activar tu cuenta.</p>
+    <div className="mt-5 rounded-lg border border-[#F5D58B] bg-[#FFF8E6] p-3"><strong className="text-sm">Usá el mismo email</strong><p className="mt-1 text-xs text-[#605E64]">Ingresá con el mismo email que compartiste con tu club.</p></div>
+    <div className="mt-auto flex flex-col gap-2 pt-8"><Button type="button" className="h-12" onClick={() => leave('/login')}>Ir al acceso</Button><Button type="button" variant="secondary" className="h-12" onClick={() => leave('/request-player-invitation')}>Solicitar otra invitación</Button></div>
+  </AuthScreen>
+  if (invitation && state.stage === 'password' && !showLocal) return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">Tu perfil ya está en PadelCheck</h1>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">Tu club creó tu perfil para gestionar tu participación.</p>
+    <div className="mt-5"><RegistrationBanner tone="info" icon={invitationCheck} title="Conservá tu recorrido" detail="Ingresá con Google usando el mismo email de la invitación para activar tu cuenta." /></div>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">Si necesitamos verificar tu correo, te enviaremos un enlace. No es obligatorio crear una contraseña al activar con Google.</p>
+    <div className="mt-auto flex flex-col gap-2 pt-8">
+      <Button type="button" className="h-12" onClick={() => { if (token) retainInvitationProof(token); navigate('/login', { state: { fromInvitation: true } }) }}>Ir al acceso</Button>
+      <Button type="button" variant="secondary" className="h-12" onClick={() => { machine.cancel(); window.history.length > 1 ? navigate(-1) : navigate('/login', { replace: true }) }}>Volver</Button>
+      <button type="button" className="min-h-11 text-sm underline" onClick={() => setShowLocal(true)}>Continuar con contraseña</button>
+    </div>
+  </AuthScreen>
   return <main className="password-recovery" style={{ height }}>
     <div className="recovery-shell">
       <div className={`recovery-brand ${keyboard ? 'with-keyboard' : ''}`}><img className="recovery-court" src={court} alt="" /><img className="recovery-logo" src={logo} alt="Padel Check" /></div>

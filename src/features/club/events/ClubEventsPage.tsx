@@ -38,6 +38,7 @@ import {
 import { detailKey, listKey, useEventDetail, useEventList, useEventSearch, useEventWizard } from './use-club-events'
 import { Retry, Shell, danger, field, primary, secondary } from './EventShell'
 import { DivisionWizard } from './DivisionWizard'
+import { PublishedEventSuccess } from './EventSuccess'
 import { activeDivisions, initialPlan, resumePlan, type DivisionPlan } from './division-model'
 import { DivisionScreen, DivisionsSection } from './DivisionsSection'
 import { DivisionFixture } from './DivisionFixture'
@@ -262,6 +263,7 @@ function EventHub({ clubId, event, loadError, inactive }: {
         disabled={actions.busy} onClick={() => setDesktopSheet(true)}><img src={hubMenu} alt="" /></button>}
     </>}>
     {loadError}
+    {actions.publishedNow && event.status === 'PUBLISHED' && <PublishedEventSuccess eventId={event.id} eventName={event.name} />}
     <HubSummary event={event} schedulesPending={schedulesPending} />
     {schedulesPending && <div role="status" className="flex items-center gap-3 rounded-lg border border-[#ffdca8] bg-[#fcf4e6] p-3 md:hidden">
       <img src={hubScheduleNotice} alt="" className="shrink-0" />

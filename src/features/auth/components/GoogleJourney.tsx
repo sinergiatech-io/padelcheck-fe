@@ -218,11 +218,13 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
     if (reviewProfile) primary = { label: 'Completar datos deportivos', action: () => setShowPlayerFields(true) }
   }
   useEffect(() => { heading.current?.focus() }, [title])
-  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') return <InvitationActivationResult onContinue={() => proceed(response)} />
-  if (!busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')) return <InvitationAccountUnavailable onClose={onClose} />
   const validating = busy && !continuation && !primary
 
-  return <AuthScreen identity>
+  return (showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED'
+    ? <InvitationActivationResult onContinue={() => proceed(response)} />
+    : !busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')
+      ? <InvitationAccountUnavailable onClose={onClose} />
+      : <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
     {validating && <>
       <div className="mt-5"><RegistrationBanner title="Comprobando tu identidad"

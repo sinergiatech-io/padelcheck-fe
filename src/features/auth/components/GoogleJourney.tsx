@@ -1,14 +1,20 @@
 import { PlayerPrivacyFields, PlayerPublicationChoice, TermsCheckbox, PLAYER_TERMS_VERSION, type AgeDeclaration } from './PrivacyFields'
 
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { createPortal } from 'react-dom'
 import { parseCatalog, type Category } from '@/features/club/category-policy/category-policy'
 import { useAuth } from '@/context/AuthContext'
+import { fetchCurrentUser } from '../api/me'
+import { accessChoices } from '../access-destination'
+import type { AuthPrincipal } from '@/types/auth'
 import { API_BASE, ROUTES } from '@/lib/constants'
 import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
+import { ClubContinuation } from './ClubContinuation'
+import activityCheck from '@/assets/club-events/banner-check.svg?url'
 import { GoogleProviderButton } from './GoogleProviderButton'
 import { RegistrationBanner } from './RegistrationShell'
 import {
@@ -19,7 +25,6 @@ import { currentSessionGeneration } from '../session-generation'
 import { rememberGoogleClubDraft } from '@/features/club-onboarding/google-club-draft'
 import person from '@/assets/auth/person.svg?url'
 import club from '@/assets/auth/club.svg?url'
-import chevron from '@/assets/auth/register-chevron.svg?url'
 import spinner from '@/assets/ui/button-spinner.svg?url'
 
 const unauthenticated = createApiClient({ baseUrl: API_BASE, getToken: () => null })
@@ -65,7 +70,7 @@ function useGoogleJourney() {
   const navigate = useNavigate()
   useEffect(() => () => request.current?.abort(), [])
 
-  const proceed = (response: GoogleAuthResponse) => {
+  const proceed = (response: GoogleAuthResponse, confirmedClub = false) => {
     if (resultGeneration.current !== currentSessionGeneration()) {
       setState({ busy: false, error: "Tu sesión cambió. Volvé al acceso para continuar." })
       return
@@ -75,9 +80,10 @@ function useGoogleJourney() {
       navigate(response.context.platformRole === 'SUPER_ADMIN' ? '/owner'
         : entryPath(response.context, response.returnPath), { replace: true })
     } else if (response.continuation.purpose === 'COMPLETE_CLUB_ONBOARDING') {
+      if (!confirmedClub && !(window.location.pathname === '/auth/continue' && new URLSearchParams(window.location.search).get('account') === '1')) { setState({ busy: false, response }); return }
       const { token, expiresIn, progress } = response.continuation
       if (!progress.onboardingSessionId || !rememberGoogleClubDraft(progress.onboardingSessionId, token, expiresIn)) {
-        setState({ busy: false, error: 'No pudimos guardar la continuación de tu club.' })
+        setState({ busy: false, response, error: 'No pudimos guardar la continuación de tu club.' })
         return
       }
       navigate(ROUTES.registerClub, { replace: true })
@@ -206,16 +212,25 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
     title = 'Elegí tu perfil'
     detail = 'Seleccioná la opción que mejor te represente'
   }
+  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING') {
+    title = 'Sigamos con tu club'
+    detail = 'El siguiente paso es completar los datos del club.'
+    primary = { label: 'Completar datos del club', action: () => { if (response) proceed(response, true) } }
+  }
   if (profile) {
     title = reviewProfile ? 'Completá tu perfil de jugador' : 'Completá tus datos deportivos'
     detail = reviewProfile ? 'Faltan tus datos deportivos para completar el registro.' : undefined
     if (reviewProfile) primary = { label: 'Completar datos deportivos', action: () => setShowPlayerFields(true) }
   }
   useEffect(() => { heading.current?.focus() }, [title])
+  if (continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && continuation.progress.onboardingSessionId && response) {
+    return <ClubContinuation error={error} sessionId={continuation.progress.onboardingSessionId} token={continuation.token} onContinue={() => proceed(response, true)} onClose={onClose} />
+  }
+
   const validating = busy && !continuation && !primary
 
   return <AuthScreen identity>
-    <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
+    <h1 ref={heading} tabIndex={-1} className={continuation?.purpose === 'SELECT_ACTIVITY' ? 'text-[28px] font-semibold leading-8 outline-none' : 'text-2xl font-semibold leading-8 outline-none'}>{title}</h1>
     {validating && <>
       <div className="mt-5"><RegistrationBanner title="Comprobando tu identidad"
         detail="Esperá un momento. No hace falta iniciar el acceso otra vez." tone="info" clock /></div>
@@ -226,24 +241,28 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
     </>}
     {detail && <p className="mt-4 text-base leading-6 text-[#605E64]">{detail}</p>}
     {error && <p role="alert" className="mt-4 rounded-lg border border-[#FAC5C5] bg-[#FDECEC] p-3 text-sm text-[#AA3030]">{error}</p>}
+    {continuation?.purpose === 'COMPLETE_CLUB_ONBOARDING' && <>
+      <div className="mt-5"><RegistrationBanner title="Identidad y email confirmados" detail="No necesitás crear una contraseña para continuar con Google." tone="success" /></div>
+      <p className="mt-5 text-base leading-6 text-[#605E64]">Cuenta y email completos · Pendientes: club, plan y sede/canchas. Todavía no se creó un club.</p>
+    </>}
     {reviewProfile && <>
       <div className="mt-5"><RegistrationBanner title="Identidad confirmada" detail={profile.progress.emailHint ?? undefined} tone="success" /></div>
       <p className="mt-5 text-base leading-6 text-[#605E64]">Usamos únicamente tus datos guardados. Revisá tu nombre, rama y categoría en el siguiente paso.</p>
     </>}
-    {!profile && continuation?.progress.emailHint && <div className="mt-5 rounded-lg border border-[#BED4FF] bg-[#EAF1FB] p-3 text-sm">
+    {!profile && continuation?.purpose !== 'COMPLETE_CLUB_ONBOARDING' && continuation?.progress.emailHint && <div className="mt-5 rounded-lg border border-[#BED4FF] bg-[#EAF1FB] p-3 text-sm">
       <p className="font-semibold">{continuation.purpose === 'LINK_GOOGLE_ACCOUNT' ? 'Mismo email acreditado' : 'Un paso para cuidar tu cuenta'}</p>
       <p className="mt-1 text-xs text-[#605E64]">{continuation.progress.emailHint}</p>
     </div>}
     {continuation?.purpose === 'LINK_GOOGLE_ACCOUNT' && <p className="mt-5 leading-6 text-[#605E64]">Conservás tu perfil, clubes e historial. También podés seguir usando tu contraseña.</p>}
     {continuation?.purpose === 'SELECT_ACTIVITY' && <div className="mt-8 grid gap-4">
-      {([{ intent: 'PLAYER', label: 'Jugador', icon: person, copy: 'Participá en torneos y seguí tus resultados.' },
-        { intent: 'CLUB', label: 'Administrador de club', icon: club, copy: 'Registrá tu club y organizá torneos.' }] as const).map(item =>
+      {([{ intent: 'PLAYER', label: 'Jugador', icon: person, copy: 'Torneos, partidos y resultados.' },
+        { intent: 'CLUB', label: 'Administrador de club', icon: club, copy: 'Torneos y jugadores de tu club.' }] as const).map(item =>
           <button type="button" disabled={busy} key={item.intent} onClick={() =>
             run(signal => resolveGoogleContinuation(continuation.token, { action: 'SELECT_ACTIVITY', activity: item.intent }, signal))}
             className="flex min-h-[120px] items-center gap-3 rounded-lg border border-[#E7E7E8] bg-white p-4 text-left focus-visible:ring-2">
-            <span className="rounded-lg bg-[#EEF0C1] p-2"><img src={item.icon} alt="" width={24} height={24} /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#EEF0C1]"><img src={item.icon} alt="" width={24} height={24} /></span>
             <span className="flex flex-1 flex-col gap-1"><strong>{item.label}</strong><span className="text-sm text-[#605E64]">{item.copy}</span></span>
-            <img className="-rotate-90" src={chevron} alt="" width={20} height={20} />
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10h13M10 4l6 6-6 6" stroke="#929196" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>)}
     </div>}
     {profile && <div className={showPlayerFields ? 'flex flex-1 flex-col' : 'hidden'}>
@@ -259,7 +278,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
         <ButtonLoadingContent loading={busy}>{primary.label}</ButtonLoadingContent>
       </Button>}
       {!primary && !continuation && error && retry && <Button type="button" className="h-12" onClick={retry}>Reintentar</Button>}
-      <Button type="button" variant="secondary" className="h-12" onClick={onClose}>{profile ? 'Volver' : 'Volver al acceso'}</Button>
+      <Button type="button" variant={continuation?.purpose === 'SELECT_ACTIVITY' ? 'ghost' : 'secondary'} className="h-12" onClick={onClose}>{profile ? 'Volver' : 'Volver al acceso'}</Button>
     </div>}
   </AuthScreen>
 }
@@ -268,6 +287,8 @@ type Gender = 'MALE' | 'FEMALE' | 'OTHER'
 
 export function AddPlayerActivity({ onClose, progress }: { onClose: () => void; progress?: { gender: Gender | null; baseCategoryId: string | null } | null }) {
   const journey = useGoogleJourney()
+  const [confirmed, setConfirmed] = useState(false)
+  if (!confirmed) return <ActivityPreview activity="PLAYER" onClose={onClose} onConfirm={() => setConfirmed(true)} />
   return <AuthScreen identity>
     <h1 className="text-2xl font-semibold">Creá tu perfil de jugador</h1>
     <p className="mt-4 text-[#605E64]">Completá tus datos deportivos para usar tu cuenta como jugador.</p>
@@ -278,9 +299,61 @@ export function AddPlayerActivity({ onClose, progress }: { onClose: () => void; 
   </AuthScreen>
 }
 
+function ActivityPreview({ activity, onClose, onConfirm, busy = false, error }: {
+  activity: AccessActivity; onClose: () => void; onConfirm: () => void; busy?: boolean; error?: string
+}) {
+  const club = activity === 'CLUB'
+  return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">{club ? 'Registrá tu club con tu cuenta' : 'Sumá tu perfil de jugador'}</h1>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">{club ? 'Podés jugar torneos y administrar un club con el mismo email.' : 'Seguí administrando tu club y empezá a jugar torneos con la misma cuenta.'}</p>
+    <div className="mt-5"><RegistrationBanner tone="info" icon={activityCheck} title={club ? 'Tu perfil de jugador se conserva' : 'Tu club sigue como está'} detail={club ? 'Vas a completar club, plan y sede/canchas. Podés administrar un club.' : 'Completá únicamente los datos deportivos que faltan. Tu historial y permisos se conservan.'} /></div>
+    <p className="mt-5 text-base leading-6 text-[#605E64]">Disponible también si ingresaste con email y contraseña.</p>
+    {error && <p role="alert" className="mt-4 text-[#AA3030]">{error}</p>}
+    <div className="mt-auto flex flex-col gap-2 pt-8">
+      <Button type="button" className="h-12" disabled={busy} onClick={onConfirm}><ButtonLoadingContent loading={busy}>{club ? 'Registrar mi club' : 'Completar perfil de jugador'}</ButtonLoadingContent></Button>
+      <Button type="button" variant="secondary" className="h-12" disabled={busy} onClick={onClose}>{club ? 'Volver como jugador' : 'Volver a mi club'}</Button>
+    </div>
+  </AuthScreen>
+}
+
 export function useAddClubActivity() {
   const journey = useGoogleJourney()
-  return { ...journey.state, addClub: () => journey.run(signal => addAccountActivity({ activity: 'CLUB' }, signal)) }
+  const [open, setOpen] = useState(false)
+  const [existing, setExisting] = useState<AuthPrincipal>()
+  const existingGeneration = useRef<number>()
+  const { entryPath, retryValidation } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const legacyAccount = location.pathname === '/auth/continue' && new URLSearchParams(location.search).get('account') === '1'
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal() }, [open])
+  const close = () => { journey.close(); setExisting(undefined); setOpen(false) }
+  const addClub = (signal: AbortSignal) => {
+    const generation = currentSessionGeneration()
+    return addAccountActivity({ activity: 'CLUB' }, signal).catch(async error => {
+    if (error instanceof ApiError && error.code === 'AUTH_ACTIVITY_CONFLICT') {
+      const principal = await fetchCurrentUser()
+      if (!signal.aborted && generation === currentSessionGeneration() && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) {
+        existingGeneration.current = generation
+        setExisting(principal)
+        setOpen(true)
+      }
+    }
+    throw error
+    })
+  }
+  const openClub = () => {
+    if (!existing || existingGeneration.current !== currentSessionGeneration()) { close(); return }
+    const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB')
+    const path = entryPath({ ...existing, accessContexts: club })
+    retryValidation()
+    close()
+    navigate(path, { replace: true })
+  }
+  const preview = open ? createPortal(<dialog ref={dialog} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto bg-[#120F18]" aria-label="Registrar mi club" onCancel={event => { event.preventDefault(); if (!journey.state.busy) close() }}>
+    {existing ? <AuthScreen identity><h1 className="text-2xl font-semibold leading-8">Ya administrás un club</h1><div className="mt-5"><RegistrationBanner tone="info" icon={activityCheck} title="Un club por cuenta" detail="Ingresá a la administración de tu club existente para continuar." /></div><p className="mt-5 text-base leading-6 text-[#605E64]">Tu perfil de jugador sigue disponible. No creamos otro club.</p><div className="mt-auto flex flex-col gap-2 pt-8"><Button className="h-12" onClick={openClub}>Administrar mi club</Button><Button variant="secondary" className="h-12" onClick={close}>Como jugador</Button></div></AuthScreen> : journey.state.response ? <GoogleJourneyScreen journey={journey} onClose={close} /> : <ActivityPreview activity="CLUB" busy={journey.state.busy} error={journey.state.error} onClose={close} onConfirm={() => journey.run(addClub)} />}
+  </dialog>, document.body) : null
+  return { ...journey.state, addClub: () => { if (legacyAccount) journey.run(addClub); else setOpen(true) }, preview }
 }
 
 function GooglePlayerFields({ progress, busy, submit, onBack }: {

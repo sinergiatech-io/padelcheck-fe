@@ -54,6 +54,7 @@ export function AccountMenu({ player = false }: { player?: boolean }) {
           {club.error && <p role="alert" className="px-6 text-sm text-red-700">{club.error}</p>}
           {user?.hasLocalPassword !== undefined && <button type="button" className="min-h-[52px] w-full px-6 py-3 text-left" onClick={() => { setOpen(false); navigate(user.hasLocalPassword ? '/app/settings/security/password' : '/forgot-password') }}>{user.hasLocalPassword ? 'Cambiar contraseña' : 'Crear contraseña'}</button>}
           <div className="mx-6 border-t border-[#e8e8e8]" />
+          <button type="button" className="min-h-[52px] w-full px-6 py-3 text-left" onClick={() => { setOpen(false); navigate('/help') }}>Ayuda y soporte</button>
           <button type="button" className="min-h-[52px] w-full px-6 py-3 text-left text-[#d93d3d]" onClick={() => { setOpen(false); if (logout()) navigate('/login', { replace: true }) }}>Cerrar sesión</button>
         </div>
       </div>

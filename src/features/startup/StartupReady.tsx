@@ -1,3 +1,4 @@
+import { HelpContent } from '@/features/help/HelpPage'
 import { Component, useLayoutEffect, type ReactNode } from 'react'
 
 declare global {
@@ -17,8 +18,8 @@ export function StartupReady({ children, enabled = true }: { children: ReactNode
 }
 
 export function StartupRouteError() {
-  useLayoutEffect(() => { window.padelStartup?.fail() }, [])
-  return <p role="alert">No pudimos iniciar Padel Check. Recargá la página para volver a intentarlo.</p>
+  useLayoutEffect(() => { window.padelStartup?.ready() }, [])
+  return <HelpContent failure back={() => window.location.reload()} />
 }
 
 export class StartupErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

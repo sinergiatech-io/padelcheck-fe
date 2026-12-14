@@ -57,6 +57,8 @@ import { OwnerGate } from '@/features/owner/OwnerGate'
 import { OwnerNoticesPage } from '@/features/owner/OwnerNoticesPage'
 import { OwnerPaymentSettingsPage } from '@/features/owner/OwnerPaymentSettingsPage'
 import { ProtectedRoute } from './ProtectedRoute'
+import { ReportNotice } from '@/features/help/ReportNotice'
+import { HelpPage } from '@/features/help/HelpPage'
 import { StartupReady, StartupRouteError } from '@/features/startup/StartupReady'
 
 function ContinueRoute() {
@@ -122,6 +124,7 @@ function ClubRegisterGate() {
 }
 const router = createBrowserRouter(createRoutesFromElements(
       <Route errorElement={<StartupRouteError />}>
+        <Route path="/help" element={<StartupReady><HelpPage failure={window.location.hash === '#error'} /></StartupReady>} />
         <Route path="/club-dashboard-access/:clubId" element={<StartupReady><ClubDashboardAccessPage /></StartupReady>} />
         <Route path="/billing/return" element={<StartupReady><CheckoutReturnPage /></StartupReady>} />
         <Route path="/club/players/add" element={<ProtectedRoute><StartupReady><DirectClubPlayerPage /></StartupReady></ProtectedRoute>} />
@@ -226,5 +229,5 @@ const router = createBrowserRouter(createRoutesFromElements(
 ))
 
 export function AppRouter() {
-  return <RouterProvider router={router} />
+  return <><RouterProvider router={router} /><ReportNotice /></>
 }

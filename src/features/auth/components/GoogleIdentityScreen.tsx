@@ -3,6 +3,8 @@ import { AuthScreen } from './AuthScreen'
 import { RegistrationBanner, type BannerTone } from './RegistrationShell'
 import { Button } from '@/components/ui/button'
 import spinner from '@/assets/ui/button-spinner.svg?url'
+import check from '@/assets/club-events/banner-check.svg?url'
+import clock from '@/assets/auth/google-identity-clock.svg?url'
 
 type Status = 'link' | 'linking' | 'linked' | 'linkerror' | 'external' | 'verifyWait' | 'verifySending' | 'verifyError' | 'verifyTransient' | 'verifyProgress' | 'verifySuccess' | 'verifyInvalid' | 'verifyExpired' | 'verifyUsed' | 'different'
 
@@ -21,10 +23,10 @@ function copy(status: Status, email?: string | null): Copy {
     case 'verifyTransient': return { title: 'No pudimos verificar el enlace', banner: 'Intentá de nuevo', detail: 'Revisá tu conexión y volvé a intentar.', tone: 'error', action: 'Reintentar' }
     case 'verifyProgress': return { title: 'Estamos verificando tu email…', banner: 'Verificación en curso', detail: 'Todavía no habilitamos el acceso a tu cuenta.', tone: 'info', loading: true }
     case 'verifySuccess': return { title: 'Email confirmado', banner: 'Ya comprobamos que es tuyo', detail: 'Ahora podemos completar la vinculación o activación de tu cuenta.', tone: 'success', action: 'Continuar' }
-    case 'verifyInvalid': return { title: 'Este enlace no es válido', banner: 'Pedí otro enlace', detail: 'Para verificar tu email, usá un enlace nuevo enviado a tu correo.', tone: 'error', action: 'Enviar un nuevo enlace' }
-    case 'verifyExpired': return { title: 'El enlace venció', banner: 'Tu email sigue pendiente', detail: 'Pedí otro enlace para verificar tu correo y continuar.', tone: 'warning', action: 'Enviar un nuevo enlace' }
-    case 'verifyUsed': return { title: 'Este enlace ya se usó', banner: 'Volvé al acceso', detail: 'Revisaremos el estado actual de tu cuenta al ingresar. Si falta verificar, podrás pedir otro enlace.', tone: 'warning' }
-    case 'different': return { title: 'Usá el email de tu cuenta', banner: 'Los emails no coinciden', detail: 'Volvé al acceso y elegí la cuenta de Google que corresponde al email de PadelCheck.', tone: 'error', note: 'No vinculamos ni unimos cuentas con emails distintos.' }
+    case 'verifyInvalid': return { title: 'Este enlace no es válido', banner: 'Pedí otro enlace', detail: 'Para verificar tu email, usá un enlace nuevo enviado a tu correo.', tone: 'warning', note: 'Volvé al acceso e ingresá nuevamente con Google para solicitar otro enlace.', action: 'Enviar un nuevo enlace' }
+    case 'verifyExpired': return { title: 'El enlace venció', banner: 'Tu email sigue pendiente', detail: 'Pedí otro enlace para verificar tu correo y continuar.', tone: 'warning', note: 'Volvé al acceso e ingresá nuevamente con Google para solicitar otro enlace.', action: 'Enviar un nuevo enlace' }
+    case 'verifyUsed': return { title: 'Este enlace ya se usó', banner: 'Volvé al acceso', detail: 'Revisaremos el estado actual de tu cuenta al ingresar. Si falta verificar, podrás pedir otro enlace.', tone: 'info' }
+    case 'different': return { title: 'Usá el email de tu cuenta', banner: 'Los emails no coinciden', detail: 'Volvé al acceso y elegí la cuenta de Google que corresponde al email de PadelCheck.', tone: 'warning', note: 'No vinculamos ni unimos cuentas con emails distintos.' }
   }
 }
 export function GoogleIdentityScreen({ status, email, onPrimary, onClose }: { status: Status; email?: string | null; onPrimary: () => void; onClose: () => void }) {
@@ -32,13 +34,12 @@ export function GoogleIdentityScreen({ status, email, onPrimary, onClose }: { st
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [status])
   return <AuthScreen identity>
-    <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{c.title}</h1>
+    <h1 ref={heading} tabIndex={-1} className={`text-2xl font-semibold leading-8 outline-none ${status === 'linking' ? 'max-w-[300px]' : ''}`}>{c.title}</h1>
     {c.intro && <p className="mt-5 text-base leading-6 text-[#605E64]">{c.intro}</p>}
-    <div className="mt-5"><RegistrationBanner title={c.banner} detail={c.detail} tone={c.tone} clock={c.loading || status === 'external'} /></div>
+    <div className="mt-5"><RegistrationBanner title={c.banner} detail={c.detail} tone={c.tone} icon={status === 'link' || status === 'verifyUsed' ? check : c.loading || ['external', 'verifyWait', 'verifyInvalid', 'verifyExpired', 'different'].includes(status) ? clock : undefined} /></div>
     {c.note && <p className="mt-5 text-base leading-6 text-[#605E64]">{c.note}</p>}
     {c.loading ? <div className="flex flex-1 items-center justify-center"><img src={spinner} alt="" width={40} height={40} className="animate-spin [animation-duration:800ms] motion-reduce:animate-none" /></div>
       : <div className="mt-auto flex flex-col gap-2 pt-8">{c.action && <Button type="button" className="h-12" onClick={onPrimary}>{c.action}</Button>}
-        {status !== 'linked' && status !== 'verifySuccess' && <Button type="button" variant="secondary" className="h-12" onClick={onClose}>Volver al acceso</Button>}</div>}
+        {status !== 'linked' && status !== 'verifySuccess' && <Button type="button" variant={status === 'verifyUsed' || status === 'different' ? 'primary' : 'secondary'} className="h-12" onClick={onClose}>Volver al acceso</Button>}</div>}
   </AuthScreen>
 }
-

@@ -9,7 +9,6 @@ import { ApiError, createApiClient } from '@/lib/http-client'
 import { Button } from '@/components/ui/button'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
 import { AuthScreen } from './AuthScreen'
-import { GoogleIdentityScreen } from './GoogleIdentityScreen'
 import { GoogleProviderButton } from './GoogleProviderButton'
 import { RegistrationBanner } from './RegistrationShell'
 import {
@@ -22,6 +21,8 @@ import person from '@/assets/auth/person.svg?url'
 import club from '@/assets/auth/club.svg?url'
 import chevron from '@/assets/auth/register-chevron.svg?url'
 import spinner from '@/assets/ui/button-spinner.svg?url'
+import { GoogleIdentityScreen } from './GoogleIdentityScreen'
+import { googleRestartPath, rememberGoogleRestart } from './google-restart'
 
 const unauthenticated = createApiClient({ baseUrl: API_BASE, getToken: () => null })
 
@@ -149,6 +150,7 @@ export function GoogleEntry({ intent, returnPath, disabled = false }: {
     <>
       <GoogleProviderButton disabled={disabled || open} onCredential={idToken => {
         setOpen(true)
+        rememberGoogleRestart(intent, returnPath)
         journey.run(signal => exchangeGoogleIdentity({ idToken, intent, returnPath: returnPath ?? undefined }, signal),
           undefined, false)
       }} />
@@ -178,7 +180,7 @@ export function GoogleVerifyEmailPage() {
   // Confirm the ownership proof once per link, including when React remounts effects in development.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proof])
-  return !proof && !journey.state.busy && !journey.state.response && !journey.state.error && !hadProof ? <GoogleIdentityScreen status="verifyInvalid" onClose={() => navigate(ROUTES.login, { replace: true })} onPrimary={() => navigate(ROUTES.login, { replace: true })} /> : <GoogleJourneyScreen journey={journey} onClose={() => navigate(ROUTES.login, { replace: true })} />
+  return !proof && !journey.state.busy && !journey.state.response && !journey.state.error && !hadProof ? <GoogleIdentityScreen status="verifyInvalid" onClose={() => navigate(ROUTES.login, { replace: true })} onPrimary={() => navigate(googleRestartPath(), { replace: true })} /> : <GoogleJourneyScreen journey={journey} onClose={() => navigate(ROUTES.login, { replace: true })} />
 }
 
 
@@ -186,6 +188,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const { state: { response, busy, error, success }, run, proceed, retry } = journey
   const continuation = !success && response?.outcome === 'CONTINUATION' ? response.continuation : undefined
   const profile = continuation?.purpose === 'COMPLETE_PLAYER_PROFILE' ? continuation : undefined
+  const navigate = useNavigate()
   const [showPlayerFields, setShowPlayerFields] = useState(false)
   const playerName = [profile?.progress.givenName, profile?.progress.familyName].filter(Boolean).join(' ')
   const reviewProfile = !!profile && !showPlayerFields
@@ -221,7 +224,8 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   const validating = busy && !continuation && !primary
   const operation = journey.state.operation
   const code = journey.state.errorCode
-  const identityStatus = code === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
+  const identityStatus = code === 'AUTH_ACCOUNT_BLOCKED' || code === 'AUTH_ACCOUNT_UNAVAILABLE' ? undefined
+    : code === 'AUTH_LINK_EMAIL_MISMATCH' ? 'different'
     : operation === 'verify' && error ? code === 'AUTH_EMAIL_OWNERSHIP_EXPIRED' ? 'verifyExpired'
       : code === 'AUTH_EMAIL_OWNERSHIP_USED' ? 'verifyUsed'
       : code === 'AUTH_EMAIL_OWNERSHIP_INVALID' ? 'verifyInvalid' : 'verifyTransient'
@@ -240,7 +244,7 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
       if (identityStatus === 'link') send('LINK_GOOGLE_ACCOUNT')
       else if (identityStatus === 'external' || identityStatus === 'verifyWait') send('SEND_EMAIL_OWNERSHIP')
       else if (identityStatus === 'linkerror' || identityStatus === 'verifyError' || identityStatus === 'verifyTransient') retry?.()
-      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') onClose()
+      else if (identityStatus === 'verifyInvalid' || identityStatus === 'verifyExpired') navigate(googleRestartPath(), { replace: true })
       else if (response && identityStatus === 'verifySuccess' && response.identityChange === 'ACCOUNT_ACTIVATED') journey.showActivation(response)
       else if (response) proceed(response)
     }} />

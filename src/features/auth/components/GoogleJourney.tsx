@@ -321,6 +321,7 @@ export function useAddClubActivity() {
   const journey = useGoogleJourney()
   const [open, setOpen] = useState(false)
   const [existing, setExisting] = useState<AuthPrincipal>()
+  const existingGeneration = useRef<number>()
   const { entryPath, retryValidation } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -328,18 +329,22 @@ export function useAddClubActivity() {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (open && dialog.current && !dialog.current.open) dialog.current.showModal() }, [open])
   const close = () => { journey.close(); setExisting(undefined); setOpen(false) }
-  const addClub = (signal: AbortSignal) => addAccountActivity({ activity: 'CLUB' }, signal).catch(async error => {
+  const addClub = (signal: AbortSignal) => {
+    const generation = currentSessionGeneration()
+    return addAccountActivity({ activity: 'CLUB' }, signal).catch(async error => {
     if (error instanceof ApiError && error.code === 'AUTH_ACTIVITY_CONFLICT') {
       const principal = await fetchCurrentUser()
-      if (!signal.aborted && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) {
+      if (!signal.aborted && generation === currentSessionGeneration() && accessChoices(principal.accessContexts).filter(choice => choice.activity === 'CLUB').length === 1) {
+        existingGeneration.current = generation
         setExisting(principal)
         setOpen(true)
       }
     }
     throw error
-  })
+    })
+  }
   const openClub = () => {
-    if (!existing) return
+    if (!existing || existingGeneration.current !== currentSessionGeneration()) { close(); return }
     const club = (existing.accessContexts ?? []).filter(context => context.activity === 'CLUB')
     const path = entryPath({ ...existing, accessContexts: club })
     retryValidation()

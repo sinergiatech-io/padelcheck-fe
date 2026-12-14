@@ -127,14 +127,14 @@ function useGoogleJourney() {
   return { state, run, close, proceed, retry: lastAction.current }
 }
 
-type Journey = ReturnType<typeof useGoogleJourney>
+type Journey = ReturnType<typeof useGoogleJourney> & { fromInvitation?: boolean }
 
-export function GoogleEntry({ intent, returnPath, disabled = false }: {
-  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean
+export function GoogleEntry({ intent, returnPath, disabled = false, fromInvitation = false }: {
+  intent?: AccessActivity; returnPath?: string | null; disabled?: boolean; fromInvitation?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  const journey = useGoogleJourney()
+  const journey = { ...useGoogleJourney(), fromInvitation }
   const close = () => {
     journey.close()
     setOpen(false)
@@ -220,11 +220,23 @@ function GoogleJourneyScreen({ journey, onClose }: { journey: Journey; onClose: 
   useEffect(() => { heading.current?.focus() }, [title])
   const validating = busy && !continuation && !primary
 
-  return (showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED'
-    ? <InvitationActivationResult onContinue={() => proceed(response)} />
-    : !busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')
-      ? <InvitationAccountUnavailable onClose={onClose} />
-      : <AuthScreen identity>
+  if (journey.fromInvitation && busy && !response) return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">Estamos procesando tu acceso…</h1>
+    <div className="mt-5"><RegistrationBanner title="Validando tu identidad" detail="Esperá mientras comprobamos tu acceso y tu invitación." tone="info" clock /></div>
+    <div className="flex min-h-28 flex-1 items-center justify-center"><img src={spinner} alt="" width={40} height={40} className="animate-spin [animation-duration:800ms] motion-reduce:animate-none" /></div>
+  </AuthScreen>
+  if (journey.fromInvitation && error && !response && journey.state.errorCode !== 'AUTH_ACCOUNT_BLOCKED' && journey.state.errorCode !== 'AUTH_ACCOUNT_UNAVAILABLE') return <AuthScreen identity>
+    <h1 className="text-2xl font-semibold leading-8">No pudimos completar tu acceso</h1>
+    <div role="alert" className="mt-5 rounded-lg border border-[#FAC5C5] bg-[#FDECEC] p-3"><strong>Intentá nuevamente</strong><p className="mt-1 text-xs text-[#605E64]">{error}</p></div>
+    <Button type="button" className="mt-auto h-12" onClick={onClose}>Volver al acceso</Button>
+  </AuthScreen>
+  if ((showActivation || success === 'Cuenta activada') && response?.identityChange === 'ACCOUNT_ACTIVATED') {
+    return <InvitationActivationResult onContinue={() => proceed(response)} />
+  }
+  if (!busy && error && (journey.state.errorCode === 'AUTH_ACCOUNT_BLOCKED' || journey.state.errorCode === 'AUTH_ACCOUNT_UNAVAILABLE')) {
+    return <InvitationAccountUnavailable onClose={onClose} />
+  }
+  return <AuthScreen identity>
     <h1 ref={heading} tabIndex={-1} className="text-2xl font-semibold leading-8 outline-none">{title}</h1>
     {validating && <>
       <div className="mt-5"><RegistrationBanner title="Comprobando tu identidad"

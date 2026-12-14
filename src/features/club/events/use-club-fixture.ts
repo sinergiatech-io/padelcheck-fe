@@ -3,15 +3,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { categoryQualifierKey } from '@/features/app/events/api/category-qualifier.api'
 import { clubEvents } from './event-api'
 import type { ClubEventDetail } from './event-model'
-import { fixtureReadDenied, matchError, pairSwapError, zonesFor, type MatchOperation, type MatchWrite, type PairSwap } from './match-fixture'
+import { fixtureReadDenied, hasPendingQualifierLabels, matchError, pairSwapError, zonesFor, type MatchOperation, type MatchWrite, type PairSwap } from './match-fixture'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, useDivisions } from './use-divisions'
 import { useDivisionFixture, fixtureKey } from './use-tournament-generation'
 
-export function useClubFixture(clubId: string, event: ClubEventDetail, divisionId: string, enabled: boolean) {
+export function useClubFixture(clubId: string, event: ClubEventDetail, divisionId: string, enabled: boolean, watchingBracket: boolean) {
   const cache = useQueryClient()
   const divisions = useDivisions(clubId, event.id)
-  const fixture = useDivisionFixture(clubId, event.id, divisionId, enabled)
+  const fixture = useDivisionFixture(clubId, event.id, divisionId, enabled, watchingBracket)
   const denied = (enabled && fixtureReadDenied(fixture.error)) || fixtureReadDenied(divisions.error)
   const matches = !enabled || denied ? [] : fixture.data ?? []
   const zones = zonesFor(matches)
@@ -22,6 +22,7 @@ export function useClubFixture(clubId: string, event: ClubEventDetail, divisionI
     queryKey: standingsQueryKey,
     enabled: !denied && zoneIds.length > 0,
     retry: false,
+    refetchOnWindowFocus: watchingBracket && hasPendingQualifierLabels(matches),
     queryFn: async ({ signal }) => Object.fromEntries(await Promise.all(zoneIds.map(async zoneId =>
       [zoneId, await clubEvents.standings(clubId, event.id, divisionId, zoneId, signal)] as const))),
   })

@@ -81,12 +81,18 @@ export function hasPendingQualifierLabels(matches: FixtureMatch[] = []) {
   return matches.some(match => pendingQualifierLabel(match, 'home') || pendingQualifierLabel(match, 'away'))
 }
 
-export function bracketPairNames(match: FixtureMatch, side: 'home' | 'away', qualifiers?: QualifierPairs) {
-  const pair = side === 'home' ? match.homePair : match.awayPair
+export function bracketPairSlot(match: FixtureMatch, side: 'home' | 'away', qualifiers?: QualifierPairs) {
   const label = pendingQualifierLabel(match, side)
-  if (!label) return pairNames(pair)
-  const qualifiedPair = qualifiers?.get(label)
-  return qualifiedPair ? pairNames(qualifiedPair) : [label]
+  const pair = (side === 'home' ? match.homePair : match.awayPair) ?? (label ? qualifiers?.get(label) : null)
+  return {
+    names: !pair && label ? [label] : pairNames(pair ?? null),
+    placeholder: !pair ? label ?? null : null,
+    qualifierId: match.stageType === 'ELIMINATION' && match.roundNumber === 1 ? pair?.id ?? null : null,
+  }
+}
+
+export function bracketPairNames(match: FixtureMatch, side: 'home' | 'away', qualifiers?: QualifierPairs) {
+  return bracketPairSlot(match, side, qualifiers).names
 }
 
 type ZoneResults = { number: number; matches: FixtureMatch[]; standings?: Standing[] }

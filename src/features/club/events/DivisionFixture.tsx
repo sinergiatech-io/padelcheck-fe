@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { SectionLoading } from '@/components/ui/loading-spinner'
 import { CategoryPicker } from '@/features/app/events/components/CategorySelector'
+import { BracketPairSlot } from '@/features/app/events/components/BracketPairSlot'
 import { CategoryTabBar } from '@/features/app/events/components/CategoryTabs'
 import { CATEGORY_TAB_LABELS } from '@/features/app/events/category-routes'
 import type { CategoryTab } from '@/features/app/events/types'
@@ -24,7 +25,7 @@ import { Retry, Shell } from './EventShell'
 import type { ClubEventDetail } from './event-model'
 import { savedTitle } from './division-model'
 import {
-  actionLabel, actionsFor, bracketLayout, bracketPairNames, completedZoneQualifiers, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
+  actionLabel, actionsFor, bracketLayout, bracketPairSlot, completedZoneQualifiers, fixtureReadDenied, pairLabel, pairNames, roundsFor, scheduleLabel,
   standingsColumns, standingValues, zoneHasStarted, type FixtureMatch, type MatchOperation, type QualifierPairs,
 } from './match-fixture'
 import { MatchDialog } from './MatchDialog'
@@ -60,7 +61,7 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   const [tab, setTab] = useState<CategoryTab>(mobile && !initiallyUnscheduled && !targetMatchId ? 'inscripciones' : 'partidos')
   const registrations = tab === 'inscripciones'
   const generated = event.status === 'IN_PROGRESS' || event.status === 'FINISHED'
-  const data = useClubFixture(clubId, event, divisionId, !registrations && (generated || !mobile))
+  const data = useClubFixture(clubId, event, divisionId, !registrations && (generated || !mobile), tab === 'cuadros')
   const base = '/club/events/' + event.id
   const divisions = data.denied ? [] : (data.divisions.data ?? []).filter(item =>
     mobile ? item.status !== 'CANCELLED' || item.id === divisionId : item.status === 'IN_PROGRESS' || item.status === 'FINISHED')
@@ -86,15 +87,22 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
   }
   const denied = data.denied || fixtureReadDenied(data.standings.error)
   const categoryLoading = mobile && data.divisions.isPending
+  const { state: navigationState } = useLocation()
+  const navigationType = useNavigationType()
+  const arrivedFromAgenda = navigationType === 'PUSH' && navigationState?.fromClubAgenda === true
   const focused = useRef(false)
+  const arrivalRing = useRef<HTMLSpanElement>(null)
   const target = useRef<HTMLDivElement>(null)
   const targetAvailable = !!targetMatchId && visible.some(match => match.id === targetMatchId)
   useEffect(() => {
     if (tab !== 'partidos' || categoryLoading || denied || !targetAvailable || focused.current || !target.current) return
     focused.current = true
     target.current.focus({ preventScroll: true })
-    target.current.scrollIntoView({ block: 'nearest' })
-  }, [categoryLoading, denied, tab, targetAvailable])
+    target.current.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    if (arrivedFromAgenda && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      arrivalRing.current?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-out' })
+    }
+  }, [arrivedFromAgenda, categoryLoading, denied, tab, targetAvailable])
   const playedZones = data.zones.filter(zone => zone.matches.some(zoneHasStarted))
   const availableZones = data.zones.filter(zone => zone.pairs.size > 0 && !playedZones.includes(zone))
   const knockoutResolved = data.matches.some(match => match.stageType === 'ELIMINATION' && (match.homePair || match.awayPair))
@@ -164,7 +172,11 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
             phase={match.zoneId ? 'Fase de grupos · ' + (zonesById.get(match.zoneId) ?? 'Zona')
               : roundsByNumber.get(match.roundNumber ?? 0)} />
           return match.id === targetMatchId ? <div key={match.id} ref={target} tabIndex={-1} role="group"
-            aria-label="Partido de la agenda" className="scroll-mt-6 rounded-lg ring-2 ring-primary-700 focus:outline-none">{matchCard}</div> : matchCard
+            aria-label="Partido de la agenda" className="relative scroll-mt-6 rounded-lg ring-2 ring-primary-700 focus:outline-none">
+            {matchCard}
+            <span ref={arrivalRing} aria-hidden="true" data-agenda-arrival
+              className="pointer-events-none absolute -inset-1 rounded-[inherit] border-2 border-primary-500 opacity-0 motion-reduce:hidden" />
+          </div> : matchCard
         })}
         {targetMatchId && !targetAvailable && data.fixture.isSuccess && !onlyUnscheduled &&
           <p role="status" className="text-sm text-[#605e64]">El partido de la agenda ya no está disponible en esta categoría.</p>}
@@ -238,10 +250,9 @@ function MatchCard({ match, phase, compact, qualifiers, open, canWrite, manual, 
   return <article className={compact ? 'overflow-hidden rounded-2xl border border-[#676767] bg-white text-sm'
     : phase ? 'rounded-lg border border-[#e7e7e8] bg-white py-3 pl-[15px] pr-2' : 'border-b border-[#e7e7e8] bg-white py-3 pl-4 pr-2 last:border-b-0'}>
     {phase && <p className="mb-2 text-xs font-medium text-[#687284]">{phase}</p>}
-    {compact ? participants.map((pair, index) => <div key={index} className="flex min-h-14 border-b border-[#929195]">
-      <span className={'flex min-w-0 flex-1 flex-col justify-center p-2 font-medium ' + (result && result.winnerPairId === pair?.id ? 'text-[#787d10]' : '')}>
-        {bracketPairNames(match, index === 0 ? 'home' : 'away', qualifiers).map((name, position) => <span key={position} className="truncate" title={name}>{name}</span>)}
-      </span>
+    {compact ? participants.map((pair, index) => <div key={index} className="flex h-14 border-b border-[#929195]">
+      <BracketPairSlot {...bracketPairSlot(match, index === 0 ? 'home' : 'away', qualifiers)} ready={qualifiers !== undefined}
+        className={'px-2 py-1.5 font-medium ' + (result && result.winnerPairId === pair?.id ? 'text-[#787d10]' : '')} />
       {[0, 1, 2].map(setIndex => {
         const set = result?.sets[setIndex]
         const score = index === 0 ? set?.homeGames ?? set?.homeTiebreak : set?.awayGames ?? set?.awayTiebreak

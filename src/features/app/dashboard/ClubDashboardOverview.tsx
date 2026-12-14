@@ -114,7 +114,7 @@ export function ClubDashboardOverview({ events, canOperate, details, loading, fa
             </div>
               : details?.agenda.length ? <ul className="divide-y divide-[#e7e7e8]">
                 {details.agenda.map(match => <li key={match.matchId}>
-                  <Link className={focus + ' flex min-h-16 items-center gap-3 rounded-lg px-3.5 py-3'}
+                  <Link className={focus + ' flex min-h-16 items-center gap-3 rounded-lg px-3.5 py-3'} state={{ fromClubAgenda: true }}
                     to={divisionPath({ id: match.category.eventId }, { id: match.category.divisionId }) + '/matches?partido=' + encodeURIComponent(match.matchId)}>
                     <time dateTime={match.scheduledAt} className="w-[46px] shrink-0 text-sm font-bold tabular-nums">{dashboardMatchTime(match.scheduledAt)}</time>
                     <span className="min-w-0 flex-1 break-words border-l border-divider pl-3">

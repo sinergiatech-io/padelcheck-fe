@@ -207,7 +207,7 @@ export function LoginPage() {
         </button>
       </div>
       <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => navigate('/help')}>Ayuda y soporte</Button>
-      {!enrolling && <Button type="button" variant="ghost" className="mt-4 h-12 w-full md:hidden" onClick={() => navigate('/tournaments')}>Continuar como invitado</Button>}
+      {!enrolling && <Button type="button" variant="ghost" className="mt-4 h-12 w-full" onClick={() => navigate('/tournaments')}>Continuar como invitado</Button>}
     </AuthScreen>
   )
 }

@@ -18,8 +18,7 @@ export function PublicNavigationLinks() {
   return (
     <>
       {publicNavigation.map(({ to, label }) => <NavLink key={to} to={to} end>{label}</NavLink>)}
-      <Link className="public-faq-summary" to={homeQuestions}>Preguntas frecuentes</Link>
-      <span role="link" aria-disabled="true" className="public-site-nav-pending">Preguntas frecuentes</span>
+      <Link to={homeQuestions}>Preguntas frecuentes</Link>
     </>
   )
 }

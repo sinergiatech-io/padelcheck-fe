@@ -116,3 +116,14 @@ test('saved titles follow the generated server name and keep custom names; Combi
  assert.deepEqual(m.toWrites(selection({type:'COMBINADO',first:'c6',second:'c6',maxPairsText:'8',substitutesAllowed:true})).map(w=>[w.categoryId,w.secondCategoryId]),[['c6','c6']])
  assert.equal(m.divisionTitle(m.toWrites(selection({type:'COMBINADO',first:'c6',second:'c6',maxPairsText:'8',substitutesAllowed:true}))[0],name),'Caballeros · 6ta + 6ta')
 })
+
+test('draft confirmation distinguishes the uncoded active tournament limit from other failures',()=>{
+ const details={status:403,error:'Plan limit exceeded',message:'Maximum active tournaments reached for club example',path:'/api/clubs/example/events/drafts'}
+ assert.equal(m.isActiveTournamentLimit({status:403,details}),true)
+ assert.equal(m.planLimitRemaining({status:403,details}),null)
+ assert.equal(m.isActiveTournamentLimit({status:403,details:{...details,message:'Maximum divisions reached',code:'PLAN_DIVISION_LIMIT_EXCEEDED'}}),false)
+ assert.equal(m.isActiveTournamentLimit({status:403,details:{error:'Forbidden'}}),false)
+ assert.equal(m.isActiveTournamentLimit({status:500,details}),false)
+ assert.equal(m.isActiveTournamentLimit({status:403,details:{code:'PLAN_ACTIVE_TOURNAMENT_LIMIT_EXCEEDED'}}),true)
+ assert.equal(m.isActiveTournamentLimit(null),false)
+})

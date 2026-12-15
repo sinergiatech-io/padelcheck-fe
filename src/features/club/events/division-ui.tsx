@@ -44,6 +44,13 @@ export function LimitBanner({ reason, admin }: { reason: { title: string; detail
   </div>
 }
 
+export function TournamentLimitBanner({ admin }: { admin: boolean }) {
+  return <LimitBanner admin={admin} reason={{
+    title: 'El club alcanzó el límite de torneos activos del plan',
+    detail: 'Los borradores también cuentan. Para crear otro evento, el club necesita liberar un cupo o ampliar el plan.',
+  }} />
+}
+
 function Segmented<T extends string>({ legend, name, value, options, onChange, disabled }: {
   legend: string; name: string; value: T; options: [T, string][]; onChange: (value: T) => void; disabled?: boolean
 }) {

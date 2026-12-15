@@ -151,7 +151,7 @@ export function ClubPlanPage() {
       <div className="mx-auto w-full max-w-xl">
         {plan.phase === 'loading'
           ? <Button className="h-12 w-full rounded-lg bg-[#eef0c1] text-[#605e64] disabled:opacity-100" disabled>Cargando plan…</Button>
-          : <Button className="h-12 w-full rounded-lg" disabled={journey.busy} loading={journey.busy} loadingLabel="Procesando…" loadingMobileOnly={false} onClick={() => actions.primary && run(actions.primary)}>{actionLabel(actions.primary ?? 'retry')}</Button>}
+          : <Button className="h-12 w-full rounded-lg" disabled={journey.busy} loading={journey.busy} loadingLabel="Procesando…" onClick={() => actions.primary && run(actions.primary)}>{actionLabel(actions.primary ?? 'retry')}</Button>}
       </div>
     </footer>}
     <ClubBottomNav onDashboard={() => navigate('/app')} onClub={() => navigate('/club/settings')} busy={journey.busy} />

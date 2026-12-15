@@ -517,7 +517,7 @@ export function JourneyDialog({
       <p className="text-xs leading-4 text-[#605e64]">Elegir un plan no lo activa. {dialog.medium === 'TRANSFER' ? 'Lo activamos cuando confirmemos la transferencia.' : 'El importe del cobro lo confirma el servidor al continuar.'}</p>
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.selected || !dialog.medium || busy} loading={busy && Boolean(dialog.selected)} loadingLabel={dialog.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'} loadingMobileOnly={false} onClick={continuePlans}>{dialog.medium === 'TRANSFER' ? 'Ver datos para transferir' : 'Continuar al pago'}</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={!dialog.selected || !dialog.medium || busy} loading={busy && Boolean(dialog.selected)} loadingLabel={dialog.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'} onClick={continuePlans}>{dialog.medium === 'TRANSFER' ? 'Ver datos para transferir' : 'Continuar al pago'}</Button>
       </Actions>
     </Panel>}
     {dialog.type === 'adjust-medium' && <MediumPanel planCode="ELITE" medium={dialog.medium} busy={busy} error={dialog.error}
@@ -536,14 +536,14 @@ export function JourneyDialog({
       {dialog.error && <p role="alert" className="text-sm text-[#aa3030]">{dialog.error}</p>}
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Iniciando ajuste…" loadingMobileOnly={false} onClick={() => void confirmQuote(dialog.quote)}>Confirmar ajuste</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Iniciando ajuste…" onClick={() => void confirmQuote(dialog.quote)}>Confirmar ajuste</Button>
       </Actions>
     </Panel>}
     {dialog.type === 'review' && <Panel title="Condiciones nuevas" close={close} busy={busy}>
       <TermsList shown={termsSnapshot(dialog.terms)} intro="La cotización vinculada a este cobro no coincide con lo que habías visto. Confirmá estas condiciones para abrir el pago. No vamos a pedir otro cobro." />
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Volver</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Releyendo el cobro…" loadingMobileOnly={false} onClick={() => void acceptReviewedTerms(dialog.link, dialog.terms)}>Abrir el pago</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Releyendo el cobro…" onClick={() => void acceptReviewedTerms(dialog.link, dialog.terms)}>Abrir el pago</Button>
       </Actions>
     </Panel>}
     {dialog.type === 'confirm-checkout' && <Panel title="Condiciones del cobro" close={close} busy={busy}>
@@ -570,7 +570,7 @@ export function JourneyDialog({
       {dialog.error && <p role="alert" className="text-sm text-[#aa3030]">{dialog.error}</p>}
       <Actions>
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={close}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Reanudando…" loadingMobileOnly={false} onClick={() => void confirmResume()}>Confirmar reanudación</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={busy} loading={busy} loadingLabel="Reanudando…" onClick={() => void confirmResume()}>Confirmar reanudación</Button>
       </Actions>
     </Panel>}
     {dialog.type === 'requote' && <Panel title="Cotización vencida" close={close} busy={busy}>

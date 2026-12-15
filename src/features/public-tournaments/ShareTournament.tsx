@@ -20,7 +20,7 @@ export function ShareTournament({ id, title }: { id: string; title: string }) {
     }
   }
 
-  return <div className="grid gap-2 md:hidden">
+  return <div className="grid gap-2">
     <Button type="button" variant="ghost" onClick={() => void share()}>Compartir</Button>
     {feedback && <p role="status" className="text-center text-sm">{feedback}</p>}
     {showLink && <input aria-label="Enlace público del torneo" className="rounded-lg border p-2 text-sm" value={url} readOnly onFocus={event => event.target.select()} />}

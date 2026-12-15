@@ -31,7 +31,8 @@
     "test:plan": "node scripts/test-plan.cjs",
     "test:pricing": "node scripts/test-pricing.cjs",
     "test:club-onboarding": "node scripts/test-club-onboarding.cjs",
-    "test:transfer": "node scripts/test-transfer.cjs"
+    "test:transfer": "node scripts/test-transfer.cjs",
+    "test:share-tournament-desktop": "node --test tests/share-tournament-desktop.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

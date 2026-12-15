@@ -57,7 +57,7 @@ function Editor({ clubId, userId }: { clubId: string; userId: string }) {
     </main>
     {!!values && !query.isError && <footer className="px-4 pb-6 pt-4">
       <Button type="submit" className={`mx-auto flex h-12 w-full max-w-xl rounded-[8px] ${busy ? '' : 'disabled:bg-[#eef0c1] disabled:text-[#605e64] disabled:opacity-100'}`}
-        disabled={!canSave} loading={busy} loadingLabel="Guardando…" loadingMobileOnly={false}>
+        disabled={!canSave} loading={busy} loadingLabel="Guardando…">
         {busy ? 'Guardando…' : mutation.isError ? 'Reintentar' : 'Guardar cambios'}
       </Button>
     </footer>}

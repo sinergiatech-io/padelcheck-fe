@@ -37,19 +37,18 @@ export interface ButtonProps
   asChild?: boolean
   loading?: boolean
   loadingLabel?: string
-  loadingMobileOnly?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, loading = false,
-    loadingLabel = 'Procesando…', loadingMobileOnly = true, disabled, children, ...props }, ref) => {
+    loadingLabel = 'Procesando…', disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button'
     return (
       <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}
         disabled={disabled || loading} aria-busy={loading || props['aria-busy']}
         aria-label={loading ? loadingLabel : props['aria-label']}>
         {asChild || !loading ? children : (
-          <ButtonLoadingContent loading={loading} mobileOnly={loadingMobileOnly}>{children}</ButtonLoadingContent>
+          <ButtonLoadingContent loading={loading}>{children}</ButtonLoadingContent>
         )}
       </Comp>
     )

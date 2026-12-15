@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { useAuth } from '@/context/AuthContext'
-import { EFFECTIVE_HELP, TYPE_HELP, example, optionLabel } from './category-policy'
+import { HIGHER_CATEGORY_OPTIONS, example, optionLabel } from './category-policy'
 import { useCategoryPolicy } from './use-category-policy'
 import { ClubBottomNav } from './ClubBottomNav'
 import chevron from '@/assets/category-policy/chevron.svg'
@@ -62,18 +62,12 @@ export function CategoryPolicyPage() {
               <div className="flex flex-col gap-2">
               <label htmlFor="higher-categories" className="text-sm font-medium leading-5">Categorías superiores permitidas</label>
               <Select value={String(policy.draft)} onValueChange={v => policy.select(Number(v))} disabled={policy.saving}>
-                <SelectTrigger id="higher-categories" indicator={<img src={chevron} alt="" width={24} height={24} />} aria-describedby="category-example effective-category" className="h-14 rounded-lg border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none"><SelectValue /></SelectTrigger>
-                <SelectContent align="end" alignOffset={-16} style={{ width: 'calc(var(--radix-select-trigger-width) + 32px)' }} className="bg-[#fefefe]">{Array.from({ length: 8 }, (_, count) => <SelectItem key={count} value={String(count)} className="min-h-11 border-b border-divider font-medium last:border-0 data-[state=checked]:bg-primary-100">{optionLabel(count)}</SelectItem>)}</SelectContent>
+                <SelectTrigger id="higher-categories" indicator={<img src={chevron} alt="" width={24} height={24} />} aria-describedby="category-example" className="h-14 rounded-lg border-[#929195] bg-[#fefefe] px-4 text-sm font-medium shadow-none"><SelectValue /></SelectTrigger>
+                <SelectContent align="end" alignOffset={-16} style={{ width: 'calc(var(--radix-select-trigger-width) + 32px)' }} className="bg-[#fefefe]">{HIGHER_CATEGORY_OPTIONS.map(count => <SelectItem key={count} value={String(count)} className="min-h-11 border-b border-divider font-medium last:border-0 data-[state=checked]:bg-primary-100">{optionLabel(count)}</SelectItem>)}</SelectContent>
               </Select>
               </div>
               <p id="category-example" aria-live="polite" className="text-sm font-medium leading-5">{example(policy.categories, policy.draft)}</p>
-              <p id="effective-category" className="text-xs leading-4">{EFFECTIVE_HELP}</p>
             </section>
-            <section className="text-sm leading-5">
-              <h2 className="font-semibold">Catálogo global · Solo lectura</h2>
-              <p className="mt-2 font-medium">{policy.categories.map(c => c.name).join(' · ')}</p>
-            </section>
-            <p className="text-sm font-medium leading-5">{TYPE_HELP}</p>
           </>}
         </div>
       </main>

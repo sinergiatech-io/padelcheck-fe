@@ -15,6 +15,12 @@ const LINKS = [
   { to: ROUTES.login, label: 'Iniciar sesión' },
 ] as const
 
+/** Legal links shown by the desktop public footer; the mobile pricing footer must offer them too. */
+const LEGAL_LINKS = [
+  { to: '/condiciones-del-servicio', label: 'Condiciones del Servicio' },
+  { to: '/privacidad', label: 'Política de Privacidad' },
+] as const
+
 
 function Logo({ size = 56 }: { size?: number }) {
   return <img src={logo} alt="" width={size} height={size} className="block object-contain" style={{ width: size, height: size }} />
@@ -126,6 +132,14 @@ export function PricingFooter() {
       <nav aria-label="Enlaces del pie" className="mt-8">
         <ul className="flex flex-col gap-1">
           {LINKS.map(({ to, label }) => (
+            <li key={to}>
+              <Link to={to} className={`flex min-h-9 items-center justify-between text-sm font-medium leading-5 text-[#FAFAEB] ${focusRing}`}>
+                {label}
+                <span aria-hidden="true" className="h-0.5 w-4 rounded-full bg-[#C9CF38]" />
+              </Link>
+            </li>
+          ))}
+          {LEGAL_LINKS.map(({ to, label }) => (
             <li key={to}>
               <Link to={to} className={`flex min-h-9 items-center justify-between text-sm font-medium leading-5 text-[#FAFAEB] ${focusRing}`}>
                 {label}

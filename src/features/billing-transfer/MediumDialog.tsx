@@ -45,7 +45,7 @@ export function MediumPanel({ planCode, medium, busy, error, note, confirmLabel,
       <p className="text-xs leading-4 text-[#605e64]">{note}</p>
       <div className="flex gap-3 border-t border-[#e7e7e8] pt-4">
         <Button variant="secondary" className="h-11 flex-1 rounded-lg border-0 bg-[#e7e7e8]" disabled={busy} onClick={onCancel}>Cancelar</Button>
-        <Button className="h-11 flex-1 rounded-lg" disabled={!medium || busy} loading={busy} loadingLabel={loadingLabel} loadingMobileOnly={false} onClick={onConfirm}>{confirmLabel}</Button>
+        <Button className="h-11 flex-1 rounded-lg" disabled={!medium || busy} loading={busy} loadingLabel={loadingLabel} onClick={onConfirm}>{confirmLabel}</Button>
       </div>
     </div>
   </>

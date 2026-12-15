@@ -26,13 +26,17 @@
     "test:player-desktop-layout": "node --test tests/player-desktop-layout.test.cjs",
     "test:dark-header-unification": "node --test tests/dark-header-unification.test.cjs",
     "test:event-hub-parity": "node --test tests/event-hub-parity.test.cjs",
+    "test:button-loading-parity": "node --test tests/button-loading-parity.test.cjs",
+    "test:public-faq-link-pricing-legal": "node --test tests/public-faq-link-pricing-legal.test.cjs",
+    "test:login-guest-desktop": "node --test tests/login-guest-desktop.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",
     "test:location": "node scripts/test-registration-location.cjs",
     "test:plan": "node scripts/test-plan.cjs",
     "test:pricing": "node scripts/test-pricing.cjs",
     "test:club-onboarding": "node scripts/test-club-onboarding.cjs",
-    "test:transfer": "node scripts/test-transfer.cjs"
+    "test:transfer": "node scripts/test-transfer.cjs",
+    "test:share-tournament-desktop": "node --test tests/share-tournament-desktop.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

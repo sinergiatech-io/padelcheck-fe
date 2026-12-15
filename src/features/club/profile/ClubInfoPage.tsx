@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -27,7 +27,7 @@ function Notice({ title, detail, error = false }: { title: string; detail?: stri
   )
 }
 
-function ImageMenu({ open, onClose, onAdd, onChange, onAdjust, onRemove, hasImage }: {
+function ImageMenu({ open, onClose, onAdd, onChange, onAdjust, onRemove, hasImage, align }: {
   open: boolean
   onClose: () => void
   onAdd: () => void
@@ -35,10 +35,16 @@ function ImageMenu({ open, onClose, onAdd, onChange, onAdjust, onRemove, hasImag
   onAdjust: () => void
   onRemove: () => void
   hasImage: boolean
+  align: 'left' | 'right'
 }) {
+  const menu = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (open) menu.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [open])
+
   if (!open) return null
   return (
-    <div className="absolute right-0 z-30 mt-2 w-48 rounded-lg border border-[#e7e7e8] bg-white p-1 shadow-lg" role="menu">
+    <div ref={menu} className={`absolute top-full z-30 mt-2 scroll-mb-2 w-48 rounded-lg border border-[#e7e7e8] bg-white p-1 shadow-lg ${align === 'left' ? 'left-0' : 'right-0'}`}>
       {!hasImage ? (
         <button type="button" className="block w-full rounded-md px-3 py-2 text-left text-sm" onClick={() => { onAdd(); onClose() }}>Agregar</button>
       ) : (
@@ -97,12 +103,13 @@ function FramingEditor({ title, src, initial, aspect, onCancel, onApply }: {
   )
 }
 
-function EditFab({ label, className, onClick, disabled }: { label: string; className?: string; onClick: () => void; disabled?: boolean }) {
+function EditFab({ label, className, onClick, disabled, expanded }: { label: string; className?: string; onClick: () => void; disabled?: boolean; expanded: boolean }) {
   // KAN-106 / Figma: 44×44 touch target, white 32 disk, dark pencil (no invert on black).
   return (
     <button
       type="button"
       aria-label={label}
+      aria-expanded={expanded}
       disabled={disabled}
       onClick={onClick}
       className={`flex h-11 w-11 items-center justify-center bg-transparent ${className ?? ''}`}
@@ -200,34 +207,39 @@ export function ClubInfoPage() {
               )}
 
               <section className="overflow-visible rounded-xl bg-white shadow-sm">
-                {/* Cover full-bleed inside card (no inner horizontal pad); 370×184 when present, h-96 when absent. */}
+                {/* Cover full-bleed inside card (no inner horizontal pad); 370×184 when present, 96px high when absent. */}
                 <div
-                  className={`relative w-full overflow-hidden rounded-t-xl bg-[#e7e7e8] ${
+                  className={`relative w-full ${
                     draft.coverPhotoUrl && !draft.clearCover ? 'aspect-[370/184]' : 'h-24'
                   }`}
                 >
-                  {draft.coverPhotoUrl && !draft.clearCover ? (
-                    <img src={draft.coverPhotoUrl} alt="" className="h-full w-full" style={framedMediaStyle(draft.coverFraming, 'cover')} />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => coverInput.current?.click()}
-                        className="rounded-lg bg-[#f7f7f7] px-3 py-2 text-sm font-medium text-[#413f46]"
-                      >
-                        Agregar portada
-                      </button>
-                    </div>
-                  )}
-                  <div className="absolute bottom-2 right-2 z-20">
+                  {/* Crop the image, not the menu that opens outside the banner. */}
+                  <div className="absolute inset-0 overflow-hidden rounded-t-xl bg-[#e7e7e8]">
+                    {draft.coverPhotoUrl && !draft.clearCover ? (
+                      <img src={draft.coverPhotoUrl} alt="" className="h-full w-full" style={framedMediaStyle(draft.coverFraming, 'cover')} />
+                    ) : (
+                      <div className="flex h-full items-center justify-center">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => coverInput.current?.click()}
+                          className="rounded-lg bg-[#f7f7f7] px-3 py-2 text-sm font-medium text-[#413f46]"
+                        >
+                          Agregar portada
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="absolute bottom-2 right-2 z-30">
                     <EditFab
                       label="Editar portada"
+                      expanded={coverMenu}
                       disabled={busy}
                       onClick={() => { setCoverMenu(v => !v); setLogoMenu(false) }}
                     />
                     <ImageMenu
                       open={coverMenu}
+                      align="right"
                       onClose={() => setCoverMenu(false)}
                       hasImage={Boolean(draft.coverPhotoUrl && !draft.clearCover)}
                       onAdd={() => coverInput.current?.click()}
@@ -240,7 +252,7 @@ export function ClubInfoPage() {
                     />
                   </div>
                   {profile.uploading === 'cover' && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 text-sm text-white">Subiendo portada…</div>
+                    <div className="absolute inset-0 z-10 flex items-center justify-center rounded-t-xl bg-black/40 text-sm text-white">Subiendo portada…</div>
                   )}
                 </div>
 
@@ -264,11 +276,13 @@ export function ClubInfoPage() {
                     <div className="absolute -bottom-1 -right-1 z-20">
                       <EditFab
                         label="Editar logo"
+                        expanded={logoMenu}
                         disabled={busy}
                         onClick={() => { setLogoMenu(v => !v); setCoverMenu(false) }}
                       />
                       <ImageMenu
                         open={logoMenu}
+                        align="left"
                         onClose={() => setLogoMenu(false)}
                         hasImage={Boolean(draft.logoUrl && !draft.clearLogo)}
                         onAdd={() => logoInput.current?.click()}

@@ -25,6 +25,7 @@
     "test:player-profile-stats-card": "node --test tests/player-profile-stats-card.test.cjs",
     "test:player-desktop-layout": "node --test tests/player-desktop-layout.test.cjs",
     "test:dark-header-unification": "node --test tests/dark-header-unification.test.cjs",
+    "test:event-hub-parity": "node --test tests/event-hub-parity.test.cjs",
     "smoke:http": "node scripts/test-http.cjs --smoke",
     "test:recovery": "node scripts/test-recovery.cjs",
     "test:location": "node scripts/test-registration-location.cjs",

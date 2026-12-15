@@ -86,7 +86,9 @@ test('every card keeps its franja height and uses the flyer cover', () => {
   assert.match(sharedCard, /<EventFlyerCover flyerUrl=\{event\.flyerUrl\} title=\{event\.title\} className="h-\[111px\] rounded-t-2xl"/)
   assert.match(sharedCard, /gradientStyle=\{\{ backgroundImage: EVENT_HERO_GRADIENT_CSS \}\}/)
   assert.match(clubPage, /<EventFlyerCover flyerUrl=\{event\.flyerUrl\} title=\{event\.name\} className="h-\[110px\]"/)
-  assert.match(clubPage, /<EventFlyerCover flyerUrl=\{event\.flyerUrl\} title=\{event\.name\} className="h-\[100px\] rounded-2xl"/)
+  // The hub renders the shared tournament card at every width (no separate desktop franja).
+  assert.match(clubPage, /<TournamentCard detail clubHub/)
+  assert.doesNotMatch(clubPage, /h-\[100px\] rounded-2xl/)
   assert.doesNotMatch(clubPage, /flex h-\[110px\]|flex h-\[100px\]/)
 })
 

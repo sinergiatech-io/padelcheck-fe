@@ -1,6 +1,4 @@
 import { useId, useRef } from 'react'
-import spinner from '@/assets/club-events/generation-spinner.svg'
-import spinnerArc from '@/assets/club-events/generation-spinner-arc.svg'
 import { Button } from '@/components/ui/button'
 import type { Division } from './division-model'
 import type { ClubEventDetail } from './event-model'
@@ -30,13 +28,13 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
     }}>
       <div className="h-1 w-10 rounded-full bg-[#dedede] sm:hidden" aria-hidden="true" />
       <header>
-        <h2 id={title} className="text-xl font-bold leading-7"><span className="md:hidden">Generar zonas y cruces</span><span className="hidden md:inline">Generar torneo</span></h2>
+        <h2 id={title} className="text-xl font-bold leading-7">Generar zonas y cruces</h2>
         {errorMessage ? <p role="alert" className="mt-1 text-sm font-medium text-[#a61414]">{errorMessage}</p>
-          : <p className="mt-1 text-sm font-medium text-[#605e64]"><span className="md:hidden">Se crearán las zonas y los cruces de cada categoría.</span><span className="hidden md:inline">Se crearán zonas, partidos y cuadro eliminatorio.</span></p>}
+          : <p className="mt-1 text-sm font-medium text-[#605e64]">Se crearán las zonas y los cruces de cada categoría.</p>}
       </header>
       <div className="rounded-lg bg-[#f2f2f2] px-3 pb-3 pt-2">
         <p className="text-xs text-[#605e64]">Resumen</p>
-        <p className="mt-0.5 text-sm font-medium"><span className="md:hidden">{categoryTotal}</span><span className="hidden md:inline">{summary.total}</span></p>
+        <p className="mt-0.5 text-sm font-medium">{categoryTotal}</p>
         <p className="text-xs text-[#605e64]">{summary.breakdown}</p>
       </div>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-2">
@@ -47,7 +45,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
           className="flex min-h-24 cursor-pointer items-center gap-3 rounded-xl border border-[#929195] px-[15px] py-3 has-[:checked]:border-[#838815] has-[:checked]:bg-[#f8f8e9] has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-[#838815]">
           <span className="flex-1">
             <span className="block text-base font-semibold leading-6">{option.title}</span>
-            <span className="mt-0.5 block text-sm font-medium leading-5 text-[#605e64]"><span className="md:hidden">{option.hint.replace('zonas y cuadro', 'zonas y cruces')}</span><span className="hidden md:inline">{option.hint}</span></span>
+            <span className="mt-0.5 block text-sm font-medium leading-5 text-[#605e64]">{option.hint.replace('zonas y cuadro', 'zonas y cruces')}</span>
           </span>
           <input type="radio" name="schedulingMode" value={option.mode} className="size-5 shrink-0 accent-[#838815]"
             checked={mode === option.mode} onChange={() => select(option.mode)} />
@@ -58,10 +56,7 @@ export function TournamentGenerationDialog({ clubId, event, divisions, close }: 
           disabled={busy} onClick={close}>Cancelar</Button>
         <Button type="submit" loading={busy} loadingLabel="Generando zonas y cruces" disabled={blocked}
           className={'h-11 rounded-lg bg-[#c9cf38] disabled:opacity-100 ' + (!busy ? 'disabled:bg-[#e3e3e5] disabled:text-[#605e64]' : '')}>
-          {busy ? <><span className="relative hidden size-4 md:block" aria-hidden="true">
-            <img src={spinner} alt="" className="absolute inset-0" />
-            <img src={spinnerArc} alt="" className="absolute inset-0 motion-safe:animate-spin" />
-          </span><span role="status" className="hidden md:inline">Generando…</span></> : 'Generar'}
+          {!busy && 'Generar'}
         </Button>
       </div>
     </form>

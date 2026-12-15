@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
+import { ROUTES } from '@/lib/constants'
 
 export function OwnerShell({ title, children }: { title: string; children: ReactNode }) {
+  const { logout } = useAuth()
+  const navigate = useNavigate()
   return (
     <div className="min-h-screen bg-[#f6f6f4] text-dark-900">
       <header className="border-b border-divider bg-surface">
@@ -16,6 +20,7 @@ export function OwnerShell({ title, children }: { title: string; children: React
             <Link to="/owner/notices" className="underline-offset-4 hover:underline">Avisos</Link>
             <Link to="/owner/payments" className="underline-offset-4 hover:underline">Cobro</Link>
             <Link to="/owner/catalog" className="underline-offset-4 hover:underline">Catálogo</Link>
+            <button type="button" className="text-[#d93d3d] underline-offset-4 hover:underline" onClick={() => { if (logout()) navigate(ROUTES.login, { replace: true }) }}>Cerrar sesión</button>
           </nav>
         </div>
       </header>

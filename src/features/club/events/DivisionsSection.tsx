@@ -22,11 +22,11 @@ import {
   remainingQuota, savedCatalog, selectionSize, selectionSummary, toSelection, toWrites, validCriterion, validMaxPairs,
   validSelection, type Division, type Selection,
 } from './division-model'
-import { Banner, CardAction, CardActions, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
+import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
 import { statusLabels, type ClubEventDetail } from './event-model'
 import { categoryCount } from './hub-model'
 import { categoryFixtureHint, categoryHint, categoryOccupancy } from './event-hub-actions'
-import { minimumConfirmedPairs, pairsLabel } from './tournament-generation'
+import { minimumConfirmedPairs } from './tournament-generation'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey, limitKey, useCatalog, useDivisionLimit, useDivisions } from './use-divisions'
 import { useModalDialog } from '@/lib/modal-dialog'
@@ -76,11 +76,11 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
     {saved && !cancelled && <Banner tone="success" title="Cambios guardados">La categoría se actualizó.</Banner>}
     {cancelled && <Banner tone="success" title="Categoría cancelada">Podés consultarla en el historial del evento.</Banner>}
     <div className="flex items-center justify-between gap-2">
-      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold leading-6 md:leading-7">Categorías</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold leading-6">Categorías</h2>
       {divisions.isSuccess && active.length > 0
-        && <span className={'text-xs text-[#605e64] ' + (['INSCRIPTION_CLOSED', 'IN_PROGRESS'].includes(event.status) ? 'md:hidden' : '')}>{categoryCount(active.length)}</span>}
+        && <span className="text-xs text-[#605e64]">{categoryCount(active.length)}</span>}
     </div>
-    {divisions.isSuccess && active.length > 0 && <p className="text-xs leading-4 text-[#605e64] md:hidden">{categoryHint[event.status]}</p>}
+    {divisions.isSuccess && active.length > 0 && <p className="text-xs leading-4 text-[#605e64]">{categoryHint[event.status]}</p>}
     {divisions.isPending && <Banner tone="loading" title="Cargando categorías">Estamos consultando la configuración del evento.</Banner>}
     {divisions.isError && <>
       <Banner tone="error" title="No pudimos cargar las categorías">Volvé a intentar para consultar y gestionar las categorías.</Banner>
@@ -110,45 +110,10 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
           <Ban size={16} aria-hidden="true" /> Cancelar categoría
         </button>}
       </div>
-      const actions = <CardActions>
-          {editable ? <>
-            <CardAction label="Editar" aria={'Editar ' + title} onClick={editCategory} />
-            <CardAction label="Cancelar categoría" disabled={mustKeepDivision} aria={'Cancelar categoría ' + title} onClick={() => cancelCategory()} />
-            {mustKeepDivision && <p className="text-xs text-[#605e64]">Volvé a borrador para cancelar la última categoría.</p>}
-          </> : <CardAction label="Consultar" aria={'Consultar ' + title} onClick={() => navigate(base + '/' + division.id)} />}
-        </CardActions>
-      let desktop
-      if (fixture || event.status === 'INSCRIPTION_CLOSED') {
-        const target = base + '/' + division.id + (fixture ? '/matches' : '')
-        const pending = !inactive && division.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
-          && (division.unscheduledMatchCount ?? 0) > 0
-        desktop = <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
-          <button type="button" onClick={() => navigate(target)} className="flex w-full items-center justify-between gap-3 p-[15px] text-left">
-            <span className="flex min-w-0 flex-col gap-2">
-              <span className="text-base font-semibold">{title}</span>
-              <span className="flex items-center gap-2 text-sm font-medium text-[#605e64]">
-                <img src={pairIcon} alt="" />
-                <span>{pairsLabel(division, !fixture)}
-                  {fixture && <span className={pending ? 'sr-only' : 'font-semibold text-[#646719]'}> · Ver fixture</span>}
-                </span>
-              </span>
-            </span>
-            <img src={fixtureArrow} alt="" />
-          </button>
-          {pending && <div className="px-[15px] pb-[15px]">
-            <Button size="lg" className="w-full rounded-lg bg-[#c9cf38]" onClick={() => navigate(target + '/unscheduled')}>Asignar horarios</Button>
-          </div>}
-          {closedActions}
-        </article>
-      } else desktop = <div className="flex flex-col gap-2">
-        <DivisionCard title={title} maxPairs={division.maxPairs} type={criterionLabel(division)} substitutes={division.substitutesAllowed} />
-        {actions}
-      </div>
       const mobileTarget = base + '/' + division.id + (fixture ? '/matches' : '')
       const unscheduled = event.status === 'IN_PROGRESS' && event.schedulingMode === 'MANUAL'
         ? division.unscheduledMatchCount ?? 0 : 0
-      return <div key={division.id}>
-        <article className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe] md:hidden">
+      return <article key={division.id} className="rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
           <Link to={mobileTarget} className="flex items-center justify-between gap-3 p-[15px]">
             <span className="flex min-w-0 flex-col gap-2">
               <span className="break-words text-base font-semibold">{title}</span>
@@ -175,9 +140,7 @@ export function DivisionsSection({ clubId, event, inactive }: { clubId: string; 
             </div>
             {mustKeepDivision && <p className="pt-1 text-xs text-[#605e64]">Volvé a borrador para cancelar la última categoría.</p>}
           </div>}
-        </article>
-        <div className="hidden md:block">{desktop}</div>
-      </div>
+      </article>
     })}
     {history.length > 0 && <div className="flex flex-col gap-3">
       <h3 className="text-sm font-semibold text-[#605e64]">Canceladas</h3>

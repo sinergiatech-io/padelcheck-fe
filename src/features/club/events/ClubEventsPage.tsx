@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -46,7 +46,7 @@ import { TournamentGenerationDialog } from './TournamentGenerationDialog'
 import { divisionsKey, useDivisions } from './use-divisions'
 import { MobileEventActions } from './MobileEventActions'
 import { actionsByStatus } from './event-hub-actions'
-import { Banner } from './division-ui'
+import { Banner, TournamentLimitBanner } from './division-ui'
 import { useModalDialog } from '@/lib/modal-dialog'
 
 const ROOT = '/club/events'
@@ -61,16 +61,43 @@ export function ClubEventsPage() {
     return <Shell title="Eventos"><Notice error>No tenés permiso para gestionar los eventos de este club.</Notice></Shell>
   }
   const inactive = context.clubStatus === 'INACTIVE'
-  if (eventId === 'new') return inactive ? <Navigate to={ROOT} replace /> : <Wizard key={clubId} clubId={clubId} />
+  if (eventId === 'new') return inactive ? <Navigate to={ROOT} replace /> : <NewEvent key={clubId} clubId={clubId} admin={context.role === 'CLUB_ADMIN'} />
   if (eventId) return <EventScreen key={clubId + ':' + eventId} clubId={clubId} eventId={eventId} rest={rest ?? ''} inactive={inactive} />
-  return <EventList key={clubId} clubId={clubId} inactive={inactive} />
+  return <EventList key={clubId} clubId={clubId} inactive={inactive} admin={context.role === 'CLUB_ADMIN'} />
 }
 
-function EventList({ clubId, inactive }: { clubId: string; inactive: boolean }) {
+// Check once on entry. A background refresh must never discard a partially filled form.
+function NewEvent({ clubId, admin }: { clubId: string; admin: boolean }) {
+  const navigate = useNavigate()
+  const [allowed, setAllowed] = useState<boolean | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    void clubEvents.creationAllowed(clubId, signal).catch(() => true).then(value => {
+      if (!signal.aborted) setAllowed(value !== false)
+    })
+    return () => controller.abort()
+  }, [clubId])
+  if (allowed) return <Wizard clubId={clubId} />
+  return <Shell title="Crear evento" back={() => navigate(ROOT, { replace: true })}>
+    {allowed === null ? <Banner tone="loading" title="Consultando cupo de torneos" /> : <TournamentLimitBanner admin={admin} />}
+  </Shell>
+}
+
+function EventList({ clubId, inactive, admin }: { clubId: string; inactive: boolean; admin: boolean }) {
+  const capacity = useQuery({
+    queryKey: ['event-creation-allowed', clubId],
+    queryFn: ({ signal }) => clubEvents.creationAllowed(clubId, signal),
+    enabled: !inactive,
+    retry: false,
+    refetchOnMount: 'always',
+  })
   const events = useEventList(clubId)
   const search = useEventSearch(events.data ?? [])
   const navigate = useNavigate()
-  return <Shell title="Eventos" footer={!inactive && <Button className={primary} onClick={() => navigate(ROOT + '/new')}>Crear evento</Button>}>
+  return <Shell title="Eventos" footer={!inactive && (capacity.isSuccess && capacity.data === false
+    ? <TournamentLimitBanner admin={admin} />
+    : <Button className={primary} onClick={() => navigate(ROOT + '/new')}>Crear evento</Button>)}>
     {inactive && <Notice>El club está inactivo. Podés consultar sus eventos.</Notice>}
     <label className="relative block">
       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"><SearchFieldIcon size={24} color="#605E64" /></span>

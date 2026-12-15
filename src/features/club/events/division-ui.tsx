@@ -38,10 +38,27 @@ export function Banner({ tone, title, children, icon }: { tone: Tone; title: str
 
 /** KAN-149 Banner Blocked plus the role action: CLUB_ADMIN «Ver plan», CLUB_STAFF explanation only. */
 export function LimitBanner({ reason, admin }: { reason: { title: string; detail: string }; admin: boolean }) {
-  return <div className="flex flex-col gap-2">
-    <Banner tone="blocked" title={reason.title}>{reason.detail}{!admin && ' El administrador del club gestiona el cambio de plan.'}</Banner>
-    {admin && <Link to="/club/plan" className="flex h-12 items-center justify-center text-sm font-semibold text-[#120f18]">Ver plan</Link>}
+  return <div className="flex flex-col gap-3 rounded-2xl border border-[#e7e7e8] bg-[#fefefe] p-4">
+    <div role="status" className="flex items-start gap-3">
+      <img src={blockedIcon} alt="" width={20} height={20} className="shrink-0" />
+      <div className="flex min-w-0 flex-col gap-1">
+        <strong className="text-sm font-semibold leading-5 text-[#120f18]">{reason.title}</strong>
+        <p className="text-xs leading-4 text-[#605e64]">
+          {reason.detail}{!admin && ' El administrador del club gestiona el cambio de plan.'}
+        </p>
+      </div>
+    </div>
+    {admin && <Button asChild className="h-11 w-full rounded-lg font-semibold">
+      <Link to="/club/plan">Ver plan</Link>
+    </Button>}
   </div>
+}
+
+export function TournamentLimitBanner({ admin }: { admin: boolean }) {
+  return <LimitBanner admin={admin} reason={{
+    title: 'Límite de torneos activos alcanzado',
+    detail: 'Los borradores también cuentan. Para crear otro evento, el club necesita liberar un cupo o ampliar el plan.',
+  }} />
 }
 
 function Segmented<T extends string>({ legend, name, value, options, onChange, disabled }: {

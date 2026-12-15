@@ -1,46 +1,13 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { EventDateField } from './EventDateField'
 import modalClose from '@/assets/club-events/modal-close.svg'
-import { primary, secondary } from './EventShell'
 import { Banner } from './division-ui'
 import type { ClubEventDetail } from './event-model'
-import { canEditEvent } from './event-model'
-import { registrationDeadline, registrationLocal, type useRegistrationActions, useRegistrationWindow } from './registration-window'
+import { registrationDeadline, type useRegistrationActions, useRegistrationWindow } from './registration-window'
 import { useModalDialog } from '@/lib/modal-dialog'
-
-export function EventRegistrationControls({ actions, event, blocked }: {
-  actions: ReturnType<typeof useRegistrationActions>; event: ClubEventDetail; blocked: boolean
-}) {
-  const [dialog, setDialog] = useState<'window' | 'close' | null>(null)
-  const open = event.status === 'INSCRIPTION_OPEN'
-  const disabled = blocked || actions.busy
-  const deadline = registrationLocal(event.registrationCloseAt).replace('T', ' ')
-  function show(next: typeof dialog) {
-    actions.clearError()
-    setDialog(next)
-  }
-
-  return <>
-    {(open || canEditEvent(event.status)) && <section aria-label="Ventana de inscripción" className="flex flex-col gap-2">
-      {open ? <Button asChild className={primary}><a href="#event-categories">Gestionar inscripciones</a></Button> :
-        <Button variant={event.status === 'DRAFT' ? 'secondary' : 'primary'}
-          className={event.status === 'DRAFT' ? secondary : primary} loading={actions.busy && !dialog}
-          loadingLabel="Abriendo inscripción" disabled={disabled || event.divisionCount === 0} onClick={() => void actions.apply('open')}>Abrir inscripción</Button>}
-      {!open && event.divisionCount === 0 && <p className="text-xs text-[#605e64]">Agregá al menos una categoría para abrir.</p>}
-      {open && <Button variant="secondary" className={secondary} disabled={disabled} onClick={() => show('close')}>Cerrar inscripción</Button>}
-      <Button variant="secondary" className={secondary} disabled={disabled} onClick={() => show('window')}>
-        {event.registrationOpenAt ? 'Editar ventana' : 'Configurar ventana'}
-      </Button>
-      {open && event.registrationCloseMode === 'AUTOMATIC' && deadline &&
-        <p className="text-xs text-[#605e64]">Cierre automático el {deadline} (hora argentina).</p>}
-    </section>}
-    {!dialog && actions.error && <Banner tone="error" title={actions.error} />}
-    {dialog && <RegistrationDialog event={event} kind={dialog} actions={actions} close={() => show(null)} />}
-  </>
-}
 
 export function RegistrationDialog({ event, kind, actions, close }: {
   event: ClubEventDetail; kind: 'window' | 'close' | 'unpublish'; actions: ReturnType<typeof useRegistrationActions>; close: () => void

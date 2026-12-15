@@ -44,7 +44,6 @@
 
 .public-site-nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .public-site-nav a,
-.public-site-nav-pending,
 .public-footer-legal a {
   position: relative;
   display: inline-flex;
@@ -56,8 +55,6 @@
   font-weight: 500;
   line-height: 20px;
 }
-
-.public-site-nav .public-site-nav-pending { display: none; }
 
 .public-site-header a:hover,
 .public-site-footer a:hover,
@@ -96,8 +93,6 @@
 @media (min-width: 1024px) {
   .public-site-container { --public-gutter: clamp(48px, calc(15.385vw - 109.54px), 112px); }
   .public-site-nav { flex-wrap: nowrap; gap: clamp(8px, calc(.96vw - 1.84px), 12px); }
-  .public-site-nav .public-faq-summary { display: none; }
-  .public-site-nav .public-site-nav-pending { display: inline-flex; }
   .public-footer-main {
     display: flex;
     align-items: center;

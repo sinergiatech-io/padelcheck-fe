@@ -227,12 +227,3 @@ export function DivisionCard({ title, maxPairs, type, substitutes, muted = false
     {footer}
   </article>
 }
-
-export function CardActions({ children }: { children: ReactNode }) {
-  return <div className="flex">{children}</div>
-}
-
-export function CardAction({ label, onClick, disabled, aria }: { label: string; onClick: () => void; disabled?: boolean; aria?: string }) {
-  return <button type="button" aria-label={aria} disabled={disabled} onClick={onClick}
-    className="flex h-12 flex-1 items-center justify-center text-sm font-semibold text-[#120f18] disabled:text-[#929195]">{label}</button>
-}

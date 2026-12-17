@@ -290,6 +290,17 @@ export function planLimitRemaining(error: unknown): number | null {
   return Number.isFinite(remaining) ? Math.max(0, remaining) : 0
 }
 
+export function isActiveTournamentLimit(error: unknown): boolean {
+  if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 403) return false
+  const body = 'details' in error ? error.details : undefined
+  if (!body || typeof body !== 'object') return false
+  if ('code' in body && body.code) return body.code === 'PLAN_ACTIVE_TOURNAMENT_LIMIT_EXCEEDED'
+  // Older API releases returned only the message.
+  return 'error' in body && body.error === 'Plan limit exceeded'
+    && 'message' in body && typeof body.message === 'string'
+    && body.message.startsWith('Maximum active tournaments reached')
+}
+
 export function errorCode(error: unknown) {
   return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : undefined
 }

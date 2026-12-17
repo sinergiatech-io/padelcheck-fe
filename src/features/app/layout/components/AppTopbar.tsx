@@ -1,9 +1,7 @@
-import { useAuth } from '@/context/AuthContext'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/lib/constants'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
-import { LogOut, User } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
+import { AccountMenu } from '@/features/auth/components/AccountMenu'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { useDiscoveredEvent } from '@/features/app/events/api/events.api'
@@ -16,10 +14,7 @@ export type AppTopbarProps = {
 }
 
 export function AppTopbar({ clubTitle }: AppTopbarProps) {
-  const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const isEventsRoute = location.pathname.startsWith('/app/events')
   const isMyTournamentsRoute = location.pathname.startsWith('/app/my-tournaments')
@@ -30,20 +25,6 @@ export function AppTopbar({ clubTitle }: AppTopbarProps) {
   const darkHeader = true
   const eventId = getEventIdFromAppPath(location.pathname)
   const realEvent = useDiscoveredEvent(eventId ?? undefined)
-
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
-
-  const handleLogout = () => {
-    logout()
-    navigate(ROUTES.home)
-    setOpen(false)
-  }
 
   const showEventContextHeader = Boolean(eventId)
   const showLocationHeader = isLocationPicker
@@ -98,42 +79,7 @@ export function AppTopbar({ clubTitle }: AppTopbarProps) {
         )}
       </div>
       {!showEventContextHeader && !showLocationHeader && (
-        <div className="relative shrink-0" ref={ref}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Mi cuenta"
-            aria-expanded={open}
-            className={cn('gap-2 px-2 font-normal text-dark-800', darkHeader && 'text-surface hover:bg-dark-800', clubHeader && 'h-11 min-w-11 px-1')}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <div className={cn('flex h-8 w-8 items-center justify-center rounded-full bg-divider', darkHeader && 'bg-dark-800', clubHeader && 'bg-primary-500 text-dark-900')}>
-              {clubHeader ? <span aria-hidden className="text-xs font-medium">{user?.firstName?.[0]}{user?.lastName?.[0]}</span>
-                : <User className={cn('h-4 w-4 text-dark-700', darkHeader && 'text-surface')} />}
-            </div>
-          </Button>
-          <div
-            className={cn(
-              'absolute right-0 top-full z-50 mt-1 w-48 rounded-md border border-divider bg-surface py-1 shadow-lg',
-              !open && 'hidden',
-            )}
-          >
-            <div className="border-b border-divider px-3 py-2 text-caption text-dark-700">{user?.email}</div>
-            <Button type="button" variant="ghost" className="h-auto w-full justify-start rounded-none px-3 py-2" onClick={() => { setOpen(false); navigate("/auth/continue?account=1", { state: { fromAccountMenu: true } }) }}>
-              Mi cuenta
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-auto w-full justify-start gap-2 rounded-none px-3 py-2 font-normal text-dark-800 hover:bg-background"
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4" />
-              Cerrar sesión
-            </Button>
-          </div>
-        </div>
+        <AccountMenu />
       )}
     </header>
   )

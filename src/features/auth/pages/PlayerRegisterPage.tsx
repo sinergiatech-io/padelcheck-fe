@@ -1,7 +1,7 @@
 import { rememberEnrollment, restoredEnrollment } from '../tournament-enrollment'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { GoogleEntry } from '@/features/auth/components/GoogleJourney'
+import { RegistrationMethod } from '@/features/auth/components/RegistrationMethod'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ButtonLoadingContent } from '@/components/ui/button-loading-content'
@@ -26,7 +26,8 @@ export function PlayerRegisterPage() {
   } : undefined)
   const registration = usePlayerRegistration('WEB', initialProof)
   const { draft, updateField, errors, categories, catalogState, retryCatalog, stage, proof, busy, busyAction, notice, resent, action } = registration
-  const geography = useRegistrationLocation(browserPosition, stage === 'form')
+  const [emailMethod, setEmailMethod] = useState(false)
+  const geography = useRegistrationLocation(browserPosition, stage === 'form' && emailMethod)
   const [showPassword, setShowPassword] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const returnUrl = params.get('returnUrl') ?? (initialProof ? restoredEnrollment('signup') : null)
@@ -59,9 +60,9 @@ export function PlayerRegisterPage() {
       </div>
     </div></Shell>
   }
+  if (!emailMethod) return <Shell choice><RegistrationMethod intent="PLAYER" returnPath={returnUrl} onEmail={() => setEmailMethod(true)} /></Shell>
   return <Shell><div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 pb-8 pt-6">
     {heading('Creá tu cuenta de jugador', 'Completá los datos del jugador y elegí su categoría. Si iniciás el alta como persona adulta responsable, usá el correo de la cuenta que se va a verificar.')}
-    <GoogleEntry intent="PLAYER" returnPath={returnUrl} disabled={busy} />
     <form noValidate className="flex flex-col gap-4" onSubmit={event => {
       event.preventDefault(); geography.model.validate(); void action('start', geography.model.request()).then(() => requestAnimationFrame(() => {
         const invalid = [...document.querySelectorAll<HTMLElement>('[aria-invalid="true"]')]

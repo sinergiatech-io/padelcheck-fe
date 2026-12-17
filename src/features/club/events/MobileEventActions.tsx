@@ -38,13 +38,7 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
   useEffect(() => {
     const element = sheet.current
     if (open) openModalDialog(element)
-    const desktop = window.matchMedia('(min-width: 768px)')
-    function onResize() {
-      if (desktop.matches) close()
-    }
-    desktop.addEventListener('change', onResize)
-    return () => desktop.removeEventListener('change', onResize)
-  }, [open, close])
+  }, [open])
 
   function show(kind: typeof dialog) {
     actions.clearError()
@@ -97,7 +91,7 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
     {open && <dialog ref={sheet} aria-labelledby="mobile-event-actions"
       onCancel={event => { event.preventDefault(); if (!actions.busy) close() }}
       onClick={event => { if (event.target === event.currentTarget && !actions.busy) close() }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none rounded-t-[20px] bg-[#fefefe] p-0 text-[#120f18] shadow-2xl backdrop:bg-[#120f18]/40 md:hidden">
+      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] mx-auto w-full max-w-xl rounded-t-[20px] bg-[#fefefe] p-0 text-[#120f18] shadow-2xl backdrop:bg-[#120f18]/40">
       <div className="px-5 pb-[max(28px,env(safe-area-inset-bottom))] pt-2">
         <div aria-hidden className="mx-auto mb-4 h-1 w-9 rounded bg-[#c4c3c7]" />
         <h2 id="mobile-event-actions" className="mb-2 text-lg font-semibold leading-7">Acciones del evento</h2>
@@ -127,8 +121,8 @@ export function MobileEventActions({ event, actions, categoryCount, inactive, op
       </div>
     </dialog>}
     {dialog && <RegistrationDialog event={event} kind={dialog} actions={actions} close={() => { actions.clearError(); setDialog(null) }} />}
-    {clipboard && <p role="status" className="text-sm md:hidden">{clipboard === 'copied' ? 'Enlace copiado' : 'No pudimos copiar el enlace. Volvé a intentar.'}</p>}
-    {clipboard === 'failed' && <input className="md:hidden" aria-label="Enlace público del torneo" readOnly
+    {clipboard && <p role="status" className="text-sm">{clipboard === 'copied' ? 'Enlace copiado' : 'No pudimos copiar el enlace. Volvé a intentar.'}</p>}
+    {clipboard === 'failed' && <input aria-label="Enlace público del torneo" readOnly
       value={tournamentUrl(event.id)} onFocus={event => event.target.select()} />}
   </>
 }

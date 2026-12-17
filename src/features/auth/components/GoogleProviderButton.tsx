@@ -50,10 +50,12 @@ function loadIdentity() {
 }
 
 export function GoogleProviderButton({
-  onCredential, disabled,
-}: { onCredential: (idToken: string) => void; disabled: boolean }) {
+  onCredential, disabled, onOpening, onFailure, focusOnReady = false,
+}: { onCredential: (idToken: string) => void; disabled: boolean; onOpening: () => void; onFailure: () => void; focusOnReady?: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const listener = useRef(onCredential)
+  const callbacks = useRef({ onOpening, onFailure })
+  callbacks.current = { onOpening, onFailure }
   const inactive = useRef(disabled)
   listener.current = onCredential
   inactive.current = disabled
@@ -84,8 +86,8 @@ export function GoogleProviderButton({
         ux_mode: 'popup',
         use_fedcm_for_button: true,
         callback: response => {
-          if (!current || received || inactive.current || !response.credential) return
-          if (response.state !== undefined && response.state !== state) return
+          if (!current || !clicked || received || inactive.current || !response.credential) return
+          if (response.state !== state) return
           received = true
           clicked = false
           window.clearTimeout(timer)
@@ -108,16 +110,30 @@ export function GoogleProviderButton({
             received = false
             clicked = true
             setWaiting(true)
+            callbacks.current.onOpening()
             timer = window.setTimeout(() => {
               if (!current) return
               clicked = false
               setWaiting(false)
               setFailed(true)
+              callbacks.current.onFailure()
             }, 90000)
           },
         })
       }
       render()
+      if (focusOnReady) {
+        const focusProvider = () => {
+          const target = node.querySelector<HTMLElement>('iframe, button, [tabindex]')
+          if (target) { target.focus(); return true }
+          return false
+        }
+        if (!focusProvider()) {
+          const focusObserver = new MutationObserver(() => { if (focusProvider()) focusObserver.disconnect() })
+          focusObserver.observe(node, { childList: true, subtree: true })
+          window.setTimeout(() => focusObserver.disconnect(), 5000)
+        }
+      }
       observer = new ResizeObserver(render)
       observer.observe(node)
     }).catch(() => { if (current) setFailed(true) })
@@ -128,7 +144,7 @@ export function GoogleProviderButton({
       node.replaceChildren()
       if (restorePrivateReferrer) referrer.content = 'no-referrer'
     }
-  }, [clientId, attempt])
+  }, [clientId, attempt, focusOnReady])
 
   useEffect(() => {
     if (container.current) container.current.inert = disabled || failed
@@ -148,7 +164,7 @@ export function GoogleProviderButton({
           {waiting ? 'Cancelar' : 'Reintentar Google'}
         </button>
       )}
-      {failed && <p role="alert" className="text-sm text-[#AA3030]">No pudimos completar el acceso con Google. Permití las ventanas emergentes e intentá de nuevo.</p>}
+      {failed && <p role="alert" className="text-sm text-[#AA3030]">No pudimos completar el acceso con Google. Revisá tu conexión e intentá de nuevo.</p>}
     </div>
   )
 }

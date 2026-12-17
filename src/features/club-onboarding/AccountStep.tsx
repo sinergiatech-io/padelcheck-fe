@@ -2,16 +2,17 @@ import { useState, type Ref } from 'react'
 import { Link } from 'react-router-dom'
 import eye from '@/assets/auth/eye.svg?url'
 import eyeOn from '@/assets/auth/eye-on.svg?url'
-import { GoogleEntry } from '@/features/auth/components/GoogleJourney'
+import { RegistrationMethod } from '@/features/auth/components/RegistrationMethod'
 import { RegistrationBanner } from '@/features/auth/components/RegistrationShell'
 import { NOTICE_COPY, type ClubOnboardingFlow, type FlowState } from './flow'
 import { emptyAccount, validateAccount, type AccountDraft } from './model'
 import { PrimaryButton, StepFrame, StepHeading, TextField } from './ui'
 
-export function AccountStep({ flow, state, titleRef, loginPath }: { flow: ClubOnboardingFlow; state: FlowState; titleRef: Ref<HTMLHeadingElement>; loginPath: string }) {
+export function AccountStep({ flow, state, titleRef, loginPath, onChooseEmail }: { flow: ClubOnboardingFlow; state: FlowState; titleRef: Ref<HTMLHeadingElement>; loginPath: string; onChooseEmail: () => void }) {
   const [draft, setDraft] = useState<AccountDraft>({ ...emptyAccount })
   const [errors, setErrors] = useState<Partial<Record<keyof AccountDraft, string>>>({})
   const [show, setShow] = useState(false)
+  const [emailMethod, setEmailMethod] = useState(false)
   const busy = state.busy === 'start'
   const fieldError = (key: keyof AccountDraft) => errors[key] ?? (key === 'email' ? state.fieldErrors.email : undefined)
   const set = (key: keyof AccountDraft) => (value: string) => {
@@ -30,9 +31,9 @@ export function AccountStep({ flow, state, titleRef, loginPath }: { flow: ClubOn
     }
     void flow.start({ firstName: draft.firstName.trim(), lastName: draft.lastName.trim(), email: draft.email, password: draft.password, phone: draft.phone })
   }
+  if (!emailMethod) return <RegistrationMethod intent="CLUB" returnPath={new URLSearchParams(loginPath.split("?")[1]).get("returnUrl")} onEmail={() => { setEmailMethod(true); onChooseEmail() }} />
   return <StepFrame as="form" onSubmit={submit} footer={<PrimaryButton type="submit" label={state.notice === 'account' ? 'Reintentar' : 'Crear cuenta'} loading={busy} />}>
     <StepHeading step="Paso 1 de 5" title="Tu club empieza acá" subtitle="Creá tu cuenta para empezar a organizar tus torneos" titleRef={titleRef} />
-    <GoogleEntry intent="CLUB" returnPath={new URLSearchParams(loginPath.split("?")[1]).get("returnUrl")} disabled={busy} />
     {state.notice === 'account' && <RegistrationBanner tone="error" title={NOTICE_COPY.account.title} detail={NOTICE_COPY.account.detail} />}
     <div className="flex flex-col gap-4">
       <TextField id="firstName" label="Nombre" required value={draft.firstName} onChange={set('firstName')} error={fieldError('firstName')} disabled={busy} maxLength={100} autoComplete="given-name" placeholder="Tu nombre" />

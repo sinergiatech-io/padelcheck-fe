@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/AuthContext'
-import logo from '@/assets/auth/logo.png'
+import { DraftEventSuccess } from './EventSuccess'
 import addIcon from '@/assets/club-events/division-add.svg'
 import editIcon from '@/assets/club-events/menu-edit.svg'
 import removeIcon from '@/assets/club-events/division-remove.svg'
@@ -11,10 +11,10 @@ import { Shell, primary, secondary } from './EventShell'
 import { divisionApi, type EventDraftWrite } from './division-api'
 import {
   catalogNames, clearIntent, criterionLabel, divisionTitle, emptySelection, errorCode, intentKey, limitReason,
-  planLimitRemaining, remainingQuota, selectionSize, selectionSummary, toSelection, toWrites, validCriterion,
+  isActiveTournamentLimit, planLimitRemaining, remainingQuota, selectionSize, selectionSummary, toSelection, toWrites, validCriterion,
   resumePlan, validMaxPairs, validSelection, withoutLocalId, type DivisionPlan, type Selection, type WizardDivision,
 } from './division-model'
-import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields } from './division-ui'
+import { Banner, CatalogState, CriterionFields, DivisionCard, LimitBanner, QuotaFields, TournamentLimitBanner } from './division-ui'
 import type { ClubEventDetail, EventDraft, RegistrationWindow } from './event-model'
 import { eventWrite } from './event-model'
 import { listKey, detailKey } from './use-club-events'
@@ -36,7 +36,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
   const catalog = useCatalog()
   const limit = useDivisionLimit(clubId, null)
   const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failure, setFailure] = useState<'tournament-limit' | 'generic' | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [overflow, setOverflow] = useState(false)
   const [rejected, setRejected] = useState<number | null>(null)
@@ -69,7 +69,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
 
   function goBack() {
     if (pending.current) return
-    setFailed(false)
+    setFailure(null)
     if (step === 6) {
       setPlan(value => ({ ...resumePlan(value), step: value.lastBatch.length && value.divisions.some(d => value.lastBatch.includes(d.localId)) ? 5 : 4 }))
       return
@@ -127,7 +127,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
     memory.current = { fingerprint, key }
     pending.current = true
     setBusy(true)
-    setFailed(false)
+    setFailure(null)
     setRejected(null)
     try {
       const saved = await divisionApi.confirm(clubId, key, event, items)
@@ -144,7 +144,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
         void limit.refetch()
       } else {
         if (errorCode(error) === 'IDEMPOTENCY_KEY_REUSED') { clearIntent(storage(), clubId); memory.current = null }
-        setFailed(true)
+        setFailure(isActiveTournamentLimit(error) ? 'tournament-limit' : 'generic')
       }
     } finally {
       pending.current = false
@@ -152,21 +152,8 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
     }
   }
 
-  if (created) {
-    return <div className="flex h-dvh flex-col bg-[#120f18] text-[#fefefe]">
-      <main className="flex flex-1 flex-col items-center justify-center gap-8 overflow-y-auto px-8 text-center">
-        <h1 className="text-xl font-bold leading-7">¡Creaste un evento!</h1>
-        <img src={logo} alt="Padel Check" width={140} height={140} className="h-[140px] w-[140px] object-contain" />
-        <div className="flex flex-col gap-4">
-          <p className="break-words text-[32px] font-bold leading-10">{created.name}</p>
-          <p className="text-lg font-semibold leading-6 text-[#c4c3c7]">Tu evento quedó en borrador. Podés revisarlo y abrir las inscripciones desde el evento.</p>
-        </div>
-      </main>
-      <footer className="shrink-0 px-8 pb-6 pt-4"><div className="mx-auto max-w-[32rem]">
-        <Button className={primary} onClick={() => navigate('/club/events/' + created.id, { replace: true })}>Ver evento</Button>
-      </div></footer>
-    </div>
-  }
+  if (created) return <DraftEventSuccess eventName={created.name}
+    onContinue={() => navigate('/club/events/' + created.id, { replace: true })} />
 
   const catalogReady = catalog.isSuccess
   const continueDisabled = step === 4
@@ -205,7 +192,8 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
     <p className="text-sm font-medium text-[#605e64]">{divisions.length === 0
       ? 'Agregá al menos una categoría para crear el evento.' : 'Revisá las categorías antes de crear el evento.'}</p>
     {busy && <Banner tone="loading" title="Creando evento">No cierres esta pantalla mientras guardamos.</Banner>}
-    {failed && <Banner tone="error" title="No pudimos crear el evento">Tus datos siguen en el formulario. Volvé a intentar.</Banner>}
+    {failure === 'tournament-limit' && <TournamentLimitBanner admin={admin} />}
+    {failure === 'generic' && <Banner tone="error" title="No pudimos crear el evento">Tus datos siguen en el formulario. Volvé a intentar.</Banner>}
     {rejected !== null && <LimitBanner admin={admin} reason={reason(rejected)} />}
     {divisions.length === 0 && (blocked
       ? <Banner tone="error" title="No se puede confirmar">Agregá al menos una categoría válida para continuar.</Banner>
@@ -231,7 +219,7 @@ export function DivisionWizard({ clubId, draft, registration, back, plan, setPla
       <img src={addIcon} alt="" width={24} height={24} className="group-disabled:grayscale" />
       Agregar categoría
     </Button>
-    {reviewRemaining === 0 && rejected === null && <LimitBanner admin={admin} reason={reason()} />}
+    {reviewRemaining === 0 && failure !== 'tournament-limit' && rejected === null && <LimitBanner admin={admin} reason={reason()} />}
     <p className="text-xs leading-4 text-[#605e64]">Al confirmar, el evento queda en borrador. Las inscripciones se abren después desde el evento.</p>
   </Shell>
 }

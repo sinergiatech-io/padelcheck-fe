@@ -4,6 +4,7 @@ import { clubEvents } from './event-api'
 import type { ClubEventDetail } from './event-model'
 import { detailKey, listKey } from './use-club-events'
 import { divisionsKey } from './use-divisions'
+import { hasPendingQualifierLabels, type FixtureMatch } from './match-fixture'
 import { generationError, initialChoice, pickMode, retryChoice, settleChoice, type SchedulingMode } from './tournament-generation'
 
 export function useTournamentGeneration(clubId: string, event: ClubEventDetail, done: () => void) {
@@ -80,9 +81,10 @@ export function useTournamentGeneration(clubId: string, event: ClubEventDetail, 
 export const fixtureKey = (clubId: string, eventId: string, divisionId: string) =>
   ['club-division-fixture', clubId, eventId, divisionId] as const
 
-export function useDivisionFixture(clubId: string, eventId: string, divisionId: string, enabled: boolean) {
-  return useQuery({
+export function useDivisionFixture(clubId: string, eventId: string, divisionId: string, enabled: boolean, watchingBracket: boolean) {
+  return useQuery<FixtureMatch[]>({
     queryKey: fixtureKey(clubId, eventId, divisionId), retry: false, enabled,
+    refetchOnWindowFocus: query => watchingBracket && hasPendingQualifierLabels(query.state.data),
     queryFn: ({ signal }) => clubEvents.fixture(clubId, eventId, divisionId, signal),
   })
 }

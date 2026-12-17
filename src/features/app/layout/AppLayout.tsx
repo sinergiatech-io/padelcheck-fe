@@ -16,7 +16,10 @@ export default function AppLayout() {
   const profileFullScreen = profile && (/^\/app\/settings\//.test(pathname) || /\/(history|results)$/.test(pathname))
   const eventDetail = Boolean(getEventIdFromAppPath(pathname))
 
-  if (destination?.kind === 'club') return <Outlet />
+  if (destination?.kind === 'club') {
+    if (/^\/app\/settings\/security(?:\/password)?$/.test(pathname)) return <div className="min-h-screen bg-[#fefefe] p-4"><Outlet /></div>
+    return <Outlet />
+  }
 
   return (
     <div className={profile ? 'flex min-h-screen flex-col bg-[#FEFEFE]' : eventDetail ? 'flex min-h-screen flex-col bg-[#f6f6f6]' : 'flex min-h-screen flex-col bg-background'}>

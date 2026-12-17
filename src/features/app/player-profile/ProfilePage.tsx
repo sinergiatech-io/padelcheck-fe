@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { useAuth } from '@/context/AuthContext'
+import { AccountMenu } from '@/features/auth/components/AccountMenu'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { eventCategoryTabPath } from '@/features/app/events/category-routes'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
@@ -10,7 +10,7 @@ import cancelIcon from '@/assets/category-matches/cancel.svg'
 import matchesPlayedIcon from '@/assets/player-profile/matches-played.svg'
 import matchesWonIcon from '@/assets/player-profile/matches-won.svg'
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
-import { ChevronDown, Mail, MoreVertical, Pencil, Phone } from 'lucide-react'
+import { ChevronDown, Mail, Pencil, Phone } from 'lucide-react'
 import { hideProfileOn, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, Result, SportingProfile } from './profile-api'
 
@@ -64,7 +64,6 @@ export function PlayerProfilePage() {
   const navigate = useNavigate()
   const location = useLocation()
   const fromSearch = location.state?.fromSearch
-  const { logout } = useAuth()
   const profile = usePlayerProfile(playerId)
   const data = hideProfileOn(profile.error) ? undefined : profile.data
   const contact = data && 'email' in data ? data as OwnProfile : undefined
@@ -75,15 +74,7 @@ export function PlayerProfilePage() {
       if (fromSearch) navigate(-1)
       else navigate('/app/players', { replace: true })
     }}>
-      {own && <details className="relative">
-        <summary aria-label="Opciones del perfil" className="grid h-11 w-11 cursor-pointer list-none place-items-center">
-          <MoreVertical size={20} />
-        </summary>
-        <div className="absolute right-0 top-full w-44 rounded-lg border border-divider bg-surface p-1 text-dark-900 shadow">
-          <Link className="block px-3 py-3 text-sm" to="/app/settings/security">Seguridad</Link>
-          <button type="button" className="w-full px-3 py-3 text-left text-sm" onClick={() => logout()}>Cerrar sesión</button>
-        </div>
-      </details>}
+      {own && <AccountMenu player />}
     </ProfileHeader>
     <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4 pt-5">
       {location.state?.saved && <p role="status" className="rounded-lg bg-[#f8f9e9] p-3 text-sm">Perfil actualizado</p>}

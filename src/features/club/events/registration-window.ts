@@ -69,6 +69,7 @@ export function useRegistrationActions(clubId: string, eventId: string) {
   const pending = useRef(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [publishedNow, setPublishedNow] = useState(false)
 
   async function apply(action: EventChange, onError?: (code?: string) => void) {
     if (pending.current) return false
@@ -83,6 +84,8 @@ export function useRegistrationActions(clubId: string, eventId: string) {
           : await clubEvents.publicationTransition(clubId, eventId, action)
       await cache.cancelQueries({ queryKey: detailKey(clubId, eventId) })
       cache.setQueryData(detailKey(clubId, eventId), saved)
+      if (action === 'publish' && saved.status === 'PUBLISHED') setPublishedNow(true)
+      else if (saved.status !== 'PUBLISHED') setPublishedNow(false)
       void cache.invalidateQueries({ queryKey: listKey(clubId) })
       void cache.invalidateQueries({ queryKey: divisionsKey(clubId, eventId) })
       void cache.invalidateQueries({ queryKey: publicTournamentKey })
@@ -111,5 +114,5 @@ export function useRegistrationActions(clubId: string, eventId: string) {
     }
   }
 
-  return { apply, busy, error, clearError: () => setError(null) }
+  return { apply, busy, error, publishedNow, clearError: () => setError(null) }
 }

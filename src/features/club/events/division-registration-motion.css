@@ -1,0 +1,10 @@
+@keyframes club-pair-status-confirmed {
+  from { background-color: #c9cf38; }
+  to { background-color: #eef0c1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .club-pair-status--promoted {
+    animation: club-pair-status-confirmed 320ms ease-out;
+  }
+}

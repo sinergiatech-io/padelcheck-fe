@@ -1,0 +1,19 @@
+@media (prefers-reduced-motion: no-preference) {
+  .bracket-pair-enter {
+    animation: bracket-pair-enter 200ms ease-out both;
+  }
+
+  .bracket-placeholder-exit {
+    animation: bracket-placeholder-exit 200ms ease-out both;
+  }
+}
+
+@keyframes bracket-pair-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bracket-placeholder-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

@@ -3,7 +3,7 @@ import { apiClient } from '@/lib/api-client'
 import { createApiClient } from '@/lib/http-client'
 import { API_BASE } from '@/lib/constants'
 import { parseOffers, providerUrl } from '@/features/club/plan/plan-model'
-import { createOnboardingApi } from './api'
+import { createOnboardingApi, type DashboardSession } from './api'
 import { ClubOnboardingFlow } from './flow'
 import type { GoogleClubDraft } from './google-club-draft'
 import type { Transport } from './api'
@@ -15,7 +15,10 @@ function browserStore() {
   try { return window.localStorage } catch { return null }
 }
 
-export function useClubOnboarding(googleDraft?: GoogleClubDraft) {
+export function useClubOnboarding(
+  googleDraft?: GoogleClubDraft,
+  options?: { acceptSession?: (session: DashboardSession) => boolean },
+) {
   const transport: Transport = googleDraft ? {
     get: (path, options) => publicClient.get(path, path.startsWith('/onboarding/clubs/') ? { ...options, headers: { 'X-Onboarding-Continuation': googleDraft.token } } : options),
     post: (path, body, options) => publicClient.post(path, body, { ...options, headers: { "X-Onboarding-Continuation": googleDraft.token } }),
@@ -33,6 +36,7 @@ export function useClubOnboarding(googleDraft?: GoogleClubDraft) {
     },
     openCheckout: url => window.location.assign(url),
     parseOffers: value => parseOffers(value),
+    acceptSession: options?.acceptSession,
   }))
   const state = useSyncExternalStore(flow.subscribe, flow.getSnapshot)
   return { flow, state }

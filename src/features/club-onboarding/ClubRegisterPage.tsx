@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import { RegistrationShell } from '@/features/auth/components/RegistrationShell'
 import { clubDashboardAccessPath } from '@/features/auth/access-destination'
 import { ROUTES } from '@/lib/constants'
@@ -17,10 +18,13 @@ import { clearGoogleClubDraft, readGoogleClubDraft } from './google-club-draft'
 export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const { login } = useAuth()
   const [params] = useSearchParams()
   const [choice, setChoice] = useState(true)
   const [googleDraft] = useState(() => !location.pathname.endsWith('/verify') ? readGoogleClubDraft() : undefined)
-  const { flow, state } = useClubOnboarding(googleDraft)
+  const { flow, state } = useClubOnboarding(googleDraft, {
+    acceptSession: session => login(session.accessToken, session.context, session.expiresIn),
+  })
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [proof] = useState<Proof | undefined>(() => {
     if (!location.pathname.endsWith('/verify')) return undefined
@@ -36,10 +40,15 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
 
   const returnUrl = params.get('returnUrl')
   const loginPath = `/login${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ''}`
-  const finish = () => {
-    flow.finish()
+  const dashboardPath = clubDashboardAccessPath(state.completedClubId ?? state.resume?.clubId) ?? '/club-dashboard-access/unavailable'
+  const finish = async () => {
+    if (!(await flow.enterDashboard())) return
     if (googleDraft) clearGoogleClubDraft()
-    navigate(clubDashboardAccessPath(state.completedClubId ?? state.resume?.clubId) ?? '/club-dashboard-access/unavailable', { replace: true })
+    navigate(dashboardPath, { replace: true })
+  }
+  const openLogin = () => {
+    if (googleDraft) clearGoogleClubDraft()
+    navigate(`/login?returnUrl=${encodeURIComponent(dashboardPath)}`, { replace: true })
   }
 
   const { screen } = state
@@ -50,6 +59,6 @@ export function ClubRegisterPage({ bearer = false }: { bearer?: boolean }) {
   else if (screen === 'plan') body = <PlanStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'payment-transfer') body = <TransferStep flow={flow} state={state} titleRef={titleRef} />
   else if (screen === 'venue') body = <VenueStep flow={flow} state={state} titleRef={titleRef} />
-  else body = <StatusStep flow={flow} state={state} screen={screen} titleRef={titleRef} onLogin={() => navigate('/login')} onFinish={finish} />
+  else body = <StatusStep flow={flow} state={state} screen={screen} titleRef={titleRef} onLogin={openLogin} onFinish={() => void finish()} />
   return <RegistrationShell hero={state.screen === 'account'} choice={state.screen === 'account' && choice}>{body}</RegistrationShell>
 }

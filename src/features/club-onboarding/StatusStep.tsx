@@ -27,7 +27,7 @@ export function StatusStep({ flow, state, screen, titleRef, onLogin, onFinish }:
       case 'resume-error': return { label: copy.cta, loading: false, run: () => void flow.load() }
       case 'session-expired': return { label: copy.cta, loading: false, run: onLogin }
       case 'payment-active': return { label: copy.cta, loading: false, run: () => flow.goVenue() }
-      case 'done': return { label: copy.cta, loading: false, run: onFinish }
+      case 'done': return { label: copy.cta, loading: busy === 'dashboard', run: onFinish }
       default: return { label: copy.cta, loading: false, run: () => flow.goVenue() }
     }
   })()
@@ -37,6 +37,7 @@ export function StatusStep({ flow, state, screen, titleRef, onLogin, onFinish }:
     {screen === 'verify-pending' && <TextButton label="Reenviar email" disabled={!!busy} onClick={() => void flow.resend()} />}
     {screen === 'payment-pending' && <TextButton label="Consultar estado del pago" disabled={!!busy} onClick={() => void flow.checkPayment()} />}
     {paymentTry && <TextButton label="Reintentar pago" disabled={!!busy} onClick={() => void flow.continuePlan()} />}
+    {screen === 'done' && state.notice === 'dashboard' && <TextButton label="Iniciar sesión" disabled={!!busy} onClick={onLogin} />}
   </>}>
     <StepHeading step={copy.step} title={copy.title} subtitle={subtitle} titleRef={titleRef} />
     <RegistrationBanner title={banner.title} detail={banner.detail} tone={banner.tone} clock={banner.clock} />

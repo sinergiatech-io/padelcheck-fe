@@ -37,7 +37,11 @@ function fakeServer() {
           return body.paymentMedium === 'TRANSFER' ? { paymentMedium: 'TRANSFER', transferInstructions: { planCode: body.planCode, paymentMedium: 'TRANSFER', status: 'PENDING_PAYMENT', bankDetails: server.bank ?? null } } : {}
         }
         case '/onboarding/clubs/checkout': return { url: 'https://billing.test/pay/abc', reference: 'ref-1', planCode: server.resume.selectedPlanCode }
-        case '/onboarding/clubs/complete': server.resume = { ...server.resume, step: 'DONE', subscriptionPlanCode: server.resume.subscriptionPlanCode ?? 'FREE', subscriptionStatus: 'ACTIVE' }; return {}
+        case '/onboarding/clubs/complete': server.resume = { ...server.resume, step: 'DONE', subscriptionPlanCode: server.resume.subscriptionPlanCode ?? 'FREE', subscriptionStatus: 'ACTIVE', clubId: server.resume.clubId ?? 'club-1', initialSetupStatus: 'COMPLETED' }; return { clubId: server.resume.clubId ?? 'club-1', initialSetupStatus: 'COMPLETED', subscriptionPlanCode: 'FREE', subscriptionStatus: 'ACTIVE' }
+        case '/onboarding/clubs/session': return {
+          accessToken: 'jwt-onboarding', tokenType: 'Bearer', expiresIn: 3600,
+          context: { userId: 'user-1', email: 'lucia@clubnorte.com', accessContexts: [{ kind: 'CLUB', clubId: 'club-1', initialSetupStatus: 'COMPLETED' }] },
+        }
         case '/onboarding/clubs/resume': return path.includes('sessionId=') ? server.resume : (server.bearerResume ?? server.resume)
         case '/plans': return [{ code: 'PRO', features: [] }]
         default: throw http(404)
@@ -48,14 +52,16 @@ function fakeServer() {
   server.authed = { get: (path, options) => server.call('GET', `${path}#bearer`.replace('#bearer', ''), undefined, options), post: (path, body) => server.call('POST', path, body) }
   return server
 }
-function setup({ store = memoryStore(), server = fakeServer() } = {}) {
+function setup({ store = memoryStore(), server = fakeServer(), acceptSession } = {}) {
   const opened = []
+  const accepted = []
   const flow = new ClubOnboardingFlow({
     api: createOnboardingApi(server.pub, server.authed), store, platform: 'WEB',
     checkoutUrl: url => typeof url === 'string' && url.startsWith('https://billing.test/') ? url : null,
     openCheckout: url => opened.push(url), parseOffers: value => Array.isArray(value) ? value : null,
+    acceptSession: acceptSession ?? (session => { accepted.push(session); return true }),
   })
-  return { flow, server, store, opened, screen: () => flow.state.screen, calls: key => server.calls.filter(call => call.key === key) }
+  return { flow, server, store, opened, accepted, screen: () => flow.state.screen, calls: key => server.calls.filter(call => call.key === key) }
 }
 const account = { firstName: 'Lucía', lastName: 'Gómez', email: ' lucia@clubnorte.com ', password: PASSWORD, phone: '' }
 
@@ -91,10 +97,38 @@ test('FREE flow: account, email, club, plan, venue and done, without checkout an
     sessionId: SID, venues: [{ name: 'Sede Norte', location: { countryCode: 'AR', provinceId: '82', localityId: '82084270' } }],
     courts: [{ name: 'Cancha 1', venueIndex: 0 }, { name: 'Cancha 2', venueIndex: 0 }],
   })
-  t.flow.finish()
+  assert.equal(await t.flow.enterDashboard(), true)
+  assert.deepEqual(t.calls('/onboarding/clubs/session')[0].body, { sessionId: SID })
+  assert.equal(t.accepted[0].accessToken, 'jwt-onboarding')
   assert.equal(t.store.data[SESSION_KEY], undefined)
-  const everything = JSON.stringify([t.store.data, t.flow.state])
+  assert.equal(t.flow.state.session, null)
+  const everything = JSON.stringify([t.store.data, t.flow.state, t.accepted])
   assert.equal(everything.includes(PASSWORD), false, 'the password is never kept in storage or flow state')
+})
+
+test('dashboard entry: temporary failure keeps the summary and allows retry without recreating the club', async () => {
+  const server = fakeServer()
+  server.fail['/onboarding/clubs/session'] = { error: offline(), always: true }
+  const t = setup({ server })
+  await t.flow.init({ bearer: false })
+  await t.flow.start(account)
+  await t.server.call('POST', '/onboarding/clubs/verify-email', {})
+  await t.flow.checkVerified()
+  await t.flow.continueVerified()
+  await t.flow.saveClub('Club Norte', rosario)
+  await t.flow.continuePlan()
+  await t.flow.completeVenue({ name: 'Sede Norte', location: { countryCode: 'AR', provinceId: '82', localityId: '82084270' } }, ['Cancha 1'])
+  assert.equal(await t.flow.enterDashboard(), false)
+  assert.equal(t.screen(), 'done')
+  assert.equal(t.flow.state.notice, 'dashboard')
+  assert.equal(t.accepted.length, 0)
+  assert.equal(t.calls('/onboarding/clubs/complete').length, 1)
+  assert.ok(t.flow.state.session?.sessionId, 'the in-memory draft id is kept for retry')
+
+  delete server.fail['/onboarding/clubs/session']
+  assert.equal(await t.flow.enterDashboard(), true)
+  assert.equal(t.accepted[0].accessToken, 'jwt-onboarding')
+  assert.equal(t.calls('/onboarding/clubs/complete').length, 1, 'retry does not call complete again')
 })
 
 test('Google continuation resumes its verified club draft in a fresh tab or over an older stored draft', async () => {

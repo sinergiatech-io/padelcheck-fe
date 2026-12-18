@@ -1,4 +1,5 @@
 import type { ChoosableMedium } from '@/features/billing-transfer/transfer-model'
+import type { AuthPrincipal } from '@/types/auth'
 import { parseResume, type PlanCode, type ResumeSnapshot } from './model'
 
 export interface Transport {
@@ -7,6 +8,28 @@ export interface Transport {
 }
 export type Platform = 'WEB' | 'ANDROID' | 'IOS'
 export type Failure = 'network' | 'validation' | 'unauthorized' | 'forbidden' | 'not-found' | 'conflict' | 'gone' | 'server'
+
+/** Same shape as `/auth/login` — issued after a completed club onboarding draft. */
+export interface DashboardSession {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  context: AuthPrincipal
+}
+
+export function parseDashboardSession(raw: unknown): DashboardSession | null {
+  if (!raw || typeof raw !== 'object') return null
+  const value = raw as Record<string, unknown>
+  if (typeof value.accessToken !== 'string' || !value.accessToken) return null
+  if (typeof value.expiresIn !== 'number' || !Number.isFinite(value.expiresIn)) return null
+  if (!value.context || typeof value.context !== 'object') return null
+  return {
+    accessToken: value.accessToken,
+    tokenType: typeof value.tokenType === 'string' ? value.tokenType : 'Bearer',
+    expiresIn: value.expiresIn,
+    context: value.context as AuthPrincipal,
+  }
+}
 
 /** Maps an API/transport error to a coarse reason. Messages are never shown: the UI translates per endpoint. */
 export function failureOf(error: unknown): Failure {
@@ -51,6 +74,11 @@ export function createOnboardingApi(pub: Transport, authed: Transport) {
         venues: [{ name: venue.name.trim(), location: venue.location }],
         courts: courts.map(name => ({ name: name.trim(), venueIndex: 0 })),
       }, options),
+    session: async (sessionId: string) => {
+      const parsed = parseDashboardSession(await pub.post<unknown>('/onboarding/clubs/session', { sessionId }, options))
+      if (!parsed) throw Object.assign(new Error('Invalid session'), { status: 502, kind: 'http' })
+      return parsed
+    },
     offers: () => pub.get<unknown>('/plans', options),
   }
 }

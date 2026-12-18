@@ -1,11 +1,11 @@
 import { EMPTY_BANK_DETAILS, parseTransferRequest, type ChoosableMedium, type TransferRequest } from '@/features/billing-transfer/transfer-model'
-import { failureOf, type LocationBody, type OnboardingApi, type Platform, type StartInput } from './api'
+import { failureOf, type DashboardSession, type LocationBody, type OnboardingApi, type Platform, type StartInput } from './api'
 import {
   activatedPlan, clearSession, DUPLICATE_CLUB, DUPLICATE_EMAIL, loadSession, paymentScreen, saveSession, screenFromResume,
   type KeyValueStore, type PlanCode, type PlanOfferInput, type ResumeClub, type ResumeSnapshot, type Screen, type StoredSession,
 } from './model'
 
-export type NoticeKey = 'account' | 'resend' | 'check-verified' | 'club' | 'plan' | 'medium' | 'checkout' | 'payment-check' | 'venue'
+export type NoticeKey = 'account' | 'resend' | 'check-verified' | 'club' | 'plan' | 'medium' | 'checkout' | 'payment-check' | 'venue' | 'dashboard'
 export const NOTICE_COPY: Record<NoticeKey, { title: string; detail: string }> = {
   account: { title: 'No pudimos crear tu cuenta', detail: 'Tus datos siguen acá. Intentá de nuevo.' },
   resend: { title: 'No pudimos reenviar el email', detail: 'Intentá de nuevo en unos segundos.' },
@@ -16,6 +16,7 @@ export const NOTICE_COPY: Record<NoticeKey, { title: string; detail: string }> =
   checkout: { title: 'No pudimos iniciar el pago', detail: 'FREE sigue activo. Intentá de nuevo o continuá con FREE.' },
   'payment-check': { title: 'No pudimos consultar el pago', detail: 'Revisá tu conexión e intentá de nuevo.' },
   venue: { title: 'No pudimos guardar la sede', detail: 'Tus datos siguen acá. Intentá guardarlos de nuevo.' },
+  dashboard: { title: 'No pudimos abrir el dashboard', detail: 'Tu club ya está guardado. Reintentá o iniciá sesión.' },
 }
 
 export interface Proof { sessionId: string; email: string; token: string }
@@ -49,6 +50,8 @@ export interface FlowDeps {
   /** Web: same tab, the session id is already persisted so coming back resumes on the plan step. */
   openCheckout(url: string): void
   parseOffers(value: unknown): PlanOfferInput[] | null
+  /** Persist the normal auth session returned by `/onboarding/clubs/session`. */
+  acceptSession?(session: DashboardSession): boolean
 }
 
 export class ClubOnboardingFlow {
@@ -325,7 +328,32 @@ export class ClubOnboardingFlow {
       }
     })
   }
-  /** After «Ir al dashboard»: the saved session id is no longer needed. */
-  finish() { clearSession(this.deps.store) }
+  /**
+   * «Ir al dashboard»: exchange the completed draft for a normal JWT, then clear the wizard id.
+   * Returns true when the auth session was accepted so the page can navigate.
+   */
+  async enterDashboard(): Promise<boolean> {
+    let accepted = false
+    await this.run('dashboard', async () => {
+      const sessionId = this.sessionId
+      if (!sessionId || !this.deps.acceptSession) {
+        this.set({ notice: 'dashboard' })
+        return
+      }
+      try {
+        const session = await this.deps.api.session(sessionId)
+        if (!this.deps.acceptSession(session)) {
+          this.set({ notice: 'dashboard' })
+          return
+        }
+        clearSession(this.deps.store)
+        this.set({ session: null, notice: null })
+        accepted = true
+      } catch {
+        this.set({ notice: 'dashboard' })
+      }
+    })
+    return accepted
+  }
   restart() { this.forget() }
 }

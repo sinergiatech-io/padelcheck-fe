@@ -174,4 +174,5 @@ export type PlayerEventDetail = {
   categories: PlayerEventCategory[]
   flyerUrl?: string | null
   flyerPositionY?: number | null
+  awardsRankingPoints?: boolean
 }

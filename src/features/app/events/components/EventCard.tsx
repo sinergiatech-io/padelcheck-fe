@@ -4,6 +4,7 @@ import {
   CalendarTodayIcon,
   LocationOnIcon,
   MoneyIcon,
+  TrophyIcon,
 } from '@/components/icons/TournamentCardIcons'
 import { Card, CardContent } from '@/components/ui/card'
 import type { Event } from '../types'
@@ -11,7 +12,7 @@ import { EventStatusBadge } from './EventStatusBadge'
 import { EVENT_HERO_GRADIENT_CSS } from '../event-visual'
 import { EventFlyerCover } from './EventFlyerCover'
 
-type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string }
+type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string; rankingLabel?: string }
 
 export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: string }) {
   const color = detail ? '#C9CF38' : '#605E64'
@@ -37,6 +38,10 @@ export function EventCard({ event, detail = false, clubHub = false, href }: { ev
             {detail && event.priceLabel && <p className="flex min-h-6 items-center gap-2 font-medium leading-5 text-[#605e64]">
               <MoneyIcon size={24} color={color} />
               {event.priceLabel}
+            </p>}
+            {detail && event.rankingLabel && <p className="flex min-h-6 items-center gap-2 font-medium leading-5 text-[#605e64]">
+              <TrophyIcon size={24} color={color} />
+              {event.rankingLabel}
             </p>}
           </div>
         </div>

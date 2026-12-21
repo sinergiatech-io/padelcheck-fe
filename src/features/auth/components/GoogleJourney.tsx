@@ -30,6 +30,7 @@ import club from '@/assets/auth/club.svg?url'
 import spinner from '@/assets/ui/button-spinner.svg?url'
 import { GoogleIdentityScreen } from './GoogleIdentityScreen'
 import { googleRestartPath, rememberGoogleRestart } from './google-restart'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const unauthenticated = createApiClient({ baseUrl: API_BASE, getToken: () => null })
 
@@ -459,18 +460,18 @@ function GooglePlayerFields({ progress, busy, submit, onBack }: {
   }}>
     {!progress.gender && <label className="grid gap-2 text-sm font-medium">
       <span>Sexo <span aria-hidden="true" className="text-[#EF4444]">*</span></span>
-      <select className="h-14 rounded-lg border border-[#929195] bg-white p-4" required value={gender}
+      <NativeSelect className="h-14 rounded-lg border border-[#929195] bg-white p-4" required value={gender}
         onChange={event => setGender(event.target.value === 'MALE' || event.target.value === 'FEMALE' ? event.target.value : '')}>
         <option value="">Seleccioná tu sexo</option><option value="MALE">Caballeros</option><option value="FEMALE">Damas</option>
-      </select>
+      </NativeSelect>
     </label>}
     {!progress.baseCategoryId && <label className="grid gap-2 text-sm font-medium">
       <span>Categoría <span aria-hidden="true" className="text-[#EF4444]">*</span></span>
-      <select className="h-14 rounded-lg border border-[#929195] bg-white p-4" required value={category}
+      <NativeSelect className="h-14 rounded-lg border border-[#929195] bg-white p-4" required value={category}
         onChange={event => setCategory(event.target.value)} disabled={!categories.length}>
         <option value="">{categories.length ? 'Seleccioná tu categoría' : 'Cargando categorías…'}</option>
         {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      </NativeSelect>
     </label>}
     {catalogError && <button type="button" className="min-h-11 self-start underline" onClick={() => {
       setCatalogError(false)

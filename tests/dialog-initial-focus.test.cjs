@@ -9,7 +9,8 @@ const root = path.join(__dirname, '..')
 const read = file => readFileSync(path.join(root, file), 'utf8')
 
 test('player signup mounts the Google dialog outside the email signup form', () => {
-  const file = 'src/features/auth/pages/PlayerRegisterPage.tsx'
+  // KAN-292 moved Google signup to the method choice screen (RegistrationMethod), which PlayerRegisterPage renders.
+  const file = 'src/features/auth/components/RegistrationMethod.tsx'
   const source = ts.createSourceFile(file, read(file), ts.ScriptTarget.ESNext, true, ts.ScriptKind.TSX)
   let googleEntry
   function visit(node) {
@@ -26,6 +27,11 @@ test('player signup mounts the Google dialog outside the email signup form', () 
       assert.notEqual(parent.openingElement.tagName.getText(source), 'form')
     }
   }
+  assert.doesNotMatch(read(file), /<form[\s>]/)
+
+  const page = 'src/features/auth/pages/PlayerRegisterPage.tsx'
+  assert.match(read(page), /<RegistrationMethod\b/)
+  assert.doesNotMatch(read(page), /<GoogleEntry\b/)
 })
 
 function loadModalDialog() {

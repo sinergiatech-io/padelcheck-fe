@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import modalClose from '@/assets/club-events/modal-close.svg'
-import inviteChevron from '@/assets/club-events/invite-chevron.svg'
 import inviteInfo from '@/assets/club-events/invite-info.svg'
 import pairPlayer from '@/assets/club-events/pair-selected-player.svg'
 import { Banner } from './division-ui'
 import type { EntryScope, PairPlayer } from './club-pair-registration'
 import { PlayerPrivacyFields } from '@/features/auth/components/PrivacyFields'
 import { ineligibilityDetail, invitationGenders, invitationLabels, useClubPlayerInvitation } from './club-player-invitation'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const fields = ['firstName', 'lastName', 'email'] as const
 const placeholders = { firstName: 'Ingresá su nombre', lastName: 'Ingresá su apellido', email: 'nombre@ejemplo.com' }
@@ -78,16 +78,13 @@ export function CreatePlayerForm({ scope, divisionTitle, slot, teammateId, pendi
         </div>)}
         {selects.map(key => <div key={key} className="flex flex-col gap-2">
           <label htmlFor={'club-invite-' + key} className="text-sm font-medium">{invitationLabels[key]} <span className="text-red-600">*</span></label>
-          <div className="relative">
-            <select id={'club-invite-' + key} value={draft[key]} disabled={busy || key === 'categoryId' && !catalog.data}
+          <NativeSelect id={'club-invite-' + key} value={draft[key]} disabled={busy || key === 'categoryId' && !catalog.data}
               required aria-invalid={!!errors[key]} aria-describedby={errors[key] ? 'club-invite-error-' + key : undefined}
-              className={inputClass + ' appearance-none pr-12 ' + (draft[key] ? '' : 'text-[#605e64] ') + (errors[key] ? 'border-red-500' : 'border-[#929195]')}
+              className={inputClass + ' ' + (draft[key] ? '' : 'text-[#605e64] ') + (errors[key] ? 'border-red-500' : 'border-[#929195]')}
               onChange={event => invite.setField(key, event.target.value)}>
               <option value="" disabled>{key === 'categoryId' && catalog.isPending ? 'Cargando categorías…' : 'Seleccionar'}</option>
               {candidates[key].map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-            <img src={inviteChevron} alt="" width={24} height={24} className="pointer-events-none absolute right-4 top-4" />
-          </div>
+            </NativeSelect>
           {errors[key] && <p role="alert" id={'club-invite-error-' + key} className="text-xs text-red-700">{errors[key]}</p>}
         </div>)}
         <PlayerPrivacyFields age={draft.ageDeclaration} setAge={value => invite.setField('ageDeclaration', value)}

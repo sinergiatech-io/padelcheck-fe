@@ -12,6 +12,7 @@ import { ClubBottomNav } from '../category-policy/ClubBottomNav'
 import { useCatalog } from '../events/use-divisions'
 import { PlayerPrivacyFields } from '@/features/auth/components/PrivacyFields'
 import { candidateCategory, fullName, useDirectClubPlayer } from './use-direct-club-player'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const field = 'h-14 w-full rounded-[8px] border border-[#929195] bg-[#fefefe] px-4 text-sm placeholder:text-[#605e64] focus-visible:outline-primary-500'
 
@@ -96,19 +97,19 @@ function DirectPlayer({ clubId, accountId, origin }: { clubId: string; accountId
                     disabled={flow.saving} value={flow.draft[key]} placeholder={placeholder} onChange={e => flow.update(key, e.target.value)} />
                 </Field>)}
               <Field id="gender" label="Sexo / rama" error={flow.errors.gender}>
-                <select id="gender" required className={field} value={flow.draft.gender} disabled={flow.saving}
+                <NativeSelect id="gender" required className={field} value={flow.draft.gender} disabled={flow.saving}
                   aria-invalid={Boolean(flow.errors.gender)} aria-describedby={flow.errors.gender ? 'gender-error' : undefined}
                   onChange={e => flow.update('gender', e.target.value === 'MALE' ? 'MALE' : e.target.value === 'FEMALE' ? 'FEMALE' : '')}>
                   <option value="">Seleccionar</option><option value="MALE">Caballeros</option><option value="FEMALE">Damas</option>
-                </select>
+                </NativeSelect>
               </Field>
               <Field id="categoryId" label="Categoría base inicial" error={flow.errors.categoryId}>
-                <select id="categoryId" required className={field} value={flow.draft.categoryId} disabled={flow.saving || !catalog.data}
+                <NativeSelect id="categoryId" required className={field} value={flow.draft.categoryId} disabled={flow.saving || !catalog.data}
                   aria-invalid={Boolean(flow.errors.categoryId)} aria-describedby={flow.errors.categoryId ? 'categoryId-error' : undefined}
                   onChange={e => flow.update('categoryId', e.target.value)}>
                   <option value="">{catalog.isPending ? 'Cargando categorías…' : 'Seleccionar'}</option>
                   {catalog.data?.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-                </select>
+                </NativeSelect>
               </Field>
               <PlayerPrivacyFields age={flow.draft.ageDeclaration} setAge={value => flow.update('ageDeclaration', value)}
                 disabled={flow.saving} error={flow.errors.ageDeclaration} />

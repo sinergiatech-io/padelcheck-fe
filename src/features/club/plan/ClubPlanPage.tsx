@@ -26,6 +26,7 @@ import {
   type UsageMeter,
 } from './plan-model'
 import { useBillingAuth, useClubPlan } from './use-club-plan'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const METER_TONE = {
   plain: 'bg-[#fefefe]',
@@ -243,10 +244,10 @@ function EventUsage({ plan }: { plan: ReturnType<typeof useClubPlan> }) {
     {!plan.eventsFailed && plan.events && plan.events.length === 0 && <p className="rounded-lg border border-[#c2d8fc] bg-[#ebf3fe] p-3 text-sm leading-5">Este club todavía no tiene torneos. No es un uso en cero.</p>}
     {!plan.eventsFailed && plan.events && plan.events.length > 0 && <label className="relative block">
       <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2"><SearchFieldIcon size={24} color="#605E64" /></span>
-      <select aria-label="Torneo consultado" className="h-11 w-full appearance-none rounded-2xl border border-[#b6b5b7] bg-[#fefefe] pl-12 pr-4 text-sm font-medium text-[#605e64]" value={selected ?? ''} onChange={(event) => void plan.selectEvent(event.target.value || null)}>
+      <NativeSelect aria-label="Torneo consultado" className="h-11 w-full appearance-none rounded-2xl border border-[#b6b5b7] bg-[#fefefe] pl-12 pr-4 text-sm font-medium text-[#605e64]" value={selected ?? ''} onChange={(event) => void plan.selectEvent(event.target.value || null)}>
         <option value="">Elegí un torneo</option>
         {plan.events.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
+      </NativeSelect>
     </label>}
     {plan.eventNotice && <p role="status" className="text-sm leading-5">{plan.eventNotice}</p>}
     {!plan.eventsFailed && plan.events && plan.events.length > 0 && !visible && <p className="text-sm leading-5 text-[#605e64]">Elegí un torneo para ver sus parejas confirmadas y sus divisiones.</p>}

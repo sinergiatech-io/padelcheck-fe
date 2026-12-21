@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { version } from '../../../package.json'
 import { clubPublicPath } from '@/features/public-tournaments/api'
 import { address, diagnostic, hint, questions, topics, useClubs, useReport } from './support'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const icons = new Map([
   ['Preguntas frecuentes', CircleHelp], ['Contactar al club', MapPin],
@@ -65,9 +66,9 @@ export function HelpContent({ failure, back, dismissible }: { failure: boolean; 
                 void report.submit(data)
               }}>
                 <fieldset disabled={report.busy} className="grid min-w-0 gap-4">
-                  <label>Categoría<select className="block h-12 w-full rounded-lg border bg-white px-3" value={report.category} onChange={e => report.setCategory(e.target.value)}>
+                  <label>Categoría<NativeSelect className="block h-12 w-full rounded-lg border bg-white px-3" value={report.category} onChange={e => report.setCategory(e.target.value)}>
                     <option value="">Elegí una opción</option>{topics.map(topic => <option key={topic}>{topic}</option>)}
-                  </select></label>
+                  </NativeSelect></label>
                   <label>Correo de respuesta<Input type="email" maxLength={254} value={report.email} onChange={e => report.setEmail(e.target.value)} /></label>
                   <label>¿Qué pasó?<textarea rows={5} maxLength={2000} className="block w-full rounded-lg border p-3" value={report.description} onChange={e => report.setDescription(e.target.value)} /></label>
                   <p>{hint}</p>

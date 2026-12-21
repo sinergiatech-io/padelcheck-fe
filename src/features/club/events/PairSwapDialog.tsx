@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { pairLabel, type PairSwap, type ZonePairSelection, type zonesFor } from './match-fixture'
 import { useModalDialog } from '@/lib/modal-dialog'
+import { NativeSelect } from '@/components/ui/native-select'
 
 type Zones = ReturnType<typeof zonesFor>
 const selectClass = 'mt-1 h-[42px] w-full rounded-lg border border-[#d5d5d5] bg-white px-2.5 text-[#120f18]'
@@ -45,23 +46,23 @@ export function PairSwapDialog({ zones, unavailableZones, blocked, busy, save, c
       {(error || blocked) && <p role="alert" className="rounded-lg border border-[#fac5c5] bg-[#fdecec] p-3 text-sm">{error ?? blocked}</p>}
       <fieldset disabled={busy || !!blocked} className="space-y-3 text-sm text-[#687284]">
         <label className="block">{selectionLabel('Primera pareja', zones, first)}
-          <select className={selectClass} required value={first ? firstValue : ''} onChange={event => {
+          <NativeSelect className={selectClass} required value={first ? firstValue : ''} onChange={event => {
             setFirstValue(event.target.value)
             setSecondValue('')
             setError(null)
           }}>
             <option value="">Elegí una pareja</option>
             <PairOptions zones={zones} />
-          </select>
+          </NativeSelect>
         </label>
         <label className="block">{selectionLabel('Segunda pareja', zones, second)}
-          <select className={selectClass} required disabled={!first} value={first && second ? secondValue : ''} onChange={event => {
+          <NativeSelect className={selectClass} required disabled={!first} value={first && second ? secondValue : ''} onChange={event => {
             setSecondValue(event.target.value)
             setError(null)
           }}>
             <option value="">Elegí una pareja de otra zona</option>
             <PairOptions zones={otherZones} />
-          </select>
+          </NativeSelect>
         </label>
       </fieldset>
       <div className="flex gap-3 pt-2">

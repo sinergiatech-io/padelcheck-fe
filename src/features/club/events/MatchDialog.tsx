@@ -10,6 +10,7 @@ import { actionLabel, invalidScore, pairLabel, showsTiebreak, windowClosed, type
 import type { ClubEventDetail } from './event-model'
 import { useMatchEditor } from './use-match-editor'
 import { useModalDialog } from '@/lib/modal-dialog'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const gameDigit = /^[0-9]$/
 
@@ -48,14 +49,14 @@ export function MatchDialog({ clubId, event, operation, mode, busy, error, save,
       {scheduling ? <fieldset disabled={busy} className="space-y-2 text-sm text-[#687284]">
         <label className="block">Fecha<Input type="date" value={editor.when.date} onChange={e => editor.setWhen({ ...editor.when, date: e.target.value })} className={selectClass} required /></label>
         <label className="block">Hora<Input type="time" value={editor.when.time} onChange={e => editor.setWhen({ ...editor.when, time: e.target.value })} className={selectClass} required /></label>
-        <label className="block">Sede<select value={editor.venueId} onChange={e => editor.setVenue(e.target.value)} className={selectClass}
+        <label className="block">Sede<NativeSelect value={editor.venueId} onChange={e => editor.setVenue(e.target.value)} className={selectClass}
           disabled={!editor.venues.length || editor.infrastructure.isError} required>
           <option value="">Elegí una sede</option>{editor.venues.map(venue => <option value={venue.id} key={venue.id}>{venue.name}</option>)}
-        </select></label>
-        <label className="block">Cancha<select value={editor.courtId} onChange={e => editor.setCourt(e.target.value)} className={selectClass}
+        </NativeSelect></label>
+        <label className="block">Cancha<NativeSelect value={editor.courtId} onChange={e => editor.setCourt(e.target.value)} className={selectClass}
           disabled={!editor.courts.length || editor.infrastructure.isError} required>
           <option value="">Elegí una cancha</option>{editor.courts.map(court => <option value={court.id} key={court.id}>{court.name}</option>)}
-        </select></label>
+        </NativeSelect></label>
         {editor.infrastructure.isPending && <p role="status">Cargando sedes y canchas…</p>}
         {editor.infrastructure.isError && <p role="alert">No pudimos cargar las canchas. <button type="button" className="underline" onClick={() => void editor.infrastructure.refetch()}>Reintentar</button></p>}
         {editor.infrastructure.isSuccess && !editor.venues.length && <p>No hay canchas activas asignadas al evento.</p>}

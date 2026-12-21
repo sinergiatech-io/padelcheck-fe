@@ -30,7 +30,8 @@ const { Input } = load('src/components/ui/input.tsx')
 /** Class list of the <input> the shared component renders for these props. */
 function classesOf(props) {
   const html = renderToStaticMarkup(React.createElement(Input, props))
-  return new Set(/class="([^"]*)"/.exec(html)[1].split(/\s+/))
+  const input = /<input\b[^>]*>/.exec(html)[0]
+  return new Set(/class="([^"]*)"/.exec(input)[1].split(/\s+/))
 }
 
 // The modal fields use `h-[42px] w-full … px-2.5` on top of the shared Input; this is what Asignar horario passes.

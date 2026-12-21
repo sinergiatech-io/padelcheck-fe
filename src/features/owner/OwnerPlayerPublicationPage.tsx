@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { apiClient } from '@/lib/api-client'
 import { OwnerNotice, OwnerShell } from './OwnerShell'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const endpoint = '/owner/player-publication'
 type PlayerReview = {
@@ -87,9 +88,9 @@ function Review({ item }: { item: PlayerReview }) {
       <label className="grid gap-2 text-sm">Nombre y apellido<Input required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
       <label className="grid gap-2 text-sm">Email verificado<Input required type="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} /></label>
       <label className="grid gap-2 text-sm">Facultad para autorizar
-        <select className="rounded-md border p-2" value={capacity} onChange={event => setCapacity(event.target.value)}>
+        <NativeSelect className="rounded-md border p-2" value={capacity} onChange={event => setCapacity(event.target.value)}>
           <option value="PLAYER">El jugador puede autorizar</option><option value="LEGAL_GUARDIAN">Responsabilidad parental o tutela</option>
-        </select>
+        </NativeSelect>
       </label>
       <label className="grid gap-2 text-sm">Referencia de la revisión de PadelCheck<Input required maxLength={120} value={reference} onChange={event => setReference(event.target.value)} /></label>
       <Button type="submit" disabled={busy}>Generar enlace individual</Button>

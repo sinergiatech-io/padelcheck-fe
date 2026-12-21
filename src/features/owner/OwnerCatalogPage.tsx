@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CatalogPlan, CatalogView, ownerApi, ownerError } from './api'
 import { OwnerNotice, OwnerShell } from './OwnerShell'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const LIMITS = [
   ['MAX_ACTIVE_TOURNAMENTS', 'Torneos activos'],
@@ -179,14 +180,14 @@ export function OwnerCatalogPage() {
                         <Input value={draft.currency} maxLength={3} onChange={(event) => update(plan.code, { currency: event.target.value })} required />
                       </label>
                       <label className="space-y-1 text-sm"><Label>Período</Label>
-                        <select
+                        <NativeSelect
                           className="flex h-9 w-full rounded-md border border-divider bg-surface px-3 text-sm"
                           value={draft.period}
                           onChange={(event) => update(plan.code, { period: event.target.value as 'MONTH' | 'YEAR' })}
                         >
                           <option value="MONTH">Mensual</option>
                           <option value="YEAR">Anual</option>
-                        </select>
+                        </NativeSelect>
                       </label>
                     </div>
                   )}

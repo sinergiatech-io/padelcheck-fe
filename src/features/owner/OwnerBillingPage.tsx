@@ -18,6 +18,7 @@ import {
 } from './api'
 import { OwnerNotice, OwnerShell } from './OwnerShell'
 import { instantText, mediumText, pendingLine } from './owner-model'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const fieldClass = 'flex h-9 w-full rounded-md border border-divider bg-surface px-3 text-sm'
 
@@ -282,15 +283,15 @@ export function OwnerBillingPage() {
                 <CardContent>
                   <form className="grid gap-3 sm:grid-cols-2" onSubmit={submitPayment}>
                     <label className="space-y-1 text-sm"><Label>Medio</Label>
-                      <select className={fieldClass} value={medium} onChange={(event) => setMedium(event.target.value as PaymentMedium)}>
+                      <NativeSelect className={fieldClass} value={medium} onChange={(event) => setMedium(event.target.value as PaymentMedium)}>
                         {MEDIUMS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className="space-y-1 text-sm"><Label>Plan</Label>
-                      <select className={fieldClass} value={plan} onChange={(event) => setPlan(event.target.value as 'PRO' | 'ELITE')}>
+                      <NativeSelect className={fieldClass} value={plan} onChange={(event) => setPlan(event.target.value as 'PRO' | 'ELITE')}>
                         <option value="PRO">PRO</option>
                         <option value="ELITE">ELITE</option>
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className="space-y-1 text-sm"><Label>Monto</Label>
                       <Input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="decimal" placeholder={medium === 'COURTESY' ? '0' : ''} />
@@ -314,9 +315,9 @@ export function OwnerBillingPage() {
                 <CardContent>
                   <form className="grid gap-3" onSubmit={submitMark}>
                     <label className="space-y-1 text-sm"><Label>Cambio</Label>
-                      <select className={fieldClass} value={markKind} onChange={(event) => setMarkKind(event.target.value as MarkKind)}>
+                      <NativeSelect className={fieldClass} value={markKind} onChange={(event) => setMarkKind(event.target.value as MarkKind)}>
                         {MARKS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-                      </select>
+                      </NativeSelect>
                     </label>
                     <label className="space-y-1 text-sm"><Label>Fecha</Label>
                       <Input type="date" value={markDate} onChange={(event) => setMarkDate(event.target.value)} />
@@ -352,10 +353,10 @@ export function OwnerBillingPage() {
                   <CardContent className="space-y-6">
                     <form className="grid gap-3 sm:grid-cols-2" onSubmit={submitCorrection}>
                       <label className="space-y-1 text-sm"><Label>Plan</Label>
-                        <select className={fieldClass} value={correctPlan} onChange={(event) => setCorrectPlan(event.target.value as 'PRO' | 'ELITE')}>
+                        <NativeSelect className={fieldClass} value={correctPlan} onChange={(event) => setCorrectPlan(event.target.value as 'PRO' | 'ELITE')}>
                           <option value="PRO">PRO</option>
                           <option value="ELITE">ELITE</option>
-                        </select>
+                        </NativeSelect>
                       </label>
                       <label className="space-y-1 text-sm"><Label>Monto</Label>
                         <Input value={correctAmount} onChange={(event) => setCorrectAmount(event.target.value)} inputMode="decimal" />
@@ -396,7 +397,7 @@ export function OwnerBillingPage() {
                     <p className="mb-3 text-sm text-dark-700">Registrá o corregí el estado del comprobante emitido fuera de PadelCheck. El motivo queda en el historial. Esto no cambia el plan ni el cobro.</p>
                     <form className="grid gap-3" onSubmit={submitInvoice}>
                       <label className="space-y-1 text-sm"><Label>Pago</Label>
-                        <select className={fieldClass} value={invoicePayment.id} disabled={busy} onChange={(event) => {
+                        <NativeSelect className={fieldClass} value={invoicePayment.id} disabled={busy} onChange={(event) => {
                           setInvoicePaymentId(event.target.value)
                           setInvoiceStatus('')
                           setInvoiceReason('')
@@ -406,14 +407,14 @@ export function OwnerBillingPage() {
                               {labelMedium(item.medium)} {item.planCode} · {item.periodStart} a {item.periodEnd ?? 'sin fecha de fin'} · {item.status} · factura {invoiceLabel(item.invoiceStatus)}
                             </option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       </label>
                       <label className="space-y-1 text-sm"><Label>Estado</Label>
-                        <select className={fieldClass} required disabled={busy} value={invoiceStatus} onChange={(event) => setInvoiceStatus(event.target.value as InvoiceStatus | '')}>
+                        <NativeSelect className={fieldClass} required disabled={busy} value={invoiceStatus} onChange={(event) => setInvoiceStatus(event.target.value as InvoiceStatus | '')}>
                           <option value="">Elegí un estado</option>
                           <option value="PENDING" disabled={invoicePayment.invoiceStatus === 'PENDING'}>Pendiente</option>
                           <option value="ISSUED" disabled={invoicePayment.invoiceStatus === 'ISSUED'}>Emitida</option>
-                        </select>
+                        </NativeSelect>
                       </label>
                       <label className="space-y-1 text-sm"><Label>Motivo</Label>
                         <Textarea value={invoiceReason} onChange={(event) => setInvoiceReason(event.target.value)} required disabled={busy} />

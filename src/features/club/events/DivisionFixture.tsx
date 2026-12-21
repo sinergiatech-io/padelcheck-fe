@@ -12,7 +12,6 @@ import ballBlack from '@/assets/club-events/fixture-ball-black.svg'
 import bracket from '@/assets/club-events/fixture-bracket.svg'
 import bracketOn from '@/assets/club-events/fixture-bracket-on.svg'
 import calendar from '@/assets/club-events/fixture-calendar.svg'
-import chevron from '@/assets/club-events/fixture-chevron.svg'
 import clock from '@/assets/club-events/fixture-clock.svg'
 import court from '@/assets/club-events/fixture-court.svg'
 import courtOff from '@/assets/club-events/fixture-court-off.svg'
@@ -32,6 +31,7 @@ import { MatchDialog } from './MatchDialog'
 import { PairSwapDialog } from './PairSwapDialog'
 import { useClubFixture } from './use-club-fixture'
 import { ClubCategoryEntries } from './DivisionRegistration'
+import { NativeSelect } from '@/components/ui/native-select'
 
 const tabs = [
   ['partidos', courtOff, court], ['inscripciones', players, players], ['clasificatoria', table, tableOn], ['cuadros', bracket, bracketOn],
@@ -125,11 +125,10 @@ export function DivisionFixture({ clubId, event, divisionId, initiallyUnschedule
       <p className="my-2 text-sm font-medium text-[#687284]">{event.name}</p>
       {division && <label className="relative mt-3 flex min-h-[46px] w-full max-w-[262px] items-center rounded-2xl border border-[#e0e0e0]">
         <img className="pointer-events-none absolute left-4" src={trophy} alt="" />
-        <select aria-label="Categoría" value={divisionId} onChange={e => navigate(base + '/divisions/' + e.target.value + '/matches')}
+        <NativeSelect wrapperClassName="w-full" aria-label="Categoría" value={divisionId} onChange={e => navigate(base + '/divisions/' + e.target.value + '/matches')}
           className="w-full appearance-none rounded-2xl bg-transparent py-2.5 pl-12 pr-10 text-[#687284]">
           {divisions.map(item => <option key={item.id} value={item.id}>{savedTitle(item)}</option>)}
-        </select>
-        <img className="pointer-events-none absolute right-3" src={chevron} alt="" />
+        </NativeSelect>
       </label>}
     </section>
     <nav aria-label="Pestañas de la categoría" className="-mx-4 flex overflow-x-auto border-b border-[#dedde0] [scrollbar-width:none]">

@@ -8,6 +8,7 @@ import { Banner } from './division-ui'
 import type { ClubEventDetail } from './event-model'
 import { registrationDeadline, type useRegistrationActions, useRegistrationWindow } from './registration-window'
 import { useModalDialog } from '@/lib/modal-dialog'
+import { NativeSelect } from '@/components/ui/native-select'
 
 export function RegistrationDialog({ event, kind, actions, close }: {
   event: ClubEventDetail; kind: 'window' | 'close' | 'unpublish'; actions: ReturnType<typeof useRegistrationActions>; close: () => void
@@ -71,10 +72,10 @@ export function RegistrationWindowFields({ form, disabled = false, optional = fa
         disabled={disabled} onChange={e => form.setFee(e.target.value)} />
     </label>
     <label className="grid gap-1.5 text-xs text-[#605e64]">Modo de cierre
-      <select className="h-11 rounded-lg border border-[#b6b5b7] px-3 text-sm" value={form.mode} disabled={disabled}
+      <NativeSelect className="h-11 rounded-lg border border-[#b6b5b7] px-3 text-sm" value={form.mode} disabled={disabled}
         onChange={e => form.setMode(e.target.value === 'AUTOMATIC' ? 'AUTOMATIC' : 'MANUAL')}>
         <option value="MANUAL">Manual</option><option value="AUTOMATIC">Por fecha</option>
-      </select>
+      </NativeSelect>
     </label>
     {form.mode === 'AUTOMATIC' && <p className="text-xs text-[#605e64]">Al llegar la fecha, la inscripción se cierra automáticamente.</p>}
   </>

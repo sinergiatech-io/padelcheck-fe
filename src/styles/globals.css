@@ -3,6 +3,21 @@
 @tailwind utilities;
 
 @layer components {
+  /* Date/time fields show the app calendar/clock icon on the right (Input). The native picker indicator is
+     kept, transparent and stretched over the whole field, so tapping anywhere still opens the native picker. */
+  .app-temporal-icon-input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+@layer components {
   .event-date-input::-webkit-date-and-time-value {
     margin: 0;
     min-height: 1em;

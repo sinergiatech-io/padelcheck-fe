@@ -9,6 +9,7 @@ import errorIcon from '@/assets/category-policy/error.svg'
 import successIcon from '@/assets/category-policy/check.svg'
 import blockedIcon from '@/assets/auth/alert-blocked.svg'
 import { field, secondary } from './EventShell'
+import { NativeSelect } from '@/components/ui/native-select'
 import {
   OPEN, genderLabels, gridOrder, sumRange, toggleCategory, typeLabels, validMaxPairs, sumProblem,
   type CatalogCategory, type DivisionType, type GenderType, type Selection,
@@ -152,11 +153,11 @@ export function CriterionFields({ selection, set, catalog, single = false, onOve
       <div className="flex gap-4">
         {(['first', 'second'] as const).map((slot, index) => <label key={slot} className="flex min-w-0 flex-1 flex-col text-sm font-semibold">
           <span>Categoría {index === 0 ? 'A' : 'B'} <span aria-hidden className="text-[#ef4444]">*</span></span>
-          <select className="mt-2 h-14 rounded-lg border border-[#929195] bg-[#fefefe] px-4 text-sm font-normal"
+          <NativeSelect wrapperClassName="mt-2" className="h-14 rounded-lg border border-[#929195] bg-[#fefefe] px-4 text-sm font-normal"
             value={selection[slot]} onChange={event => set({ ...selection, [slot]: event.target.value })}>
             <option value="">Seleccionar</option>
             {options.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-          </select>
+          </NativeSelect>
         </label>)}
       </div>
       {Boolean(selection.first) !== Boolean(selection.second) && <Banner tone="error" title="Completá la combinación">Seleccioná las dos categorías para continuar.</Banner>}

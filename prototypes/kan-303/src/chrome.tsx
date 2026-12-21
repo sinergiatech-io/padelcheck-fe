@@ -2,7 +2,8 @@ import { useRef, type ReactNode } from 'react'
 import { ClubBottomNav } from '@/features/club/category-policy/ClubBottomNav'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Banner } from '@/features/club/events/division-ui'
+import { Banner as ClubBanner } from '@/features/club/events/division-ui'
+import { Info } from 'lucide-react'
 import { useModalDialog } from '@/lib/modal-dialog'
 import backIcon from '@/assets/venues/back.svg'
 import arrowIcon from '@/assets/venues/arrow.svg'
@@ -230,4 +231,12 @@ export function AddPlayerButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export { Banner }
+type BannerProps = Parameters<typeof ClubBanner>[0]
+
+/** Prototype banner: Info uses a circle-i icon. The check stays reserved for Success. */
+export function Banner({ tone, icon, ...props }: BannerProps) {
+  const infoIcon = tone === 'info' && icon == null
+    ? <Info aria-hidden className="size-5 shrink-0 text-[#3676E0]" strokeWidth={2} />
+    : icon
+  return <ClubBanner tone={tone} icon={infoIcon} {...props} />
+}

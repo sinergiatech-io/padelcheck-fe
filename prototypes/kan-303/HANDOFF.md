@@ -113,6 +113,10 @@ Copy tomado de fuentes existentes:
 - «Te mandamos una invitación nueva, revisá tu correo» — decisión de producto
 - Pantalla 13b: banner Info «Ya hay una invitación pendiente» / «Ese email ya tiene una invitación pendiente. Podés reenviarla y el link anterior deja de funcionar.» y un solo botón principal «Reenviar invitación», que abre la misma confirmación que la pantalla 19. Si el email cambia, el botón vuelve a «Enviar invitación» y el banner desaparece. Copy aprobado en la revisión del prototipo.
 
+## Banners
+
+El banner compartido del prototipo usa un ícono de información (círculo con i) en el tono Info. El check queda solo para Success. Aplica a 04 (equipo vacío), 13b (invitación pendiente) y 32 (link reemplazado).
+
 ## Botones principales
 
 Cada pantalla muestra un solo botón primario a la vez.

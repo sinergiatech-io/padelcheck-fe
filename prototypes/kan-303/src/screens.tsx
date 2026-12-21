@@ -1,11 +1,11 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ClubBottomNav } from '@/features/club/category-policy/ClubBottomNav'
-import { Banner } from '@/features/club/events/division-ui'
 import { COPY, limitDetail, usageLine, warningDetail } from './copy'
 import {
   AddPlayerButton,
   AuthShell,
+  Banner,
   ClubShell,
   ConfirmDialog,
   DisabledInvite,

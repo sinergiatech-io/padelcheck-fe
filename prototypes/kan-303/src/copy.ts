@@ -48,7 +48,7 @@ export function inviteErrorCopy(code: string): { title: string; detail: string }
     case 'STAFF_ALREADY_ACTIVE':
       return { title: 'Esa persona ya es staff del club', detail: 'El email corresponde a un miembro activo. No se creó otra invitación.' }
     case 'STAFF_INVITATION_ALREADY_PENDING':
-      return { title: 'Ya hay una invitación pendiente', detail: 'Ese email ya tiene una invitación vigente. Podés reenviarla.' }
+      return { title: 'Ya hay una invitación pendiente', detail: 'Ese email ya tiene una invitación pendiente. Podés reenviarla y el link anterior deja de funcionar.' }
     case 'STAFF_INVITATION_OWN_ADMIN':
       return { title: 'Ese email es el del administrador', detail: 'No podés invitarte a vos mismo como staff.' }
     case 'STAFF_INVITATION_OTHER_CLUB':

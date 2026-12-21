@@ -51,7 +51,7 @@ Viewport del teléfono: **402 × 874**.
 | 11 | Invitar · formulario | `?escenario=invitar-form` | `screens/11-invitar-form.png` |
 | 12 | Email inválido | `?escenario=invitar-email-invalido` | `screens/12-invitar-email-invalido.png` |
 | 13a | Ya es staff activo | `?escenario=invitar-ya-activo` | `screens/13a-invitar-ya-activo.png` |
-| 13b | Ya hay pendiente, ofrece reenviar | `?escenario=invitar-ya-pendiente` | `screens/13b-invitar-ya-pendiente.png` |
+| 13b | Ya hay pendiente: banner Info y un solo botón «Reenviar invitación» | `?escenario=invitar-ya-pendiente` | `screens/13b-invitar-ya-pendiente.png` |
 | 14 | Email del administrador | `?escenario=invitar-propio-admin` | `screens/14-invitar-propio-admin.png` |
 | 15 | Admin/staff de otro club | `?escenario=invitar-otro-club` | `screens/15-invitar-otro-club.png` |
 | 16 | Límite al enviar | `?escenario=invitar-limite-submit` | `screens/16-invitar-limite-submit.png` |
@@ -100,7 +100,7 @@ Estos textos no tienen copy aprobado. En la UI se muestran limpios; acá quedan 
 - [texto provisorio] confirmaciones de reenviar, cancelar, quitar y dejar el club
 - [texto provisorio] «Te acercás al límite de usuarios staff»
 - [texto provisorio] «Con el club inactivo no se pueden enviar invitaciones.»
-- [texto provisorio] errores de invitación (`STAFF_ALREADY_ACTIVE`, pendiente, propio admin, otro club)
+- [texto provisorio] errores de invitación (`STAFF_ALREADY_ACTIVE`, propio admin, otro club)
 - [texto provisorio] estados de aceptación: vencido, cancelado, usado, inválido, club inactivo, otro email, Google no acreditado, otro club, rate limit, no disponible
 - [texto provisorio] «Dejaste el club»
 - [texto provisorio] pantalla mock de Plan del club y de Dashboard/Eventos
@@ -111,6 +111,15 @@ Copy tomado de fuentes existentes:
 - «El administrador del club gestiona el cambio de plan.» — notas `2309:9236` / `LimitBanner`
 - «Continuar con Google» — producción / Acceso a la Plataforma
 - «Te mandamos una invitación nueva, revisá tu correo» — decisión de producto
+- Pantalla 13b: banner Info «Ya hay una invitación pendiente» / «Ese email ya tiene una invitación pendiente. Podés reenviarla y el link anterior deja de funcionar.» y un solo botón principal «Reenviar invitación», que abre la misma confirmación que la pantalla 19. Si el email cambia, el botón vuelve a «Enviar invitación» y el banner desaparece. Copy aprobado en la revisión del prototipo.
+
+## Botones principales
+
+Cada pantalla muestra un solo botón primario a la vez.
+
+- 13b: se quitó el «Reenviar invitación» de arriba del campo. El único primario queda abajo.
+- 16: había dos primarios, «Ver plan» y «Enviar invitación». «Ver plan» queda primario y «Enviar invitación» pasa a secundario mientras el banner de límite sigue visible. Si se edita el email, el banner desaparece y «Enviar invitación» vuelve a primario.
+- 8: «Invitar usuario» está deshabilitado y «Ver plan» es el único primario activo, como en el wireframe `2309:9318`.
 
 ## Supuestos
 

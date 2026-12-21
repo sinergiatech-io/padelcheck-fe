@@ -290,20 +290,19 @@ function TeamDialogs({ state, actions }: { state: PrototypeState; actions: Actio
 }
 
 function InviteScreen({ state, actions }: { state: PrototypeState; actions: Actions }) {
+  const email = state.inviteEmail.trim().toLowerCase()
+  const pendingMatch = state.invitations.find((item) => !item.expired && item.email === email)
+  const limitBlocked = state.inviteBanner?.code === 'PLAN_STAFF_LIMIT_EXCEEDED'
+  const pendingBanner = state.inviteBanner?.code === 'STAFF_INVITATION_ALREADY_PENDING'
   return (
     <ClubShell title="Invitar usuario" back={() => actions.go('equipo')} selected="Mi Club" onNavigate={actions.go}>
       <p className="text-sm leading-5 text-[#605e64]">La invitación vence a los 7 días y reserva un cupo mientras esté vigente.</p>
       {state.inviteBanner && (
-        <Banner tone="error" title={state.inviteBanner.title}>
+        <Banner tone={pendingBanner ? 'info' : 'error'} title={state.inviteBanner.title}>
           {state.inviteBanner.detail}
         </Banner>
       )}
-      {state.inviteBanner?.code === 'STAFF_INVITATION_ALREADY_PENDING' && state.inviteBanner.invitationId && (
-        <Button className="h-12 w-full rounded-lg" onClick={() => actions.resend(state.inviteBanner!.invitationId!)}>
-          Reenviar invitación
-        </Button>
-      )}
-      {state.inviteBanner?.code === 'PLAN_STAFF_LIMIT_EXCEEDED' && (
+      {limitBlocked && (
         <Button className="h-12 w-full rounded-lg" onClick={() => actions.go('plan')}>
           {COPY.viewPlan}
         </Button>
@@ -325,9 +324,27 @@ function InviteScreen({ state, actions }: { state: PrototypeState; actions: Acti
           {state.inviteFieldError}
         </p>
       )}
-      <Button className="h-12 w-full rounded-lg" loading={state.inviteSending} loadingLabel="Enviando invitación…" disabled={state.inviteSending} onClick={actions.invite}>
-        Enviar invitación
-      </Button>
+      {pendingMatch ? (
+        <Button
+          className="h-12 w-full rounded-lg"
+          disabled={state.inviteSending}
+          onClick={() => actions.patch({ dialog: { type: 'resend', invitationId: pendingMatch.id, expired: false } })}
+        >
+          Reenviar invitación
+        </Button>
+      ) : (
+        <Button
+          className="h-12 w-full rounded-lg"
+          variant={limitBlocked ? 'secondary' : 'primary'}
+          loading={state.inviteSending}
+          loadingLabel="Enviando invitación…"
+          disabled={state.inviteSending}
+          onClick={actions.invite}
+        >
+          Enviar invitación
+        </Button>
+      )}
+      <TeamDialogs state={state} actions={actions} />
     </ClubShell>
   )
 }

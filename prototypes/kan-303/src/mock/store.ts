@@ -71,6 +71,8 @@ export function confirmResend(state: PrototypeState, invitationId: string): Prot
     ...state,
     invitations: [next, ...state.invitations.filter((item) => item.id !== invitationId)],
     dialog: null,
+    screen: 'equipo',
+    inviteBanner: null,
     notice: 'Reenviamos la invitación. El link anterior ya no sirve.',
   }
 }

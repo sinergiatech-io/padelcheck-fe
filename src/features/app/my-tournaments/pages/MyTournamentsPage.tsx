@@ -20,7 +20,7 @@ function MyTournamentsSkeleton({ tab }: { tab: MyTournamentTab }) {
         <div
           key={card}
           aria-hidden="true"
-          className={cn('rounded-2xl bg-[#dfdfdf]', history ? 'h-[216px]' : 'h-[212px]')}
+          className={cn('rounded-2xl bg-[#dfdfdf]', history ? 'h-[216px]' : 'h-[248px]')}
         />
       ))}
     </Skeleton>

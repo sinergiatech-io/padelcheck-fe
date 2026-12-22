@@ -1,17 +1,19 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AccountMenu } from '@/features/auth/components/AccountMenu'
 import { PlayerRanking } from '@/features/ranking/PlayerRanking'
 import { eventCategoryTabPath } from '@/features/app/events/category-routes'
 import { ArrowBackIcon } from '@/components/icons/NavigationIcons'
 import { Button } from '@/components/ui/button'
-import { CalendarTodayIcon } from '@/components/icons/TournamentCardIcons'
+import { ArrowForwardIcon, CalendarTodayIcon, LocationOnIcon } from '@/components/icons/TournamentCardIcons'
+import { EventStatusBadge } from '@/features/app/events/components/EventStatusBadge'
+import { TournamentResultChip } from '@/features/app/my-tournaments/components/TournamentResultChip'
 import cancelIcon from '@/assets/category-matches/cancel.svg'
 import matchesPlayedIcon from '@/assets/player-profile/matches-played.svg'
 import matchesWonIcon from '@/assets/player-profile/matches-won.svg'
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar'
 import { ChevronDown, Mail, Pencil, Phone } from 'lucide-react'
-import { hideProfileOn, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
+import { hideProfileOn, historyResultChip, resultLabel, tournamentResultsPath, usePlayerProfile, useSportingHistory, useTournamentResults } from './profile-api'
 import type { OwnProfile, Result, SportingProfile } from './profile-api'
 
 const date = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeZone: 'UTC' })
@@ -187,6 +189,13 @@ export function PlayerHistoryPage() {
   </>
 }
 
+function ResultDetailRow({ label, value }: { label: string; value: string }) {
+  return <div className="flex items-center justify-between text-body-sm leading-8">
+    <span className="font-medium text-[#605e64]">{label}</span>
+    <span className="font-semibold text-[#413f46]">{value}</span>
+  </div>
+}
+
 export function TournamentResultsPage() {
   const { playerId = '', eventId = '', divisionId = '' } = useParams()
   const location = useLocation()
@@ -194,40 +203,60 @@ export function TournamentResultsPage() {
   const params = new URLSearchParams(location.search)
   const active = params.get('active') === '1'
   const fromMyTournaments = params.get('source') === 'my-tournaments'
-  const categoryPath = active
-    ? `/app/events/${encodeURIComponent(eventId)}/categories/${encodeURIComponent(divisionId)}`
-    : eventCategoryTabPath(encodeURIComponent(eventId), encodeURIComponent(divisionId), 'cuadros')
-  const query = useTournamentResults(playerId, eventId, divisionId, active)
+  const categoryPath = eventCategoryTabPath(encodeURIComponent(eventId), encodeURIComponent(divisionId), 'cuadros')
+  const query = useTournamentResults(playerId, eventId, divisionId, false, !active)
   const data = hideProfileOn(query.error) ? undefined : query.data
+  const chip = data?.result && data.result in historyResultChip ? historyResultChip[data.result as keyof typeof historyResultChip] : undefined
+  if (active) return <Navigate to={`/app/events/${encodeURIComponent(eventId)}/categories/${encodeURIComponent(divisionId)}`} replace />
   return <>
-    <ProfileHeader title={active ? 'Detalle del torneo' : 'Resultados oficiales'} back={() => {
+    <ProfileHeader title="Resultados oficiales" back={() => {
       if (location.state?.fromHistory) navigate(-1)
-      else if (active || fromMyTournaments) navigate(`/app/my-tournaments?tab=${active ? 'activos' : 'historial'}`, { replace: true })
+      else if (fromMyTournaments) navigate('/app/my-tournaments?tab=historial', { replace: true })
       else navigate('/app/players/' + playerId + '/history', { replace: true })
     }} />
-    <div className="mx-auto flex max-w-[560px] flex-col gap-3 pt-5">
+    <div className="mx-auto flex w-full max-w-[402px] flex-col gap-3 pt-5 md:max-w-xl">
       {query.isPending && <ProfileSkeleton />}
-      {query.isError && <ProfileError onRetry={() => { void query.refetch() }}>{active ? 'No pudimos cargar el torneo.' : 'No pudimos cargar los resultados.'}</ProfileError>}
+      {query.isError && <ProfileError onRetry={() => { void query.refetch() }}>No pudimos cargar los resultados.</ProfileError>}
       {data && <>
-        <h2 className="text-lg font-semibold">{data.tournament}</h2>
-        <p className="text-sm text-[#605e64]">{data.category}</p>
-        {active && <section className="space-y-2 rounded-2xl border border-divider p-4 text-sm">
-          <p>{data.registration === 'WAITLIST' ? 'En lista de espera' : 'Inscripción confirmada'}</p>
-          <h3 className="font-semibold">Próximo partido</h3>
-          {data.nextMatch ? <>
-            <p>{new Date(data.nextMatch.startsAt).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' })}</p>
-            <p>{data.nextMatch.venue} · {data.nextMatch.court}</p>
-          </> : <p>Todavía no hay un partido programado.</p>}
-        </section>}
-        {!active && !data.matches.length && <p className="text-sm">Resultado no disponible</p>}
-        {data.matches.map(match => <article key={match.id} className="space-y-2 rounded-2xl border border-divider p-4 text-sm">
+        <section className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-surface">
+          <div className="px-4 pt-2">
+            <div className="flex items-center justify-between py-2">
+              <h2 className="min-w-0 truncate text-base font-bold leading-8 text-dark-900">{data.tournament}</h2>
+              {data.status && <EventStatusBadge status={data.status} className="ml-2 shrink-0 rounded-lg px-2 py-1" />}
+            </div>
+            <div className="pb-2">
+              {data.club && <p className="text-body-sm font-medium leading-8 text-[#605e64]">{data.club}</p>}
+              {data.locationName && <div className="flex items-center gap-2">
+                <LocationOnIcon size={24} color="#605E64" />
+                <span className="text-caption font-medium leading-8 text-[#605e64]">{data.locationName}</span>
+              </div>}
+              {data.date && <div className="flex h-6 items-center gap-2">
+                <CalendarTodayIcon size={24} color="#605E64" />
+                <span className="text-caption font-medium leading-6 text-[#605e64]">{date.format(utcDate(data.date))}</span>
+              </div>}
+            </div>
+          </div>
+          <div className="border-t border-[#b6b5b7] px-4 py-2">
+            <ResultDetailRow label="Categoría" value={data.category} />
+            {data.partnerName && <ResultDetailRow label="Compañero" value={data.partnerName} />}
+            {chip ? <div className="flex items-center justify-between">
+              <span className="text-body-sm font-medium leading-8 text-[#605e64]">Resultado</span>
+              <TournamentResultChip result={chip} />
+            </div> : data.result === 'UNAVAILABLE' || !data.matches.length
+              ? <ResultDetailRow label="Resultado" value="Resultado no disponible" /> : null}
+          </div>
+          <Link to={categoryPath} className="flex items-center justify-between px-4 py-1">
+            <span className="text-body-sm font-semibold leading-8 text-primary-600">Ver cuadro de la categoría</span>
+            <ArrowForwardIcon size={24} color="#B7BC33" />
+          </Link>
+        </section>
+        {!data.matches.length && <p className="text-sm">Resultado no disponible</p>}
+        {data.matches.map(match => <article key={match.id} className="space-y-1 rounded-2xl border border-[#e7e7e8] bg-surface p-4 text-sm">
+          {match.stage && <p className="text-[11px] font-semibold uppercase tracking-wide text-[#929195]">{match.stage}</p>}
           <h3 className="font-semibold">{match.home} vs. {match.away}</h3>
           <p>{match.walkover ? 'Walkover' : match.sets.length ? match.sets.map(set => set.home + '–' + set.away).join(' · ') : 'Marcador no disponible'}</p>
           <p className="text-[#605e64]">Ganadores: {match.winner}</p>
         </article>)}
-        {fromMyTournaments && <Button asChild variant="secondary" className="min-h-11 self-start">
-          <Link to={categoryPath}>{active ? 'Ver categoría' : 'Ver cuadro de la categoría'}</Link>
-        </Button>}
       </>}
     </div>
   </>

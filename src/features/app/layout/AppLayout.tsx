@@ -14,6 +14,7 @@ export default function AppLayout() {
   const playerShell = destination?.kind === 'player'
   const profile = playerShell && /^\/app\/(settings(?:\/|$)|players\/[^/]+)/.test(pathname)
   const profileFullScreen = profile && (/^\/app\/settings\//.test(pathname) || /\/(history|results)$/.test(pathname))
+  const officialResults = playerShell && /\/results$/.test(pathname)
   const eventDetail = Boolean(getEventIdFromAppPath(pathname))
 
   if (destination?.kind === 'club') {
@@ -22,7 +23,7 @@ export default function AppLayout() {
   }
 
   return (
-    <div className={profile ? 'flex min-h-screen flex-col bg-[#FEFEFE]' : eventDetail ? 'flex min-h-screen flex-col bg-[#f6f6f6]' : 'flex min-h-screen flex-col bg-background'}>
+    <div className={officialResults || eventDetail ? 'flex min-h-screen flex-col bg-[#f6f6f6]' : profile ? 'flex min-h-screen flex-col bg-[#FEFEFE]' : 'flex min-h-screen flex-col bg-background'}>
       {profile ? null : (
         <div className={eventDetail ? 'sticky top-0 z-40' : undefined}>
           <AppTopbar />

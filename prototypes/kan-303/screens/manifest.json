@@ -1,0 +1,190 @@
+[
+  {
+    "id": "mi-club-admin",
+    "file": "screens/01-mi-club-admin.png"
+  },
+  {
+    "id": "mi-club-staff",
+    "file": "screens/02-mi-club-staff.png"
+  },
+  {
+    "id": "equipo-admin",
+    "file": "screens/03-equipo-admin.png"
+  },
+  {
+    "id": "equipo-vacio",
+    "file": "screens/04-equipo-vacio.png"
+  },
+  {
+    "id": "equipo-elite",
+    "file": "screens/05-equipo-elite.png"
+  },
+  {
+    "id": "equipo-downgrade",
+    "file": "screens/06-equipo-downgrade.png"
+  },
+  {
+    "id": "equipo-staff",
+    "file": "screens/07-equipo-staff.png"
+  },
+  {
+    "id": "equipo-limite-admin",
+    "file": "screens/08-equipo-limite-admin.png"
+  },
+  {
+    "id": "equipo-limite-staff",
+    "file": "screens/09-equipo-limite-staff.png"
+  },
+  {
+    "id": "equipo-inactivo",
+    "file": "screens/10-equipo-inactivo.png"
+  },
+  {
+    "id": "equipo-proximidad",
+    "file": "screens/10b-equipo-proximidad.png"
+  },
+  {
+    "id": "invitar-form",
+    "file": "screens/11-invitar-form.png"
+  },
+  {
+    "id": "invitar-email-invalido",
+    "file": "screens/12-invitar-email-invalido.png"
+  },
+  {
+    "id": "invitar-ya-activo",
+    "file": "screens/13a-invitar-ya-activo.png"
+  },
+  {
+    "id": "invitar-ya-pendiente",
+    "file": "screens/13b-invitar-ya-pendiente.png"
+  },
+  {
+    "id": "invitar-propio-admin",
+    "file": "screens/14-invitar-propio-admin.png"
+  },
+  {
+    "id": "invitar-otro-club",
+    "file": "screens/15-invitar-otro-club.png"
+  },
+  {
+    "id": "invitar-limite-submit",
+    "file": "screens/16-invitar-limite-submit.png"
+  },
+  {
+    "id": "invitar-enviando",
+    "file": "screens/17-invitar-enviando.png"
+  },
+  {
+    "id": "invitar-exito",
+    "file": "screens/18-invitar-exito.png"
+  },
+  {
+    "id": "reenviar-pendiente",
+    "file": "screens/19-reenviar-pendiente.png"
+  },
+  {
+    "id": "reenviar-vencida",
+    "file": "screens/20-reenviar-vencida.png"
+  },
+  {
+    "id": "reenviar-vencida-limite",
+    "file": "screens/21-reenviar-vencida-limite.png"
+  },
+  {
+    "id": "cancelar-invitacion",
+    "file": "screens/22-cancelar-invitacion.png"
+  },
+  {
+    "id": "cancelar-vencida",
+    "file": "screens/22b-cancelar-vencida.png"
+  },
+  {
+    "id": "quitar-miembro",
+    "file": "screens/23-quitar-miembro.png"
+  },
+  {
+    "id": "quitar-resultado",
+    "file": "screens/23b-quitar-resultado.png"
+  },
+  {
+    "id": "dejar-club",
+    "file": "screens/24-dejar-club.png"
+  },
+  {
+    "id": "aceptar-cargando",
+    "file": "screens/25-aceptar-cargando.png"
+  },
+  {
+    "id": "aceptar-cuenta-existente",
+    "file": "screens/26-aceptar-cuenta-existente.png"
+  },
+  {
+    "id": "aceptar-sesion-mismo-email",
+    "file": "screens/27-aceptar-sesion-mismo-email.png"
+  },
+  {
+    "id": "aceptar-cuenta-nueva",
+    "file": "screens/28-aceptar-cuenta-nueva.png"
+  },
+  {
+    "id": "aceptar-exito",
+    "file": "screens/29-aceptar-exito.png"
+  },
+  {
+    "id": "aceptar-vencida",
+    "file": "screens/30-aceptar-vencida.png"
+  },
+  {
+    "id": "aceptar-cancelada",
+    "file": "screens/31-aceptar-cancelada.png"
+  },
+  {
+    "id": "aceptar-reemplazada",
+    "file": "screens/32-aceptar-reemplazada.png"
+  },
+  {
+    "id": "aceptar-usada",
+    "file": "screens/33-aceptar-usada.png"
+  },
+  {
+    "id": "aceptar-invalida",
+    "file": "screens/34-aceptar-invalida.png"
+  },
+  {
+    "id": "aceptar-club-inactivo",
+    "file": "screens/35-aceptar-club-inactivo.png"
+  },
+  {
+    "id": "aceptar-email-distinto",
+    "file": "screens/36-aceptar-email-distinto.png"
+  },
+  {
+    "id": "aceptar-google-no-acredita",
+    "file": "screens/37-aceptar-google-no-acredita.png"
+  },
+  {
+    "id": "aceptar-otro-club",
+    "file": "screens/38-aceptar-otro-club.png"
+  },
+  {
+    "id": "aceptar-rate-limit",
+    "file": "screens/39a-aceptar-rate-limit.png"
+  },
+  {
+    "id": "aceptar-no-disponible",
+    "file": "screens/39b-aceptar-no-disponible.png"
+  },
+  {
+    "id": "jugadores-staff",
+    "file": "screens/40-jugadores-staff.png"
+  },
+  {
+    "id": "equipo-cargando",
+    "file": "screens/41a-equipo-cargando.png"
+  },
+  {
+    "id": "equipo-error",
+    "file": "screens/41b-equipo-error.png"
+  }
+]

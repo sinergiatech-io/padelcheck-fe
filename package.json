@@ -39,7 +39,8 @@
     "test:transfer": "node scripts/test-transfer.cjs",
     "test:share-tournament-desktop": "node --test tests/share-tournament-desktop.test.cjs",
     "test:owner-logout": "node --test tests/owner-logout.test.cjs",
-    "test:login-help-removed": "node --test tests/login-help-removed.test.cjs"
+    "test:login-help-removed": "node --test tests/login-help-removed.test.cjs",
+    "test:official-results": "node --test tests/official-results.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

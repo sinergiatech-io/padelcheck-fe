@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useSearchParams } from 'react-router-dom'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useMatches, useSearchParams } from 'react-router-dom'
 import { pageHead } from '@/lib/marketing-seo'
+import { NotFoundPage, notFoundTitle } from './NotFoundPage'
 import { CategoryPolicyPage } from '@/features/club/category-policy/CategoryPolicyPage'
 import { ClubPlayerProfilePage } from '@/features/club/player-profile/ClubPlayerProfilePage'
 import { ClubPlayersPage } from '@/features/club/linked-players/ClubPlayersPage'
@@ -125,7 +126,21 @@ function ClubRegisterGate() {
 }
 function RouteMetadata() {
   const { pathname } = useLocation()
+  const missing = useMatches().some(match => match.id === 'not-found')
   useLayoutEffect(() => {
+    if (missing) {
+      document.head.querySelectorAll('[data-marketing-seo]').forEach(node => node.remove())
+      const previous = document.title
+      document.title = notFoundTitle
+      const robots = document.createElement('meta')
+      robots.name = 'robots'
+      robots.content = 'noindex'
+      document.head.append(robots)
+      return () => {
+        robots.remove()
+        document.title = previous
+      }
+    }
     if (import.meta.env.VITE_APP_ENV !== 'production') return
     const head = pageHead(pathname)
     document.head.querySelectorAll('[data-marketing-seo]').forEach(node => node.remove())
@@ -134,7 +149,7 @@ function RouteMetadata() {
     template.innerHTML = head
     document.title = template.content.querySelector('title')?.textContent || 'Padel Check - Gestión de torneos para clubes'
     document.head.append(...template.content.querySelectorAll('[data-marketing-seo]'))
-  }, [pathname])
+  }, [pathname, missing])
   return <Outlet />
 }
 
@@ -240,7 +255,7 @@ const router = createBrowserRouter(createRoutesFromElements(
         <Route path="/owner/catalog" element={<OwnerGate><OwnerCatalogPage /></OwnerGate>} />
         <Route path="/owner/notices" element={<OwnerGate><OwnerNoticesPage /></OwnerGate>} />
         <Route path="/owner/payments" element={<OwnerGate><OwnerPaymentSettingsPage /></OwnerGate>} />
-        <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
+        <Route id="not-found" path="*" element={<StartupReady><NotFoundPage /></StartupReady>} />
       </Route>
 ))
 

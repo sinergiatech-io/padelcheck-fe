@@ -2,43 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, type Plugin, type ResolvedConfig } from 'vite'
-import { getMarketingPage, marketingPages, siteName, siteOrigin } from './src/lib/marketing-seo'
-
-const socialImage = new URL('/favicon.png', siteOrigin).href
-
-function escapeHtml(value: string) {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-}
-
-function pageHead(path: keyof typeof marketingPages) {
-  const page = getMarketingPage(path)!
-  const title = escapeHtml(page.title)
-  const description = escapeHtml(page.description)
-  const website = path === '/'
-    ? '\n<script type="application/ld+json">' + JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: siteName,
-      alternateName: 'PadelCheck',
-      url: page.url,
-    }) + '</script>'
-    : ''
-
-  return '<title>' + title + '</title>\n' + [
-    '<meta name="description" content="' + description + '">',
-    '<link rel="canonical" href="' + page.url + '">',
-    '<meta property="og:type" content="website">',
-    '<meta property="og:site_name" content="' + siteName + '">',
-    '<meta property="og:locale" content="es_AR">',
-    '<meta property="og:url" content="' + page.url + '">',
-    '<meta property="og:title" content="' + title + '">',
-    '<meta property="og:description" content="' + description + '">',
-    '<meta property="og:image" content="' + socialImage + '">',
-    '<meta property="og:image:alt" content="Logo de Padel Check">',
-    '<meta name="twitter:card" content="summary">',
-  ].join('\n') + website
-}
+import { escapeHtml, marketingPages, pageHead, siteOrigin } from './src/lib/marketing-seo'
 
 async function renderLanding(root: string, mode: string, alias: Record<string, string>) {
   const directory = await mkdtemp(resolve(root, '.landing-render-'))

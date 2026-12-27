@@ -1,5 +1,6 @@
-import { useRef } from 'react'
-import { createBrowserRouter, createRoutesFromElements, Navigate, Route, RouterProvider, useLocation, useSearchParams } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useSearchParams } from 'react-router-dom'
+import { pageHead } from '@/lib/marketing-seo'
 import { CategoryPolicyPage } from '@/features/club/category-policy/CategoryPolicyPage'
 import { ClubPlayerProfilePage } from '@/features/club/player-profile/ClubPlayerProfilePage'
 import { ClubPlayersPage } from '@/features/club/linked-players/ClubPlayersPage'
@@ -122,8 +123,23 @@ function ClubRegisterGate() {
   // Google can navigate to this same route with a newly stored continuation.
   return <StartupReady><ClubRegisterPage key={googleDraft ? location.key : undefined} bearer={pending} /></StartupReady>
 }
+function RouteMetadata() {
+  const { pathname } = useLocation()
+  useLayoutEffect(() => {
+    if (import.meta.env.VITE_APP_ENV !== 'production') return
+    const head = pageHead(pathname)
+    document.head.querySelectorAll('[data-marketing-seo]').forEach(node => node.remove())
+    // Only parse markup from the same static catalog used by the production build.
+    const template = document.createElement('template')
+    template.innerHTML = head
+    document.title = template.content.querySelector('title')?.textContent || 'Padel Check - Gestión de torneos para clubes'
+    document.head.append(...template.content.querySelectorAll('[data-marketing-seo]'))
+  }, [pathname])
+  return <Outlet />
+}
+
 const router = createBrowserRouter(createRoutesFromElements(
-      <Route errorElement={<StartupRouteError />}>
+      <Route element={<RouteMetadata />} errorElement={<StartupRouteError />}>
         <Route path="/help" element={<StartupReady><HelpPage failure={window.location.hash === '#error'} /></StartupReady>} />
         <Route path="/club-dashboard-access/:clubId" element={<StartupReady><ClubDashboardAccessPage /></StartupReady>} />
         <Route path="/billing/return" element={<StartupReady><CheckoutReturnPage /></StartupReady>} />

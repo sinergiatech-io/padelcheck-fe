@@ -20,7 +20,8 @@ import { CheckIcon, CrossIcon, LimitIcon, MissingIcon } from './PricingIcons'
 import { focusRing } from './styles'
 
 export const cardWidth = 'w-[304px] min-[402px]:w-[330px]'
-const cardBox = `${cardWidth} shrink-0 snap-start rounded-lg border border-[#2E2B33] bg-[#1B1820] p-4 min-[402px]:p-5`
+// Reserve the loaded row height even before Inter loads. Taller content can still expand.
+const cardBox = `${cardWidth} min-h-[36.6875rem] min-[402px]:min-h-[35.9375rem] shrink-0 snap-start rounded-lg border border-[#2E2B33] bg-[#1B1820] p-4 min-[402px]:p-5`
 
 type CardProps = {
   offer: PricingOffer

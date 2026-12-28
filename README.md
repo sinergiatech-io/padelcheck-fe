@@ -58,7 +58,18 @@ npm run dev          # servidor de desarrollo (Vite, puerto 5173 por defecto)
 npm run build        # chequeo TypeScript + build de producción
 npm run preview      # sirve el build localmente
 npm run lint         # ESLint sobre el proyecto
+npm run proto:kan-303  # prototipo mobile KAN-303 (Equipo y staff), puerto 5174
 ```
+
+## Prototipo KAN-303
+
+Prototipo local de diseño mobile para Equipo y gestión de staff. No forma parte del build de producción.
+
+```bash
+npm run proto:kan-303
+```
+
+Abrí `http://localhost:5174/?escenario=mi-club-admin`. La galería está en `?vista=galeria`. El handoff está en `prototypes/kan-303/HANDOFF.md`.
 
 ## Desarrollo y API
 

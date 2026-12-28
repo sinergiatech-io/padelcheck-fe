@@ -8,6 +8,8 @@
     "test:category-policy": "node scripts/test-category-policy.cjs",
     "test:divisions": "node scripts/test-divisions.cjs",
     "dev": "vite",
+    "proto:kan-303": "vite --config prototypes/kan-303/vite.config.ts",
+    "proto:kan-303:build": "vite build --config prototypes/kan-303/vite.config.ts",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",

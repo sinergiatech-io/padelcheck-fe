@@ -24,7 +24,7 @@ async function renderLanding(root: string, mode: string, alias: Record<string, s
     })
     const serverEntry: typeof import('./src/features/public/landing/render-landing') =
       await import(pathToFileURL(resolve(directory, 'landing.mjs')).href)
-    return { markup: serverEntry.renderLanding(), heroImage: serverEntry.heroImage,
+    return { pricingMarkup: serverEntry.renderPricing(), markup: serverEntry.renderLanding(), heroImage: serverEntry.heroImage,
       notFound: serverEntry.renderNotFound(), routes: serverEntry.ROUTES }
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -46,7 +46,7 @@ export function marketingSeo(production: boolean): Plugin {
         .map(item => [item.find, item.replacement]))
       const headersPath = resolve(outDir, '_headers')
       const headers = await readFile(headersPath, 'utf8')
-      const { markup, heroImage, notFound, routes } = await renderLanding(root, mode, renderAliases)
+      const { pricingMarkup, markup, heroImage, notFound, routes } = await renderLanding(root, mode, renderAliases)
       const source = await readFile(resolve(root, 'src/routes/index.tsx'), 'utf8')
       const rewrites = pagesRewrites(source, routes, production)
       const html = await readFile(resolve(outDir, 'index.html'), 'utf8')
@@ -65,6 +65,7 @@ export function marketingSeo(production: boolean): Plugin {
         .replace('<div id="root"></div>', () => '<div id="root">' + markup + '</div>')
         .replace(/<noscript>[\s\S]*?<\/noscript>/, '')
       const pricing = html.replace(/<title>[^<]*<\/title>/, () => pageHead('/pricing'))
+        .replace('<div id="root"></div>', () => '<div id="root">' + pricingMarkup + '</div>')
 
       const urls = Object.keys(marketingPages).map(path => '  <url><loc>' + new URL(path, siteOrigin).href + '</loc></url>')
       await Promise.all([

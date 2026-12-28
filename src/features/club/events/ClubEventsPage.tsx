@@ -88,7 +88,11 @@ function EventList({ clubId, inactive, admin }: { clubId: string; inactive: bool
     refetchOnMount: 'always',
   })
   const events = useEventList(clubId)
-  const search = useEventSearch(events.data ?? [])
+  const [filter, setFilter] = useState<'Activos' | 'Finalizados'>('Activos')
+  const search = useEventSearch((events.data ?? []).filter(event => {
+    const archived = event.status === 'FINISHED' || event.status === 'CANCELLED'
+    return archived === (filter === 'Finalizados')
+  }))
   const navigate = useNavigate()
   return <Shell title="Eventos" footer={!inactive && (capacity.isSuccess && capacity.data === false
     ? <TournamentLimitBanner admin={admin} />
@@ -99,6 +103,14 @@ function EventList({ clubId, inactive, admin }: { clubId: string; inactive: bool
       <Input className="h-10 rounded-2xl border-[#b6b5b7] bg-[#fefefe] pl-12 text-sm shadow-none"
         aria-label="Buscar eventos" placeholder="Buscar eventos" value={search.search} onChange={event => search.setSearch(event.target.value)} />
     </label>
+    <div role="group" aria-label="Estado de los eventos" className="flex gap-2">
+      {(['Activos', 'Finalizados'] as const).map(label =>
+        <button key={label} type="button" aria-pressed={filter === label} onClick={() => setFilter(label)}
+          className="h-[34px] rounded-full border border-[#b6b5b7] px-4 text-sm font-medium text-[#120f18] aria-pressed:border-[#120f18] aria-pressed:bg-[#120f18] aria-pressed:text-white motion-safe:transition-colors">
+          {label}
+        </button>,
+      )}
+    </div>
     {events.isPending && <Skeleton className="flex flex-col gap-4" role="status" aria-label="Cargando eventos">{[1, 2].map(item =>
       <div key={item} className="h-[259px] rounded-2xl bg-[#dedede]" />,
     )}</Skeleton>}
@@ -108,10 +120,10 @@ function EventList({ clubId, inactive, admin }: { clubId: string; inactive: bool
     </div>}
     {events.data && !search.searching && search.events.length === 0 &&
       <section className="flex flex-col items-center gap-4 py-12 text-center">
-        <h2 className="text-base font-semibold">{search.search.trim() ? 'Sin resultados' : 'Todavía no hay eventos'}</h2>
+        <h2 className="text-base font-semibold">{search.search.trim() ? 'Sin resultados' : `No hay eventos ${filter.toLowerCase()}`}</h2>
         {search.search.trim()
-          ? <p className="text-sm text-[#605e64]">Probá otra búsqueda.</p>
-          : !inactive && <p className="text-sm text-[#605e64]">Creá un evento para empezar.</p>}
+          ? <p className="text-sm text-[#605e64]">Probá otra búsqueda o cambiá el filtro.</p>
+          : filter === 'Activos' && !inactive && <p className="text-sm text-[#605e64]">Creá un evento para empezar.</p>}
         {search.search.trim() && <Button variant="secondary" onClick={() => search.setSearch('')}>Limpiar búsqueda</Button>}
       </section>}
     {search.events.map(event => <EventCard key={event.id} event={event} />)}

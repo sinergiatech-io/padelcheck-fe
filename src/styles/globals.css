@@ -39,6 +39,14 @@
   }
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  /* «Nueva inscripción» del club y «Crear jugador» (text-sm, 14px): 16px on touch so iOS Safari does not zoom on focus. */
+  input.club-pair-touch-input,
+  select.club-pair-touch-input {
+    font-size: max(1rem, 16px);
+  }
+}
+
 @layer base {
   :root {
     --color-primary-100: 241 243 194;

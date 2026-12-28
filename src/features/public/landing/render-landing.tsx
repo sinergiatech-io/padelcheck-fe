@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { Route, Routes } from 'react-router-dom'
 import { StaticRouter } from 'react-router-dom/server.js'
 import heroImage from '@/assets/landing/hero.jpg'
+import { PricingContent } from '../pricing/pages/PricingPage'
 import { LandingPage } from './pages/LandingPage'
 import PublicLayout from '../shared/layouts/PublicLayout'
 import { NotFoundPage, notFoundTitle } from '@/routes/NotFoundPage'
@@ -31,6 +32,14 @@ export function renderLanding() {
           <Route index element={<LandingPage />} />
         </Route>
       </Routes>
+    </StaticRouter>,
+  )
+}
+
+export function renderPricing() {
+  return renderToStaticMarkup(
+    <StaticRouter location="/pricing">
+      <PricingContent isAuthenticated={false} />
     </StaticRouter>,
   )
 }

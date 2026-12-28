@@ -26,8 +26,12 @@ function prefersReducedMotion() {
 }
 
 export function PricingPage() {
-  const catalog = usePlanCatalog()
   const { isAuthenticated } = useAuth()
+  return <PricingContent isAuthenticated={isAuthenticated} />
+}
+
+export function PricingContent({ isAuthenticated }: { isAuthenticated: boolean }) {
+  const catalog = usePlanCatalog()
   const [focused, setFocused] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   const strip = useRef<HTMLDivElement>(null)
@@ -117,8 +121,8 @@ export function PricingPage() {
           <h1 className="mt-6 text-[32px] font-semibold leading-10 text-[#FAFAEB]">Compará los planes para tu club</h1>
           <p className="mt-2 text-base leading-6 text-[#B6B5B7]">Empezá gratis y elegí el plan que acompañe la actividad de tu club.</p>
 
+          {catalog.phase === 'loading' && <p role="status" className="sr-only">Cargando planes</p>}
           <div className="mt-5 text-[#120F18] empty:hidden">
-            {catalog.phase === 'loading' && <RegistrationBanner tone="info" title="Cargando planes" detail="Estamos consultando los planes disponibles." />}
             {catalog.phase === 'error' && <RegistrationBanner tone="error" role="alert" title="No pudimos cargar los planes" detail="Revisá tu conexión e intentá nuevamente." />}
             {catalog.phase === 'ready' && catalog.catalog?.status === 'empty' && <RegistrationBanner tone="warning" title="No hay planes disponibles" detail="Por el momento no hay planes para mostrar. Intentá nuevamente más tarde." />}
             {incomplete && <RegistrationBanner tone="warning" title="Información incompleta" detail="Algunos datos no están disponibles. Las ofertas sin datos no se pueden elegir por ahora." />}

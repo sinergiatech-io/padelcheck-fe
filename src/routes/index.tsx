@@ -1,22 +1,9 @@
-import { useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Navigate, Outlet, Route, RouterProvider, useLocation, useMatches, useSearchParams } from 'react-router-dom'
 import { pageHead } from '@/lib/marketing-seo'
 import { NotFoundPage, notFoundTitle } from './NotFoundPage'
-import { CategoryPolicyPage } from '@/features/club/category-policy/CategoryPolicyPage'
-import { ClubPlayerProfilePage } from '@/features/club/player-profile/ClubPlayerProfilePage'
-import { ClubPlayersPage } from '@/features/club/linked-players/ClubPlayersPage'
-import { ClubVenuesPage, MyClubPage } from '@/features/club/venues/ClubVenuesPage'
-import { ClubPlanPage } from '@/features/club/plan/ClubPlanPage'
-import { CheckoutReturnPage } from '@/features/club/plan/CheckoutReturnPage'
-import { ClubInfoPage } from '@/features/club/profile/ClubInfoPage'
-import { DirectClubPlayerPage } from '@/features/club/direct-players/DirectClubPlayerPage'
-import { ClubSportSettingsPage } from '@/features/club/profile/ClubSportSettingsPage'
-import { ClubPublicProfilePage } from '@/features/club/profile/ClubPublicProfilePage'
-import { RankingPage } from '@/features/ranking/RankingPage'
-import { RankingSettingsPage } from '@/features/ranking/RankingSettingsPage'
 import { useAuth } from '@/context/AuthContext'
 import { ROUTES } from '@/lib/constants'
-import { PublicEventsPage, PublicTournamentPage } from '@/features/public-tournaments/PublicTournamentsPage'
 import PublicLayout from '@/features/public/shared/layouts/PublicLayout'
 import AppLayout from '@/features/app/layout/AppLayout'
 import { LandingPage } from '@/features/public/landing/pages/LandingPage'
@@ -25,43 +12,156 @@ import { FaqPage } from '@/features/public/faq/pages/FaqPage'
 import { acceptedReturnPath } from '@/features/auth/access-destination'
 import { GoogleVerifyEmailPage } from '@/features/auth/components/GoogleJourney'
 import { readGoogleClubDraft } from '@/features/club-onboarding/google-club-draft'
-import { ContinuePage } from '@/features/auth/pages/ContinuePage'
-import { RecoveryPage } from '@/features/auth/pages/RecoveryPage'
-import { LoginPage } from '@/features/auth/pages/LoginPage'
-import { ClubRegisterPage } from '@/features/club-onboarding/ClubRegisterPage'
-import { PlayerRegisterPage } from '@/features/auth/pages/PlayerRegisterPage'
-import { SessionUnverifiedPage } from '@/features/auth/pages/SessionUnverifiedPage'
-import { MyTournamentsPage } from '@/features/app/my-tournaments/pages/MyTournamentsPage'
-import { PlayersPage } from '@/features/app/players/PlayersPage'
-import { PlayerHistoryPage, PlayerProfilePage, TournamentResultsPage } from '@/features/app/player-profile/ProfilePage'
-import { EditProfilePage, SecurityPage } from '@/features/app/player-profile/ProfileForms'
-import { DashboardPage } from '@/features/app/dashboard/pages/DashboardPage'
-import { ClubDashboardAccessPage } from '@/features/app/dashboard/pages/ClubDashboardAccessPage'
-import { DesignSystemPage } from '@/features/design-system/pages/DesignSystemPage'
-import { ClubEventsPage } from '@/features/club/events/ClubEventsPage'
-import { EventsListPage } from '@/features/app/events/pages/EventsListPage'
-import { EventsLocationPage } from '@/features/app/events/pages/EventsLocationPage'
-import { EventDetailPage } from '@/features/app/events/pages/EventDetailPage'
-import { EventCategoryLayout } from '@/features/app/events/pages/EventCategoryLayout'
-import {
-  EventCategoryDefaultRedirect,
-  EventCategoryTabPage,
-  LegacyEventEnrollRedirect,
-  LegacyEventTabRedirect,
-} from '@/features/app/events/pages/EventCategoryTabPage'
-import { EventCategoryEnrollPage } from '@/features/app/events/pages/EventCategoryEnrollPage'
 import { PlayerPublicationPage } from '@/features/auth/PlayerPublicationPage'
-import { OwnerPlayerPublicationPage } from '@/features/owner/OwnerPlayerPublicationPage'
-import { PilotLegalPage } from '@/features/public/PilotLegalPage'
-import { OwnerBillingPage } from '@/features/owner/OwnerBillingPage'
-import { OwnerCatalogPage } from '@/features/owner/OwnerCatalogPage'
-import { OwnerGate } from '@/features/owner/OwnerGate'
-import { OwnerNoticesPage } from '@/features/owner/OwnerNoticesPage'
-import { OwnerPaymentSettingsPage } from '@/features/owner/OwnerPaymentSettingsPage'
 import { ProtectedRoute } from './ProtectedRoute'
 import { ReportNotice } from '@/features/help/ReportNotice'
 import { HelpPage } from '@/features/help/HelpPage'
 import { StartupReady, StartupRouteError } from '@/features/startup/StartupReady'
+
+const CategoryPolicyPage = lazy(() =>
+  import('@/features/club/category-policy/CategoryPolicyPage').then(module => ({ default: module.CategoryPolicyPage })),
+)
+const ClubPlayerProfilePage = lazy(() =>
+  import('@/features/club/player-profile/ClubPlayerProfilePage').then(module => ({ default: module.ClubPlayerProfilePage })),
+)
+const ClubPlayersPage = lazy(() =>
+  import('@/features/club/linked-players/ClubPlayersPage').then(module => ({ default: module.ClubPlayersPage })),
+)
+const ClubVenuesPage = lazy(() =>
+  import('@/features/club/venues/ClubVenuesPage').then(module => ({ default: module.ClubVenuesPage })),
+)
+const MyClubPage = lazy(() =>
+  import('@/features/club/venues/ClubVenuesPage').then(module => ({ default: module.MyClubPage })),
+)
+const ClubPlanPage = lazy(() =>
+  import('@/features/club/plan/ClubPlanPage').then(module => ({ default: module.ClubPlanPage })),
+)
+const CheckoutReturnPage = lazy(() =>
+  import('@/features/club/plan/CheckoutReturnPage').then(module => ({ default: module.CheckoutReturnPage })),
+)
+const ClubInfoPage = lazy(() =>
+  import('@/features/club/profile/ClubInfoPage').then(module => ({ default: module.ClubInfoPage })),
+)
+const DirectClubPlayerPage = lazy(() =>
+  import('@/features/club/direct-players/DirectClubPlayerPage').then(module => ({ default: module.DirectClubPlayerPage })),
+)
+const ClubSportSettingsPage = lazy(() =>
+  import('@/features/club/profile/ClubSportSettingsPage').then(module => ({ default: module.ClubSportSettingsPage })),
+)
+const ClubPublicProfilePage = lazy(() =>
+  import('@/features/club/profile/ClubPublicProfilePage').then(module => ({ default: module.ClubPublicProfilePage })),
+)
+const RankingPage = lazy(() =>
+  import('@/features/ranking/RankingPage').then(module => ({ default: module.RankingPage })),
+)
+const RankingSettingsPage = lazy(() =>
+  import('@/features/ranking/RankingSettingsPage').then(module => ({ default: module.RankingSettingsPage })),
+)
+const PublicEventsPage = lazy(() =>
+  import('@/features/public-tournaments/PublicTournamentsPage').then(module => ({ default: module.PublicEventsPage })),
+)
+const PublicTournamentPage = lazy(() =>
+  import('@/features/public-tournaments/PublicTournamentsPage').then(module => ({ default: module.PublicTournamentPage })),
+)
+const ContinuePage = lazy(() =>
+  import('@/features/auth/pages/ContinuePage').then(module => ({ default: module.ContinuePage })),
+)
+const RecoveryPage = lazy(() =>
+  import('@/features/auth/pages/RecoveryPage').then(module => ({ default: module.RecoveryPage })),
+)
+const LoginPage = lazy(() =>
+  import('@/features/auth/pages/LoginPage').then(module => ({ default: module.LoginPage })),
+)
+const ClubRegisterPage = lazy(() =>
+  import('@/features/club-onboarding/ClubRegisterPage').then(module => ({ default: module.ClubRegisterPage })),
+)
+const PlayerRegisterPage = lazy(() =>
+  import('@/features/auth/pages/PlayerRegisterPage').then(module => ({ default: module.PlayerRegisterPage })),
+)
+const SessionUnverifiedPage = lazy(() =>
+  import('@/features/auth/pages/SessionUnverifiedPage').then(module => ({ default: module.SessionUnverifiedPage })),
+)
+const MyTournamentsPage = lazy(() =>
+  import('@/features/app/my-tournaments/pages/MyTournamentsPage').then(module => ({ default: module.MyTournamentsPage })),
+)
+const PlayersPage = lazy(() =>
+  import('@/features/app/players/PlayersPage').then(module => ({ default: module.PlayersPage })),
+)
+const PlayerHistoryPage = lazy(() =>
+  import('@/features/app/player-profile/ProfilePage').then(module => ({ default: module.PlayerHistoryPage })),
+)
+const PlayerProfilePage = lazy(() =>
+  import('@/features/app/player-profile/ProfilePage').then(module => ({ default: module.PlayerProfilePage })),
+)
+const TournamentResultsPage = lazy(() =>
+  import('@/features/app/player-profile/ProfilePage').then(module => ({ default: module.TournamentResultsPage })),
+)
+const EditProfilePage = lazy(() =>
+  import('@/features/app/player-profile/ProfileForms').then(module => ({ default: module.EditProfilePage })),
+)
+const SecurityPage = lazy(() =>
+  import('@/features/app/player-profile/ProfileForms').then(module => ({ default: module.SecurityPage })),
+)
+const DashboardPage = lazy(() =>
+  import('@/features/app/dashboard/pages/DashboardPage').then(module => ({ default: module.DashboardPage })),
+)
+const ClubDashboardAccessPage = lazy(() =>
+  import('@/features/app/dashboard/pages/ClubDashboardAccessPage').then(module => ({ default: module.ClubDashboardAccessPage })),
+)
+const DesignSystemPage = lazy(() =>
+  import('@/features/design-system/pages/DesignSystemPage').then(module => ({ default: module.DesignSystemPage })),
+)
+const ClubEventsPage = lazy(() =>
+  import('@/features/club/events/ClubEventsPage').then(module => ({ default: module.ClubEventsPage })),
+)
+const EventsListPage = lazy(() =>
+  import('@/features/app/events/pages/EventsListPage').then(module => ({ default: module.EventsListPage })),
+)
+const EventsLocationPage = lazy(() =>
+  import('@/features/app/events/pages/EventsLocationPage').then(module => ({ default: module.EventsLocationPage })),
+)
+const EventDetailPage = lazy(() =>
+  import('@/features/app/events/pages/EventDetailPage').then(module => ({ default: module.EventDetailPage })),
+)
+const EventCategoryLayout = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryLayout').then(module => ({ default: module.EventCategoryLayout })),
+)
+const EventCategoryDefaultRedirect = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryTabPage').then(module => ({ default: module.EventCategoryDefaultRedirect })),
+)
+const EventCategoryTabPage = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryTabPage').then(module => ({ default: module.EventCategoryTabPage })),
+)
+const LegacyEventEnrollRedirect = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryTabPage').then(module => ({ default: module.LegacyEventEnrollRedirect })),
+)
+const LegacyEventTabRedirect = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryTabPage').then(module => ({ default: module.LegacyEventTabRedirect })),
+)
+const EventCategoryEnrollPage = lazy(() =>
+  import('@/features/app/events/pages/EventCategoryEnrollPage').then(module => ({ default: module.EventCategoryEnrollPage })),
+)
+const OwnerPlayerPublicationPage = lazy(() =>
+  import('@/features/owner/OwnerPlayerPublicationPage').then(module => ({ default: module.OwnerPlayerPublicationPage })),
+)
+const PilotLegalPage = lazy(() =>
+  import('@/features/public/PilotLegalPage').then(module => ({ default: module.PilotLegalPage })),
+)
+const OwnerBillingPage = lazy(() =>
+  import('@/features/owner/OwnerBillingPage').then(module => ({ default: module.OwnerBillingPage })),
+)
+const OwnerCatalogPage = lazy(() =>
+  import('@/features/owner/OwnerCatalogPage').then(module => ({ default: module.OwnerCatalogPage })),
+)
+const OwnerGate = lazy(() =>
+  import('@/features/owner/OwnerGate').then(module => ({ default: module.OwnerGate })),
+)
+const OwnerNoticesPage = lazy(() =>
+  import('@/features/owner/OwnerNoticesPage').then(module => ({ default: module.OwnerNoticesPage })),
+)
+const OwnerPaymentSettingsPage = lazy(() =>
+  import('@/features/owner/OwnerPaymentSettingsPage').then(module => ({ default: module.OwnerPaymentSettingsPage })),
+)
 
 function ContinueRoute() {
   const [params] = useSearchParams()
@@ -150,7 +250,7 @@ function RouteMetadata() {
     document.title = template.content.querySelector('title')?.textContent || 'Padel Check - Gestión de torneos para clubes'
     document.head.append(...template.content.querySelectorAll('[data-marketing-seo]'))
   }, [pathname, missing])
-  return <Outlet />
+  return <Suspense fallback={<div role="status" className="p-6">Cargando…</div>}><Outlet /></Suspense>
 }
 
 const router = createBrowserRouter(createRoutesFromElements(

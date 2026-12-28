@@ -140,7 +140,11 @@ export function activatedPlan(resume: ResumeSnapshot | null): PlanCode {
 
 /* ---------- plan cards (limits come from the public GET /plans catalog; frame values are the documented fallback) ---------- */
 export interface PlanFeatureInput { key: string; kind: string; state: string; limit: number | null }
-export interface PlanOfferInput { code: string; features: PlanFeatureInput[] }
+export interface PlanOfferInput {
+  code: string
+  features: PlanFeatureInput[]
+  price?: { amount: string | null; currency: string | null; period: string | null; status: string } | null
+}
 export interface Bullet { before?: string; bold?: string; after: string }
 export interface PlanCard { code: PlanCode; bullets: Bullet[] }
 

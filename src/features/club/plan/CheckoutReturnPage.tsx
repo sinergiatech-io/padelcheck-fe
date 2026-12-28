@@ -1,19 +1,19 @@
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { readGoogleClubDraft } from '@/features/club-onboarding/google-club-draft'
-import { Link } from 'react-router-dom'
+import { loadSession } from '@/features/club-onboarding/model'
 
 export function CheckoutReturnPage() {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f8f8] px-4 py-10 text-[#120f18]">
-      <section className="w-full max-w-sm space-y-5 rounded-xl bg-white p-6">
-        <h1 className="text-2xl font-semibold">Volvé a PadelCheck</h1>
-        <p className="text-sm text-[#605e64]">Consultá el estado de tu pago en Plan del club.</p>
-        <a className="block rounded-xl bg-[#c9cf38] px-4 py-3 text-center font-medium" href="padelcheck://billing/return">
-          Abrir PadelCheck
-        </a>
-        <Link className="block px-4 py-2 text-center text-sm font-medium underline" to={readGoogleClubDraft() ? "/register/club" : "/club/plan"}>
-          Continuar en el navegador
-        </Link>
-      </section>
-    </main>
-  )
+  const [params] = useSearchParams()
+  const source = params.get('source')
+  const onboarding = source === 'onboarding' || (source === null && hasOnboardingCheckout())
+  return <Navigate to={onboarding ? '/register/club' : '/club/plan'} replace />
+}
+
+function hasOnboardingCheckout() {
+  if (readGoogleClubDraft()) return true
+  try {
+    return loadSession(window.localStorage)?.paying === true
+  } catch {
+    return false
+  }
 }

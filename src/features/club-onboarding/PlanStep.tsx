@@ -2,6 +2,7 @@ import { useEffect, type Ref } from 'react'
 import { RegistrationBanner } from '@/features/auth/components/RegistrationShell'
 import { MediumDialog } from '@/features/billing-transfer/MediumDialog'
 import { mediumActionLabel } from '@/features/billing-transfer/transfer-model'
+import { moneyLabel, monthlyPriceReady } from '@/features/club/plan/plan-model'
 import { NOTICE_COPY, type ClubOnboardingFlow, type FlowState } from './flow'
 import { planCards, type PlanCard } from './model'
 import { PrimaryButton, StepFrame, StepHeading } from './ui'
@@ -29,6 +30,16 @@ export function PlanStep({ flow, state, titleRef }: { flow: ClubOnboardingFlow; 
   const cards = planCards(state.offers)
   const busy = !!state.busy
   const paid = state.selectedPlan !== 'FREE'
+  const proPrice = state.offers?.find(offer => offer.code === 'PRO')?.price
+  const monthlyAmount = proPrice && monthlyPriceReady(proPrice)
+    ? moneyLabel(proPrice.amount, proPrice.currency)
+    : null
+  const proSubscription = state.selectedPlan === 'PRO' && state.medium === 'MERCADO_PAGO'
+  const mediumNote = state.medium === 'TRANSFER'
+    ? 'FREE sigue activo hasta que confirmemos la transferencia. Podés seguir configurando tu club.'
+    : proSubscription
+      ? `${monthlyAmount ? `PRO cuesta ${monthlyAmount} por mes. ` : ''}Autorizá los débitos mensuales en Mercado Pago. FREE sigue activo hasta que se acredite la primera cuota.`
+      : 'FREE sigue activo hasta que se confirme el pago.'
   return <StepFrame divider footer={<>
     {paid && <p className="text-sm font-semibold leading-5 text-[#605E64]">El plan se activa cuando se confirme el pago</p>}
     <PrimaryButton label={state.notice === 'plan' || state.notice === 'checkout' ? 'Reintentar' : 'Continuar'} loading={state.busy === 'plan'} onClick={() => void flow.continuePlan()} />
@@ -40,7 +51,7 @@ export function PlanStep({ flow, state, titleRef }: { flow: ClubOnboardingFlow; 
     </div>
     <MediumDialog open={state.mediumOpen} planCode={state.selectedPlan} medium={state.medium} busy={state.busy === 'plan'}
       error={state.notice === 'medium' ? NOTICE_COPY.medium.detail : null}
-      note={state.medium === 'TRANSFER' ? 'FREE sigue activo hasta que confirmemos la transferencia. Podés seguir configurando tu club.' : 'FREE sigue activo hasta que se confirme el pago.'}
+      note={mediumNote}
       confirmLabel={mediumActionLabel(state.medium, 'Continuar al pago')}
       loadingLabel={state.medium === 'TRANSFER' ? 'Registrando pedido…' : 'Iniciando cobro…'}
       onSelect={medium => flow.selectMedium(medium)} onCancel={() => flow.cancelMedium()} onConfirm={() => void flow.confirmMedium()} />

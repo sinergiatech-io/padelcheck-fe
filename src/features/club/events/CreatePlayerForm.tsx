@@ -72,7 +72,7 @@ export function CreatePlayerForm({ scope, divisionTitle, slot, teammateId, pendi
           <input id={'club-invite-' + key} value={draft[key]} type={key === 'email' ? 'email' : 'text'} autoComplete="off"
             maxLength={key === 'email' ? 254 : 100} disabled={busy} required aria-invalid={!!errors[key]}
             aria-describedby={errors[key] ? 'club-invite-error-' + key : undefined}
-            className={inputClass + (errors[key] ? ' border-red-500' : ' border-[#929195]')}
+            className={'club-pair-touch-input ' + inputClass + (errors[key] ? ' border-red-500' : ' border-[#929195]')}
             placeholder={placeholders[key]} onChange={event => invite.setField(key, event.target.value)} />
           {errors[key] && <p role="alert" id={'club-invite-error-' + key} className="text-xs text-red-700">{errors[key]}</p>}
         </div>)}
@@ -80,7 +80,7 @@ export function CreatePlayerForm({ scope, divisionTitle, slot, teammateId, pendi
           <label htmlFor={'club-invite-' + key} className="text-sm font-medium">{invitationLabels[key]} <span className="text-red-600">*</span></label>
           <NativeSelect id={'club-invite-' + key} value={draft[key]} disabled={busy || key === 'categoryId' && !catalog.data}
               required aria-invalid={!!errors[key]} aria-describedby={errors[key] ? 'club-invite-error-' + key : undefined}
-              className={inputClass + ' ' + (draft[key] ? '' : 'text-[#605e64] ') + (errors[key] ? 'border-red-500' : 'border-[#929195]')}
+              className={'club-pair-touch-input ' + inputClass + ' ' + (draft[key] ? '' : 'text-[#605e64] ') + (errors[key] ? 'border-red-500' : 'border-[#929195]')}
               onChange={event => invite.setField(key, event.target.value)}>
               <option value="" disabled>{key === 'categoryId' && catalog.isPending ? 'Cargando categorías…' : 'Seleccionar'}</option>
               {candidates[key].map(option => <option key={option.value} value={option.value}>{option.label}</option>)}

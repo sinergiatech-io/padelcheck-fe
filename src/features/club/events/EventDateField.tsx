@@ -34,7 +34,7 @@ export function EventDateField({
         onClick={() => onValueChange('')}>Borrar</button>}
     </div>
     <Input id={id} type={type} value={value} min={min} required={required} disabled={disabled}
-      className={cn(className, 'event-date-input block min-h-0 min-w-0 max-w-full appearance-none box-border py-0 text-left')}
+      className={cn(className, 'event-date-input min-h-0 min-w-0 max-w-full appearance-none box-border py-0 text-left')}
       onInput={syncValue} onChange={syncValue} onBlur={syncValue} />
   </div>
 }

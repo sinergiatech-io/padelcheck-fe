@@ -273,7 +273,7 @@ function PlayerSlot({ number, player, excludeId, disabled, select, create }: {
     </div> : <div className="flex flex-col gap-1">
       <div className="flex h-14 items-center gap-2 rounded-lg border border-[#b7bc33] px-4 focus-within:ring-2 focus-within:ring-[#919619]">
         <img src={pairSearch} alt="" width={24} height={24} />
-        <input id={id} className="min-w-0 flex-1 bg-transparent text-sm outline-none" role="searchbox" inputMode="search" placeholder="Buscar jugador…"
+        <input id={id} className="club-pair-touch-input min-w-0 flex-1 bg-transparent text-sm outline-none" role="searchbox" inputMode="search" placeholder="Buscar jugador…"
           value={query} disabled={disabled} autoComplete="off" onChange={event => setQuery(event.target.value)} />
       </div>
       {query.trim().length >= 2 && search.isFetching && <p role="status" className="px-2 py-1 text-sm">Buscando…</p>}

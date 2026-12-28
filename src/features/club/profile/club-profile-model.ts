@@ -112,6 +112,55 @@ export function framedMediaStyle(value: ImageFraming | null | undefined, mode: '
   } as const
 }
 
+/**
+ * Portada: encuadre como el flyer del evento. offsetX/offsetY (−50…50) eligen qué parte se ve
+ * mediante object-position (0…100 %), y el zoom escala desde ese mismo punto, así la imagen
+ * siempre cubre el marco. Sin translate.
+ */
+export function coverPosition(offset: number) {
+  return Math.max(0, Math.min(100, 50 + offset))
+}
+
+export function coverMediaStyle(value: ImageFraming | null | undefined) {
+  const f = framing(value)
+  const x = coverPosition(f.offsetX)
+  const y = coverPosition(f.offsetY)
+  const origin = `${x}% ${y}%`
+  return {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    objectPosition: origin,
+    transform: `scale(${f.scale})`,
+    transformOrigin: origin,
+  } as const
+}
+
+type Size = { width: number; height: number }
+
+/** Píxeles de imagen que sobran fuera del marco en cada eje (tamaño natural × factor cover × zoom − marco). */
+export function coverOverflow(natural: Size, frame: Size, scale: number) {
+  if (!(natural.width > 0 && natural.height > 0 && frame.width > 0 && frame.height > 0)) return { x: 0, y: 0 }
+  const k = Math.max(frame.width / natural.width, frame.height / natural.height) * (scale > 0 ? scale : 1)
+  return {
+    x: Math.max(0, natural.width * k - frame.width),
+    y: Math.max(0, natural.height * k - frame.height),
+  }
+}
+
+export function clampCoverOffset(value: number) {
+  return Math.max(-50, Math.min(50, value))
+}
+
+/**
+ * Arrastre: mover la imagen `delta` px sigue al dedo, así que el offset baja cuando se arrastra
+ * hacia la derecha o abajo. Sin sobrante en ese eje no hay nada que mover.
+ */
+export function dragCoverOffset(start: number, delta: number, overflow: number) {
+  if (!(overflow > 0.5)) return clampCoverOffset(start)
+  return clampCoverOffset(start - delta / overflow * 100)
+}
+
 const HM = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /** Strict HH:mm; closing may be 24:00 (end of day). */

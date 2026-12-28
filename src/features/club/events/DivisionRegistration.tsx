@@ -36,7 +36,7 @@ function PlayerPaymentControl({ scope, entryId, playerId, name, payment }: {
         (payment.paid ? 'bg-[#eef0c1] text-[#414600] hover:bg-[#e5e8a0] active:bg-[#dce07b]'
           : 'bg-[#f4f3f5] text-[#48474e] hover:bg-[#e7e7e8] active:bg-[#dedde0]')}
       aria-label={status + ' de ' + name + '. ' + action}
-      disabled={mutation.isPending} aria-busy={mutation.isPending}
+      loading={mutation.isPending} loadingLabel={'Guardando pago de ' + name}
       onClick={() => mutation.mutate(!payment.paid)}>{status}</Button>
     {mutation.isError && <p role="alert" className="col-span-full text-xs text-[#b32222]">No pudimos guardar el pago. Volvé a intentar.</p>}
   </>

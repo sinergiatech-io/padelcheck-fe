@@ -67,7 +67,7 @@ export function RegistrationWindowFields({ form, disabled = false, optional = fa
     <EventDateField className="mt-1.5 h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none"
       labelClassName="text-xs text-[#605e64]" label="Cierre" type="datetime-local" required={!optional || form.mode === 'AUTOMATIC'}
       value={form.end} disabled={disabled} onValueChange={form.setEnd} />
-    <label className="grid gap-1.5 text-xs text-[#605e64]">Precio por pareja (ARS)
+    <label className="grid gap-1.5 text-xs text-[#605e64]">Precio por persona (ARS)
       <Input className="h-11 rounded-lg border-[#b6b5b7] text-sm shadow-none" inputMode="decimal" required={!optional} value={form.fee}
         disabled={disabled} onChange={e => form.setFee(e.target.value)} />
     </label>

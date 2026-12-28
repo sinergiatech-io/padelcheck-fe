@@ -20,7 +20,8 @@ import { CheckIcon, CrossIcon, LimitIcon, MissingIcon } from './PricingIcons'
 import { focusRing } from './styles'
 
 export const cardWidth = 'w-[304px] min-[402px]:w-[330px]'
-const cardBox = `${cardWidth} shrink-0 snap-start rounded-lg border border-[#2E2B33] bg-[#1B1820] p-4 min-[402px]:p-5`
+// Reserve the loaded row height even before Inter loads. Taller content can still expand.
+const cardBox = `${cardWidth} min-h-[36.6875rem] min-[402px]:min-h-[35.9375rem] shrink-0 snap-start rounded-lg border border-[#2E2B33] bg-[#1B1820] p-4 min-[402px]:p-5`
 
 type CardProps = {
   offer: PricingOffer
@@ -93,19 +94,19 @@ export function SkeletonCard({ code }: { code: OfferCode }) {
   return (
     <section aria-label={`${code}, cargando`} className={`${cardBox} flex flex-col`}>
       <p className="text-4xl font-bold leading-10 text-[#FAFAEB]">{code}</p>
-      <Skeleton className={`mt-3 h-4 w-40 ${bar}`} />
-      <Skeleton className={`mt-2 h-3 w-24 ${bar}`} />
+      <p className="mt-2 text-base leading-6 text-[#E7E7E8]">{OFFER_PURPOSE[code]}</p>
+      <Skeleton className={`mt-1 h-5 w-24 ${bar}`} />
       <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5">
-        {LIMITS.map(({ key }) => (
+        {LIMITS.map(({ key, label }) => (
           <div key={key}>
-            <Skeleton className={`h-6 w-14 ${bar}`} />
-            <Skeleton className={`mt-2 h-3 w-24 ${bar}`} />
+            <Skeleton className={`h-9 w-14 ${bar}`} />
+            <span aria-hidden="true" className="invisible mt-1 block text-sm leading-5">{label}</span>
           </div>
         ))}
       </div>
-      <div className="my-4 h-px bg-[#2E2B33]" />
-      <div className="flex flex-col gap-3">
-        {FLAGS.map(({ key }) => <Skeleton key={key} className={`h-4 w-full ${bar}`} />)}
+      <div className="my-5 h-px bg-[#2E2B33]" />
+      <div className="flex flex-col gap-5">
+        {FLAGS.map(({ key }) => <Skeleton key={key} className={`h-5 w-full ${bar}`} />)}
       </div>
       <div className="mt-auto pt-6">
         <button type="button" disabled className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-lg bg-[#3A3740] px-6 text-sm font-medium leading-[21px] text-[#929195]">

@@ -7,7 +7,7 @@ import { AppBottomNav } from '@/features/app/layout/components/AppBottomNav'
 import { publicApiClient } from '@/lib/api-client'
 import { API_BASE } from '@/lib/constants'
 import { ClubBottomNav } from '../category-policy/ClubBottomNav'
-import { absoluteMedia, framedMediaStyle, parsePublic, type ClubPublicProfile } from './club-profile-model'
+import { absoluteMedia, coverMediaStyle, framedMediaStyle, parsePublic, type ClubPublicProfile } from './club-profile-model'
 import { ClubTournamentGroups } from '@/features/public-tournaments/PublicTournamentsPage'
 import infoIcon from '@/assets/venues/info.svg'
 
@@ -71,7 +71,7 @@ export function ClubPublicProfilePage({ preview = false }: { preview?: boolean }
                   <section className="overflow-hidden rounded-xl bg-white shadow-sm">
                     {cover ? (
                       <div className="aspect-[370/184] w-full overflow-hidden bg-[#e7e7e8]">
-                        <img src={cover} alt="" className="h-full w-full" style={framedMediaStyle(profile.coverFraming, 'cover')} />
+                        <img src={cover} alt="" className="h-full w-full" style={coverMediaStyle(profile.coverFraming)} />
                       </div>
                     ) : null}
                     <div className="flex items-center gap-3 p-4">

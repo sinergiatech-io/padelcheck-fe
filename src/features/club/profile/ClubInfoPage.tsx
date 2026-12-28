@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { useBlocker, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,7 +9,7 @@ import editIcon from '@/assets/venues/edit.svg'
 import checkIcon from '@/assets/category-policy/check.svg'
 import errorIcon from '@/assets/category-policy/error.svg'
 import { ClubLocationFields } from './ClubLocationFields'
-import { framedMediaStyle, framing, type ImageFraming } from './club-profile-model'
+import { coverMediaStyle, coverOverflow, dragCoverOffset, framedMediaStyle, framing, type ImageFraming } from './club-profile-model'
 import { useClubProfile, type UploadedMedia } from './use-club-profile'
 import { openModalDialog } from '@/lib/modal-dialog'
 
@@ -70,19 +70,61 @@ function FramingEditor({ title, src, initial, aspect, onCancel, onApply }: {
   const [scale, setScale] = useState(initial.scale)
   const [offsetX, setOffsetX] = useState(initial.offsetX)
   const [offsetY, setOffsetY] = useState(initial.offsetY)
+  const isCover = aspect === 'cover'
   const mode = aspect === 'square' ? 'contain' : 'cover'
   const frameClass = aspect === 'square' ? 'h-64 w-64' : 'aspect-[370/184] w-full max-w-md'
-  const preview = framedMediaStyle({ scale, offsetX, offsetY }, mode)
+  // Portada: object-position + zoom desde ese punto (como el flyer). Logo: comportamiento actual.
+  const preview = isCover ? coverMediaStyle({ scale, offsetX, offsetY }) : framedMediaStyle({ scale, offsetX, offsetY }, mode)
+  const drag = useRef<{ pointer: number; x: number; y: number; offsetX: number; offsetY: number; overflowX: number; overflowY: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  function beginDrag(event: PointerEvent<HTMLImageElement>) {
+    if (!isCover || !event.isPrimary || event.button !== 0) return
+    const img = event.currentTarget
+    const frame = img.parentElement
+    if (!frame) return
+    const rect = frame.getBoundingClientRect()
+    const overflow = coverOverflow(
+      { width: img.naturalWidth, height: img.naturalHeight },
+      { width: rect.width, height: rect.height },
+      scale,
+    )
+    if (overflow.x <= 0.5 && overflow.y <= 0.5) return
+    img.setPointerCapture(event.pointerId)
+    drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, offsetX, offsetY, overflowX: overflow.x, overflowY: overflow.y }
+    setDragging(true)
+  }
+
+  function moveDrag(event: PointerEvent<HTMLImageElement>) {
+    const start = drag.current
+    if (!start || start.pointer !== event.pointerId) return
+    setOffsetX(Math.round(dragCoverOffset(start.offsetX, event.clientX - start.x, start.overflowX)))
+    setOffsetY(Math.round(dragCoverOffset(start.offsetY, event.clientY - start.y, start.overflowY)))
+  }
+
+  function endDrag(event: PointerEvent<HTMLImageElement>) {
+    if (drag.current?.pointer !== event.pointerId) return
+    drag.current = null
+    setDragging(false)
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-dark-900 text-white">
       <header className="flex h-14 items-center gap-2 px-4">
         <button type="button" aria-label="Cancelar encuadre" onClick={onCancel} className="h-10 w-10">X</button>
         <h2 className="text-lg font-semibold">{title}</h2>
       </header>
-      <div className="flex flex-1 items-center justify-center px-4">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4">
         <div className={`overflow-hidden bg-[#2a2730] ${frameClass}`}>
-          <img src={src} alt="" style={preview} />
+          {isCover ? (
+            <img src={src} alt="" draggable={false} style={preview}
+              className={`touch-none select-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+              onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} />
+          ) : (
+            <img src={src} alt="" style={preview} />
+          )}
         </div>
+        {isCover && <p className="text-center text-sm text-white/80">Arrastrá la imagen para elegir qué parte se ve</p>}
       </div>
       <div className="space-y-3 px-4 pb-8">
         <label className="block text-sm">Zoom
@@ -216,7 +258,7 @@ export function ClubInfoPage() {
                   {/* Crop the image, not the menu that opens outside the banner. */}
                   <div className="absolute inset-0 overflow-hidden rounded-t-xl bg-[#e7e7e8]">
                     {draft.coverPhotoUrl && !draft.clearCover ? (
-                      <img src={draft.coverPhotoUrl} alt="" className="h-full w-full" style={framedMediaStyle(draft.coverFraming, 'cover')} />
+                      <img src={draft.coverPhotoUrl} alt="" className="h-full w-full" style={coverMediaStyle(draft.coverFraming)} />
                     ) : (
                       <div className="flex h-full items-center justify-center">
                         <button

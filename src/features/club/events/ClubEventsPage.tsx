@@ -20,6 +20,7 @@ import { hubNotice } from './hub-model'
 import { clubEvents } from './event-api'
 import { publicTournamentKey } from '@/features/public-tournaments/api'
 import { EventCard as TournamentCard } from '@/features/app/events/components/EventCard'
+import { getEventStatusChip } from '@/features/app/events/event-status-chip'
 import { canEditEvent, eventWrite, rankingAnnualLabel, withUploadedFlyer, withoutFlyer } from './event-model'
 import { EventRankingChoice } from './EventRankingChoice'
 import { EventFlyerCover } from '@/features/app/events/components/EventFlyerCover'
@@ -27,7 +28,7 @@ import { EventFlyerField } from './EventFlyerField'
 import { useRegistrationActions, useRegistrationWindow } from './registration-window'
 import { RegistrationWindowFields } from './EventRegistrationControls'
 import {
-  availableInfrastructure, customNotice, eventDates, eventPrice, presets, statusLabels, toggleChoice, toggleVenue,
+  availableInfrastructure, customNotice, eventDates, eventPrice, presets, toggleChoice, toggleVenue,
   validEventDates, validInfrastructure, venueLocation, type ClubEvent, type ClubEventDetail, type EventDraft,
 } from './event-model'
 import { detailKey, listKey, useEventDetail, useEventList, useEventSearch, useEventWizard } from './use-club-events'
@@ -135,7 +136,7 @@ function EventCard({ event }: { event: ClubEvent }) {
   return <article className="overflow-hidden rounded-2xl border border-[#e7e7e8] bg-[#fefefe]">
     <EventFlyerCover flyerUrl={event.flyerUrl} title={event.name} className="h-[110px]" flyerPositionY={event.flyerPositionY}
       gradientClassName="bg-gradient-to-br from-[#e5e8a0] to-[#eef0c1]" overlayClassName="flex items-start justify-end p-3">
-      <span className={'rounded-lg px-2 py-1 text-xs leading-4 ' + (event.status === 'INSCRIPTION_OPEN' ? 'bg-[#c9cf38]' : 'bg-[#dedde0]')}>{statusLabels[event.status]}</span>
+      <span className={'rounded-lg px-2 py-1 text-xs leading-4 ' + getEventStatusChip(event.status).className}>{getEventStatusChip(event.status).label}</span>
     </EventFlyerCover>
     <div className="flex flex-col gap-1 px-4 pb-2 pt-2">
       <div className="flex items-center justify-between gap-2">

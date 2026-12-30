@@ -14,13 +14,13 @@ import { EventFlyerCover } from './EventFlyerCover'
 
 type CardEvent = Pick<Event, 'id' | 'title' | 'club' | 'status' | 'locationName' | 'dateLabel' | 'flyerUrl' | 'flyerPositionY'> & { priceLabel?: string; rankingLabel?: string }
 
-export function EventCard({ event, detail = false, clubHub = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: string }) {
+export function EventCard({ event, detail = false, href }: { event: CardEvent; detail?: boolean; clubHub?: boolean; href?: string }) {
   const color = detail ? '#C9CF38' : '#605E64'
   const card = (
     <Card className="overflow-hidden rounded-2xl border border-[#e7e7e8] shadow-none">
       <EventFlyerCover flyerUrl={event.flyerUrl} title={event.title} className="h-[111px] rounded-t-2xl" flyerPositionY={event.flyerPositionY}
         gradientStyle={{ backgroundImage: EVENT_HERO_GRADIENT_CSS }} overlayClassName="flex items-start justify-end px-2.5 py-3">
-        <EventStatusBadge status={event.status} detail={detail} clubHub={clubHub} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
+        <EventStatusBadge status={event.status} className={detail ? 'rounded-[8px] px-2 py-[3px] text-[12px] font-normal leading-4' : 'rounded-lg px-2 py-1 text-caption font-normal'} />
       </EventFlyerCover>
       <CardContent className="p-0">
         <div className={detail ? 'space-y-2 px-4 py-4' : 'px-4 pt-3'}>

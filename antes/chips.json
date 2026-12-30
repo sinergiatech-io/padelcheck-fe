@@ -1,0 +1,842 @@
+[
+ {
+  "screen": "club-eventos-lista",
+  "width": 390,
+  "path": "/club/events",
+  "chips": [
+   {
+    "text": "Borrador",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 294,
+    "y": 199
+   },
+   {
+    "text": "Publicado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 289,
+    "y": 507
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 815
+   },
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 216,
+    "y": 1107
+   },
+   {
+    "text": "En curso",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 296,
+    "y": 1399
+   }
+  ]
+ },
+ {
+  "screen": "club-eventos-lista-finalizados",
+  "width": 390,
+  "path": "/club/events",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 287,
+    "y": 199
+   },
+   {
+    "text": "Cancelado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 284,
+    "y": 491
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-DRAFT",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000000",
+  "chips": [
+   {
+    "text": "Borrador",
+    "bg": "#adadad",
+    "color": "#120f18",
+    "x": 294,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-PUBLISHED",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 289,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-INSCRIPTION_OPEN",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-INSCRIPTION_CLOSED",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 216,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-IN_PROGRESS",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 253,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-FINISHED",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 287,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-CANCELLED",
+  "width": 390,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000006",
+  "chips": [
+   {
+    "text": "Cancelado",
+    "bg": "#f56868",
+    "color": "#120f18",
+    "x": 284,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "jugador-eventos-lista",
+  "width": 390,
+  "path": "/app/events",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 289,
+    "y": 194
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 485
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 298,
+    "y": 776
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 253,
+    "y": 1067
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 287,
+    "y": 1358
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-INSCRIPTION_OPEN",
+  "width": 390,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-INSCRIPTION_CLOSED",
+  "width": 390,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 216,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-IN_PROGRESS",
+  "width": 390,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 253,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-FINISHED",
+  "width": 390,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 287,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-PUBLISHED",
+  "width": 390,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 289,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-mis-torneos",
+  "width": 390,
+  "path": "/app/my-tournaments",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 215,
+    "y": 149
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 292,
+    "y": 432
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 247,
+    "y": 715
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 281,
+    "y": 998
+   }
+  ]
+ },
+ {
+  "screen": "publico-lista",
+  "width": 390,
+  "path": "/tournaments",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 289,
+    "y": 262
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 553
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 298,
+    "y": 844
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 253,
+    "y": 1135
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 287,
+    "y": 1426
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-PUBLISHED",
+  "width": 390,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 289,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-INSCRIPTION_OPEN",
+  "width": 390,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 221,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-IN_PROGRESS",
+  "width": 390,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 253,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-FINISHED",
+  "width": 390,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 287,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-INSCRIPTION_CLOSED",
+  "width": 390,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 216,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "club-eventos-lista",
+  "width": 1440,
+  "path": "/club/events",
+  "chips": [
+   {
+    "text": "Borrador",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 912,
+    "y": 199
+   },
+   {
+    "text": "Publicado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 907,
+    "y": 507
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 839,
+    "y": 815
+   },
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 834,
+    "y": 1107
+   },
+   {
+    "text": "En curso",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 914,
+    "y": 1399
+   }
+  ]
+ },
+ {
+  "screen": "club-eventos-lista-finalizados",
+  "width": 1440,
+  "path": "/club/events",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 905,
+    "y": 199
+   },
+   {
+    "text": "Cancelado",
+    "bg": "#dedde0",
+    "color": "#120f18",
+    "x": 902,
+    "y": 491
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-DRAFT",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000000",
+  "chips": [
+   {
+    "text": "Borrador",
+    "bg": "#adadad",
+    "color": "#120f18",
+    "x": 912,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-PUBLISHED",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 907,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-INSCRIPTION_OPEN",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 839,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-INSCRIPTION_CLOSED",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 834,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-IN_PROGRESS",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 871,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-FINISHED",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 905,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "club-detalle-CANCELLED",
+  "width": 1440,
+  "path": "/club/events/e0000000-0000-4000-8000-000000000006",
+  "chips": [
+   {
+    "text": "Cancelado",
+    "bg": "#f56868",
+    "color": "#120f18",
+    "x": 902,
+    "y": 89
+   }
+  ]
+ },
+ {
+  "screen": "jugador-eventos-lista",
+  "width": 1440,
+  "path": "/app/events",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 923,
+    "y": 194
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 855,
+    "y": 485
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 932,
+    "y": 776
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 887,
+    "y": 1067
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 921,
+    "y": 1358
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-INSCRIPTION_OPEN",
+  "width": 1440,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 855,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-INSCRIPTION_CLOSED",
+  "width": 1440,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 850,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-IN_PROGRESS",
+  "width": 1440,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 887,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-FINISHED",
+  "width": 1440,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 921,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-detalle-PUBLISHED",
+  "width": 1440,
+  "path": "/app/events/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 923,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "jugador-mis-torneos",
+  "width": 1440,
+  "path": "/app/my-tournaments",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 849,
+    "y": 149
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 926,
+    "y": 432
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 881,
+    "y": 715
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 915,
+    "y": 998
+   }
+  ]
+ },
+ {
+  "screen": "publico-lista",
+  "width": 1440,
+  "path": "/tournaments",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 820,
+    "y": 262
+   },
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 752,
+    "y": 553
+   },
+   {
+    "text": "Cerrado",
+    "bg": "#f5f5f5",
+    "color": "#120f18",
+    "x": 829,
+    "y": 844
+   },
+   {
+    "text": "Torneo en curso",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 784,
+    "y": 1135
+   },
+   {
+    "text": "Finalizado",
+    "bg": "#22c55e",
+    "color": "#120f18",
+    "x": 818,
+    "y": 1426
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-PUBLISHED",
+  "width": 1440,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000001",
+  "chips": [
+   {
+    "text": "Publicado",
+    "bg": "#b5ebcd",
+    "color": "#120f18",
+    "x": 820,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-INSCRIPTION_OPEN",
+  "width": 1440,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000002",
+  "chips": [
+   {
+    "text": "Inscripciones abiertas",
+    "bg": "#c9cf38",
+    "color": "#120f18",
+    "x": 752,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-IN_PROGRESS",
+  "width": 1440,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000004",
+  "chips": [
+   {
+    "text": "Torneo en curso",
+    "bg": "#6298f8",
+    "color": "#120f18",
+    "x": 784,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-FINISHED",
+  "width": 1440,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000005",
+  "chips": [
+   {
+    "text": "Finalizado",
+    "bg": "#e0dfe0",
+    "color": "#120f18",
+    "x": 818,
+    "y": 85
+   }
+  ]
+ },
+ {
+  "screen": "publico-detalle-INSCRIPTION_CLOSED",
+  "width": 1440,
+  "path": "/tournaments/e0000000-0000-4000-8000-000000000003",
+  "chips": [
+   {
+    "text": "Inscripciones cerradas",
+    "bg": "#f7ad36",
+    "color": "#120f18",
+    "x": 747,
+    "y": 85
+   }
+  ]
+ }
+]

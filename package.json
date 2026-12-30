@@ -43,7 +43,8 @@
     "test:official-results": "node --test tests/official-results.test.cjs",
     "test:cover-framing": "node --test tests/cover-framing.test.cjs",
     "test:event-date-field": "node --test tests/event-date-field.test.cjs",
-    "test:club-pair-input-zoom": "node --test tests/club-pair-input-zoom.test.cjs"
+    "test:club-pair-input-zoom": "node --test tests/club-pair-input-zoom.test.cjs",
+    "test:status-chips": "node --test tests/status-chips.test.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
